@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.4</title>
+      <pubDate>Thu, 10 Dec 2026 16:38:23 GMT</pubDate>
+      <sparkle:version>12</sparkle:version>
+      <sparkle:shortVersionString>0.5.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.4</link>
+      <description><![CDATA[<ul><li><strong>Pin Window on Top (<code>⇧⌘P</code>)</strong>: Added a quiet toolbar Pin button (<code>pin</code> / <code>pin.fill</code>, with subtle cool-blue active state) in both the Main Window and Project Run History views — plus a <strong>Window › Pin Window on Top</strong> menu toggle — to keep BuildBeacon floating above other windows (<code>NSWindow.Level.floating</code>), persisted across launches.</li><li><strong>Automatic GitHub Pages Appcast Deployment</strong>: Added a <code>workflow_run</code> trigger on <code>.github/workflows/pages.yml</code> so GitHub Pages automatically republishes <code>docs/appcast.xml</code> after every release build completes.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.4/BuildBeacon-v0.5.4-macOS.zip"
+        sparkle:edSignature="odPHkGH77FK3MZVK3EMKBHyjFlTv3VW1GQw09dCJ2MuWX3OVlEl2REfhyRvt8E3QhcGCSpiSf/nRNYOxHzTFCQ=="
+        length="4006327"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.3</title>
       <pubDate>Thu, 10 Dec 2026 16:13:43 GMT</pubDate>
       <sparkle:version>11</sparkle:version>
