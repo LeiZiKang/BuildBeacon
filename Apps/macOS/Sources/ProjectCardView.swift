@@ -1,8 +1,8 @@
 import BuildBeaconCore
 import SwiftUI
 
-/// Refined, interactive project block card for the Overview Wallboard grid.
-/// Clicking the card header or footer opens the project's full Xcode Cloud Run History.
+/// Cohesive Mission Control project card with hairline-separated build rows,
+/// subtle status accent rail, and zero dead space or nested box-in-box clutter.
 struct ProjectCardView: View {
     let group: ProjectBuildGroup
     let watchedLabels: (CloudBuildRun) -> [String]
@@ -11,37 +11,57 @@ struct ProjectCardView: View {
     var onSelectProject: () -> Void
     var onOpenURL: (URL) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isHoveringCard = false
 
+    private var visibleBuilds: [CloudBuildRun] {
+        Array(group.builds.prefix(3))
+    }
+
+    private var runningCount: Int {
+        group.builds.filter { $0.state == .running }.count
+    }
+
+    private var queuedCount: Int {
+        group.builds.filter { $0.state == .queued }.count
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             cardHeader
 
-            VStack(spacing: 5) {
-                ForEach(group.builds.prefix(3)) { build in
+            Rectangle()
+                .fill(BeaconTheme.hairline(for: colorScheme))
+                .frame(height: 1)
+
+            VStack(spacing: 0) {
+                ForEach(Array(visibleBuilds.enumerated()), id: \.element.id) { index, build in
                     BuildRowView(
                         build: build,
+                        projectName: group.projectName,
                         watchedBy: watchedLabels(build),
                         liveTick: liveTick,
                         fixedNow: fixedNow,
                         onOpen: onOpenURL
                     )
+                    if index < visibleBuilds.count - 1 {
+                        Rectangle()
+                            .fill(BeaconTheme.hairline(for: colorScheme))
+                            .frame(height: 1)
+                            .padding(.leading, 38)
+                    }
                 }
             }
-
-            Spacer(minLength: 0)
-
-            Divider().opacity(0.35)
-            cardFooter
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(cardBackground)
+        .overlay(topAccentStrip, alignment: .top)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(cardBorder)
         .shadow(
-            color: .black.opacity(isHoveringCard ? 0.14 : 0.06),
-            radius: isHoveringCard ? 12 : 6,
-            y: isHoveringCard ? 4 : 2
+            color: shadowColor,
+            radius: isHoveringCard ? 14 : 6,
+            y: isHoveringCard ? 5 : 2
         )
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.14)) {
@@ -53,21 +73,36 @@ struct ProjectCardView: View {
     private var cardHeader: some View {
         Button(action: onSelectProject) {
             HStack(spacing: 11) {
-                ProjectIconView(group: group, size: 34)
+                ProjectIconView(group: group, size: 36)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2.5) {
+                    HStack(spacing: 7) {
                         Text(group.projectName)
                             .font(.system(size: 14.5, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
-                        if group.activeCount > 0 {
-                            Text("\(group.activeCount) active")
+
+                        if runningCount > 0 {
+                            Text("\(runningCount) running")
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .foregroundStyle(BuildState.running.tint)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 1.5)
-                                .background(BuildState.running.tint.opacity(0.14), in: Capsule())
+                                .foregroundStyle(BeaconTheme.running)
+                                .padding(.horizontal, 6.5)
+                                .padding(.vertical, 2)
+                                .background(BeaconTheme.running.opacity(0.16), in: Capsule())
+                        } else if queuedCount > 0 {
+                            Text("\(queuedCount) queued")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(BeaconTheme.queued)
+                                .padding(.horizontal, 6.5)
+                                .padding(.vertical, 2)
+                                .background(BeaconTheme.queued.opacity(0.16), in: Capsule())
+                        } else if group.hasFailure {
+                            Text("Failed")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(BeaconTheme.failed)
+                                .padding(.horizontal, 6.5)
+                                .padding(.vertical, 2)
+                                .background(BeaconTheme.failed.opacity(0.15), in: Capsule())
                         }
                     }
 
@@ -82,6 +117,11 @@ struct ProjectCardView: View {
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(.secondary)
                         }
+                        Text("·")
+                            .foregroundStyle(.quaternary)
+                        Text(group.primarySource.displayName)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.tertiary)
                     }
                 }
 
@@ -93,45 +133,59 @@ struct ProjectCardView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(isHoveringCard ? .primary : .tertiary)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help("View Xcode Cloud run history for \(group.projectName)")
     }
 
-    private var cardFooter: some View {
-        Button(action: onSelectProject) {
-            HStack(spacing: 6) {
-                Label("Run History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isHoveringCard ? Color.accentColor : .secondary)
-                Spacer()
-                Text(group.primarySource.displayName)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
+    @ViewBuilder
+    private var topAccentStrip: some View {
+        if let accent = statusAccent {
+            Rectangle()
+                .fill(accent.opacity(0.85))
+                .frame(height: 2.5)
         }
-        .buttonStyle(.plain)
     }
 
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor).opacity(isHoveringCard ? 0.92 : 0.72))
+            .fill(BeaconTheme.cardSurface(for: colorScheme, hovering: isHoveringCard))
     }
 
     private var cardBorder: some View {
         RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(borderColor, lineWidth: isHoveringCard || group.activeCount > 0 ? 1 : 0.75)
+            .strokeBorder(borderColor, lineWidth: isHoveringCard || group.activeCount > 0 ? 1 : 0.85)
+    }
+
+    private var statusAccent: Color? {
+        if runningCount > 0 { return BeaconTheme.running }
+        if queuedCount > 0 { return BeaconTheme.queued }
+        if group.hasFailure { return BeaconTheme.failed }
+        return nil
     }
 
     private var borderColor: Color {
-        if group.activeCount > 0 {
-            return BuildState.running.tint.opacity(isHoveringCard ? 0.50 : 0.30)
+        if runningCount > 0 {
+            return BeaconTheme.running.opacity(isHoveringCard ? 0.55 : 0.34)
+        }
+        if queuedCount > 0 {
+            return BeaconTheme.queued.opacity(isHoveringCard ? 0.52 : 0.32)
         }
         if group.hasFailure {
-            return BuildState.failed.tint.opacity(isHoveringCard ? 0.45 : 0.25)
+            return BeaconTheme.failed.opacity(isHoveringCard ? 0.50 : 0.30)
         }
-        return Color.primary.opacity(isHoveringCard ? 0.18 : 0.08)
+        return colorScheme == .dark
+            ? Color.white.opacity(isHoveringCard ? 0.16 : 0.085)
+            : Color.black.opacity(isHoveringCard ? 0.14 : 0.08)
+    }
+
+    private var shadowColor: Color {
+        if colorScheme == .dark {
+            return Color.black.opacity(isHoveringCard ? 0.32 : 0.18)
+        }
+        return Color.black.opacity(isHoveringCard ? 0.10 : 0.05)
     }
 }

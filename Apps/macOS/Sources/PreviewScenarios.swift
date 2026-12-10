@@ -5,14 +5,14 @@ private let fixedPreviewNow = Date(timeIntervalSince1970: 1_765_000_000)
 
 @MainActor
 private func previewStore(
-    mode: AppDisplayMode = .dockAndMenuBar,
+    mode: AppDisplayMode = .dockOnly,
     allClear: Bool = false
 ) -> BuildMonitorStore {
     let store = allClear
         ? BuildMonitorStore.previewAllClear(now: fixedPreviewNow)
         : BuildMonitorStore.previewActive(now: fixedPreviewNow)
     store.preferences.displayMode = mode
-    store.lastUpdated = fixedPreviewNow
+    store.lastUpdated = fixedPreviewNow.addingTimeInterval(-42)
     store.projectHistories["proj-kestrel"] = SampleBuildFixtures.projectHistory(now: fixedPreviewNow)
     return store
 }
@@ -22,17 +22,30 @@ private func previewUpdater() -> SparkleUpdater {
     SparkleUpdater(isPreview: true)
 }
 
-#Preview("Main Window · Overview Grid") {
+#Preview("Main Window · Active Builds") {
     @Previewable @State var selection: MainWindowSelection = .overview
     WallboardView(
-        store: previewStore(mode: .dockOnly),
+        store: previewStore(mode: .dockOnly, allClear: false),
         selection: $selection,
         liveTick: false,
         fixedNow: fixedPreviewNow,
         onOpenSettings: {},
         onCheckForUpdates: {}
     )
-    .frame(width: 1040, height: 660)
+    .frame(width: 1060, height: 660)
+}
+
+#Preview("Main Window · All Clear") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    WallboardView(
+        store: previewStore(mode: .dockOnly, allClear: true),
+        selection: $selection,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {},
+        onCheckForUpdates: {}
+    )
+    .frame(width: 1060, height: 660)
 }
 
 #Preview("Main Window · Project Run History") {
@@ -45,22 +58,36 @@ private func previewUpdater() -> SparkleUpdater {
         onOpenSettings: {},
         onCheckForUpdates: {}
     )
-    .frame(width: 1040, height: 660)
+    .frame(width: 1060, height: 660)
 }
 
-#Preview("Main Window · Search Filtered") {
-    @Previewable @State var selection: MainWindowSelection = .overview
-    let store = previewStore(mode: .dockOnly)
-    store.searchQuery = "Kestrel"
-    return WallboardView(
-        store: store,
-        selection: $selection,
-        liveTick: false,
-        fixedNow: fixedPreviewNow,
-        onOpenSettings: {},
-        onCheckForUpdates: {}
-    )
-    .frame(width: 1040, height: 660)
+#Preview("Dock Icon · All Live States") {
+    @Previewable @State var isAnimating = false
+    VStack(spacing: 22) {
+        HStack(spacing: 26) {
+            dockIconTile(label: "3 Running", state: .active(count: 3), isAnimating: isAnimating)
+            dockIconTile(label: "1 Running", state: .active(count: 1), isAnimating: isAnimating)
+            dockIconTile(label: "All Passed", state: .succeeded, isAnimating: isAnimating)
+            dockIconTile(label: "Build Failed", state: .failed(count: 1), isAnimating: isAnimating)
+            dockIconTile(label: "Idle", state: .idle, isAnimating: isAnimating)
+        }
+
+        Toggle("Animate Active Loading Ring", isOn: $isAnimating)
+            .toggleStyle(.switch)
+            .font(.system(size: 12, weight: .medium))
+    }
+    .padding(28)
+    .background(Color(red: 0.085, green: 0.095, blue: 0.115))
+}
+
+private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool) -> some View {
+    VStack(spacing: 10) {
+        LiveStatusIconView(state: state, size: 78, isAnimating: isAnimating)
+            .shadow(color: .black.opacity(0.42), radius: 10, y: 4)
+        Text(label)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.secondary)
+    }
 }
 
 #Preview("Popover · Active Builds") {
@@ -75,29 +102,11 @@ private func previewUpdater() -> SparkleUpdater {
     )
 }
 
-#Preview("Settings · Updates (Sparkle)") {
-    SettingsView(
-        store: previewStore(mode: .dockOnly),
-        updater: previewUpdater(),
-        launchAtLogin: .preview(status: .enabled),
-        initialTab: .updates
-    )
-}
-
 #Preview("Settings · General & Display Mode") {
     SettingsView(
         store: previewStore(mode: .dockOnly),
         updater: previewUpdater(),
         launchAtLogin: .preview(status: .enabled),
-        initialTab: .general
-    )
-}
-
-#Preview("Settings · Launch at Login Approval") {
-    SettingsView(
-        store: previewStore(mode: .dockOnly),
-        updater: previewUpdater(),
-        launchAtLogin: .preview(status: .requiresApproval),
         initialTab: .general
     )
 }

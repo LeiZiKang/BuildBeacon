@@ -28,7 +28,7 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Applies macOS activation policy (Dock visibility) and Dock badge state at runtime.
+/// Applies macOS activation policy (Dock visibility) and live dynamic Dock icon state at runtime.
 @MainActor
 enum AppPresentationCoordinator {
     static var isRunningInPreview: Bool {
@@ -73,13 +73,16 @@ enum AppPresentationCoordinator {
 
     static func apply(
         mode: AppDisplayMode,
-        badgeText: String?,
+        summary: DashboardSummary,
         ensureMainWindowVisible: Bool = false,
         openMainWindow: (() -> Void)? = nil
     ) {
         guard !isRunningInPreview, let app = NSApp else { return }
         applyActivationPolicy(for: mode)
-        app.dockTile.badgeLabel = mode.showsDockIcon ? badgeText : nil
+        DockIconController.shared.update(
+            state: DockIconState.from(summary: summary),
+            showsDockIcon: mode.showsDockIcon
+        )
 
         if ensureMainWindowVisible {
             openMainWindow?()
@@ -87,13 +90,16 @@ enum AppPresentationCoordinator {
         }
     }
 
-    static func updateDockBadge(mode: AppDisplayMode, badgeText: String?) {
-        guard !isRunningInPreview, let app = NSApp else { return }
-        app.dockTile.badgeLabel = mode.showsDockIcon ? badgeText : nil
+    static func updateDockIcon(mode: AppDisplayMode, summary: DashboardSummary) {
+        guard !isRunningInPreview else { return }
+        DockIconController.shared.update(
+            state: DockIconState.from(summary: summary),
+            showsDockIcon: mode.showsDockIcon
+        )
     }
 }
 
-/// Keeps Dock visibility, Dock reopen behavior, and live Dock badge in sync with store state.
+/// Keeps Dock visibility, Dock reopen behavior, and live animated Dock icon in sync with store state.
 private struct AppPresentationSyncModifier: ViewModifier {
     let store: BuildMonitorStore
     let delegate: AppPresentationDelegate
@@ -110,21 +116,21 @@ private struct AppPresentationSyncModifier: ViewModifier {
                 }
                 AppPresentationCoordinator.apply(
                     mode: store.preferences.displayMode,
-                    badgeText: store.summary.menuBarBadgeText
+                    summary: store.summary
                 )
             }
             .onChange(of: store.preferences.displayMode) { _, newMode in
                 AppPresentationCoordinator.apply(
                     mode: newMode,
-                    badgeText: store.summary.menuBarBadgeText,
+                    summary: store.summary,
                     ensureMainWindowVisible: newMode == .dockOnly,
                     openMainWindow: { openWindow(id: BuildBeaconWindowID.main) }
                 )
             }
-            .onChange(of: store.summary.menuBarBadgeText) { _, newBadge in
-                AppPresentationCoordinator.updateDockBadge(
+            .onChange(of: store.summary) { _, newSummary in
+                AppPresentationCoordinator.updateDockIcon(
                     mode: store.preferences.displayMode,
-                    badgeText: newBadge
+                    summary: newSummary
                 )
             }
     }

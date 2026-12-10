@@ -9,8 +9,8 @@ enum MainWindowSelection: Hashable {
     case project(String)
 }
 
-/// Flagship macOS Main Window pairing a collapsible translucent project sidebar
-/// with an Overview Wallboard grid and full per-project Xcode Cloud Run History.
+/// Flagship macOS Main Window pairing a clean project sidebar with a Mission Control
+/// hero header, adaptive project cards, and full per-project Xcode Cloud Run History.
 struct WallboardView: View {
     @Bindable var store: BuildMonitorStore
     @Binding var selection: MainWindowSelection
@@ -20,9 +20,10 @@ struct WallboardView: View {
     var onCheckForUpdates: (() -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
 
     private let columns = [
-        GridItem(.adaptive(minimum: 310, maximum: 460), spacing: 14, alignment: .top)
+        GridItem(.adaptive(minimum: 340, maximum: 500), spacing: 16, alignment: .top)
     ]
 
     private var allProjectGroups: [ProjectBuildGroup] {
@@ -62,11 +63,11 @@ struct WallboardView: View {
     var body: some View {
         NavigationSplitView {
             sidebarContent
-                .navigationSplitViewColumnWidth(min: 205, ideal: 232, max: 280)
+                .navigationSplitViewColumnWidth(min: 205, ideal: 230, max: 275)
         } detail: {
             detailContent
         }
-        .frame(minWidth: 840, minHeight: 540)
+        .frame(minWidth: 860, minHeight: 540)
         .searchable(
             text: $store.searchQuery,
             placement: .toolbar,
@@ -74,111 +75,80 @@ struct WallboardView: View {
         )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Menu {
-                    Picker("Display Mode", selection: displayModeBinding) {
-                        ForEach(AppDisplayMode.allCases) { mode in
-                            Label(mode.title, systemImage: mode.symbolName).tag(mode)
-                        }
+                ToolbarRefreshControl(
+                    lastUpdated: store.lastUpdated,
+                    isRefreshing: store.isRefreshing,
+                    liveTick: liveTick,
+                    fixedNow: fixedNow,
+                    onRefresh: {
+                        Task { await store.refresh() }
                     }
-                    if let onCheckForUpdates {
-                        Divider()
-                        Button("Check for Updates…", systemImage: "arrow.down.circle", action: onCheckForUpdates)
-                    }
-                } label: {
-                    Label(store.preferences.displayMode.title, systemImage: store.preferences.displayMode.symbolName)
-                }
-                .help("Switch between Dock Only, Dock & Menu Bar, and Menu Bar Only")
-
-                Button {
-                    Task { await store.refresh() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .disabled(store.isRefreshing)
+                )
 
                 Button(action: onOpenSettings) {
                     Label("Settings", systemImage: "gearshape")
                 }
+                .help("Open BuildBeacon Settings (⌘,)")
             }
         }
     }
 
     private var sidebarContent: some View {
-        VStack(spacing: 0) {
-            List(selection: $selection) {
-                Section("Monitor") {
-                    sidebarNavRow(
-                        title: "Overview",
-                        symbol: "square.grid.2x2",
-                        badgeCount: allProjectGroups.count,
-                        badgeTint: .secondary
-                    )
-                    .tag(MainWindowSelection.overview)
+        List(selection: $selection) {
+            Section("Monitor") {
+                sidebarNavRow(
+                    title: "Overview",
+                    symbol: "square.grid.2x2",
+                    badgeCount: allProjectGroups.count,
+                    badgeTint: .secondary
+                )
+                .tag(MainWindowSelection.overview)
 
-                    sidebarNavRow(
-                        title: "Active Builds",
-                        symbol: "bolt.circle",
-                        badgeCount: store.summary.activeCount,
-                        badgeTint: BuildState.running.tint
-                    )
-                    .tag(MainWindowSelection.active)
+                sidebarNavRow(
+                    title: "Active Builds",
+                    symbol: "bolt.circle",
+                    badgeCount: store.summary.activeCount,
+                    badgeTint: BeaconTheme.running
+                )
+                .tag(MainWindowSelection.active)
 
-                    sidebarNavRow(
-                        title: "Needs Attention",
-                        symbol: "exclamationmark.octagon",
-                        badgeCount: store.summary.failedLatestProjects,
-                        badgeTint: BuildState.failed.tint
-                    )
-                    .tag(MainWindowSelection.failed)
-                }
+                sidebarNavRow(
+                    title: "Needs Attention",
+                    symbol: "exclamationmark.octagon",
+                    badgeCount: store.summary.failedLatestProjects,
+                    badgeTint: BeaconTheme.failed
+                )
+                .tag(MainWindowSelection.failed)
+            }
 
-                Section("Projects") {
-                    ForEach(sidebarProjects) { group in
-                        HStack(spacing: 9) {
-                            ProjectIconView(group: group, size: 22)
-                            Text(group.projectName)
-                                .font(.system(size: 13, weight: .medium))
-                                .lineLimit(1)
-                            Spacer(minLength: 4)
-                            if group.activeCount > 0 {
-                                Text("\(group.activeCount)")
-                                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 5.5)
-                                    .padding(.vertical, 1)
-                                    .background(BuildState.running.tint, in: Capsule())
-                            } else if let latest = group.latestBuild {
-                                Circle()
-                                    .fill(latest.state.tint)
-                                    .frame(width: 7, height: 7)
-                            }
+            Section("Projects") {
+                ForEach(sidebarProjects) { group in
+                    HStack(spacing: 9) {
+                        ProjectIconView(group: group, size: 22)
+                        Text(group.projectName)
+                            .font(.system(size: 13, weight: .medium))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        if group.activeCount > 0 {
+                            Text("\(group.activeCount)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1.5)
+                                .background(BeaconTheme.running, in: Capsule())
+                        } else if let latest = group.latestBuild {
+                            Circle()
+                                .fill(latest.state.tint)
+                                .frame(width: 7, height: 7)
                         }
-                        .padding(.vertical, 2)
-                        .tag(MainWindowSelection.project(group.projectID))
                     }
+                    .padding(.vertical, 2)
+                    .tag(MainWindowSelection.project(group.projectID))
                 }
             }
-            .listStyle(.sidebar)
-
-            Divider().opacity(0.45)
-
-            HStack(spacing: 6) {
-                Image(systemName: store.preferences.displayMode.symbolName)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                Text(store.preferences.displayMode.title)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if let updated = store.lastUpdated {
-                    Text(updated.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: 10.5, design: .monospaced))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
         }
+        .listStyle(.sidebar)
     }
 
     private func sidebarNavRow(
@@ -202,7 +172,7 @@ struct WallboardView: View {
                     .foregroundStyle(badgeTint)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
-                    .background(badgeTint.opacity(0.14), in: Capsule())
+                    .background(badgeTint.opacity(0.15), in: Capsule())
             }
         }
     }
@@ -219,14 +189,24 @@ struct WallboardView: View {
             )
         } else {
             VStack(spacing: 0) {
-                summaryRibbon
-                Divider().opacity(0.45)
+                HeroTelemetryHeader(
+                    summary: store.summary,
+                    selection: selection,
+                    isSearching: store.isSearching,
+                    visibleProjectCount: overviewGroups.count,
+                    liveTick: liveTick,
+                    onSelect: { target in
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            selection = target
+                        }
+                    }
+                )
 
                 if overviewGroups.isEmpty {
                     emptyStateView
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 14) {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
                             ForEach(overviewGroups) { group in
                                 ProjectCardView(
                                     group: group,
@@ -242,7 +222,7 @@ struct WallboardView: View {
                                 )
                             }
                         }
-                        .padding(18)
+                        .padding(20)
                     }
                 }
 
@@ -250,50 +230,7 @@ struct WallboardView: View {
                     errorBar(error)
                 }
             }
-            .background(Color(nsColor: .windowBackgroundColor))
-        }
-    }
-
-    private var summaryRibbon: some View {
-        HStack(spacing: 16) {
-            ribbonStat(title: "Running", count: store.summary.runningCount, tint: BuildState.running.tint)
-            ribbonStat(title: "Queued", count: store.summary.queuedCount, tint: BuildState.queued.tint)
-            ribbonStat(
-                title: "Failed",
-                count: store.summary.failedLatestProjects,
-                tint: store.summary.failedLatestProjects > 0 ? BuildState.failed.tint : .secondary
-            )
-            ribbonStat(title: "Projects", count: store.summary.totalProjects, tint: BuildState.succeeded.tint)
-
-            Spacer()
-
-            if store.isSearching {
-                Text("Matching \(overviewGroups.count) of \(allProjectGroups.count)")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(store.summary.headline)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
-
-    private func ribbonStat(title: String, count: Int, tint: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(count > 0 ? tint : Color.primary.opacity(0.18))
-                .frame(width: 7, height: 7)
-            Text("\(count)")
-                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(count > 0 ? .primary : .secondary)
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
+            .background(BeaconTheme.canvasBackground(for: colorScheme))
         }
     }
 
@@ -339,7 +276,7 @@ struct WallboardView: View {
     private func errorBar(_ text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(BuildState.queued.tint)
+                .foregroundStyle(BeaconTheme.queued)
             Text(text)
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
@@ -348,17 +285,6 @@ struct WallboardView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(BuildState.queued.tint.opacity(0.09))
-    }
-
-    private var displayModeBinding: Binding<AppDisplayMode> {
-        Binding(
-            get: { store.preferences.displayMode },
-            set: { newMode in
-                var updated = store.preferences
-                updated.displayMode = newMode
-                store.savePreferences(updated)
-            }
-        )
+        .background(BeaconTheme.queued.opacity(0.09))
     }
 }

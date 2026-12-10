@@ -11,6 +11,7 @@ struct ProjectDetailView: View {
     var onBackToOverview: () -> Void
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
     @State private var stateFilter: HistoryStateFilter = .all
     @State private var selectedWorkflow: String = "All Workflows"
 
@@ -61,7 +62,7 @@ struct ProjectDetailView: View {
             }
             .padding(22)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(BeaconTheme.canvasBackground(for: colorScheme))
         .task(id: group.projectID) {
             await store.loadHistory(for: group)
         }
@@ -164,12 +165,12 @@ struct ProjectDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.75))
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(BeaconTheme.cardSurface(for: colorScheme))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 1)
         )
     }
 
@@ -190,7 +191,7 @@ struct ProjectDetailView: View {
 
     private var dividerLine: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.08))
+            .fill(BeaconTheme.hairline(for: colorScheme))
             .frame(width: 1, height: 36)
     }
 
@@ -231,14 +232,14 @@ struct ProjectDetailView: View {
     private func historyErrorBanner(_ text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(BuildState.queued.tint)
+                .foregroundStyle(BeaconTheme.queued)
             Text(text)
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer()
         }
         .padding(10)
-        .background(BuildState.queued.tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(BeaconTheme.queued.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var historyTable: some View {
@@ -260,6 +261,7 @@ struct ProjectDetailView: View {
                 ForEach(Array(filteredRuns.enumerated()), id: \.element.id) { index, run in
                     HistoryRunRow(
                         build: run,
+                        projectName: group.projectName,
                         watchedBy: store.matchingWatches(for: run).map(\.agentLabel),
                         liveTick: liveTick,
                         fixedNow: fixedNow
@@ -267,34 +269,31 @@ struct ProjectDetailView: View {
                         openURL(url)
                     }
                     if index < filteredRuns.count - 1 {
-                        Divider()
-                            .opacity(0.4)
-                            .padding(.leading, 44)
+                        Rectangle()
+                            .fill(BeaconTheme.hairline(for: colorScheme))
+                            .frame(height: 1)
+                            .padding(.leading, 46)
                     }
                 }
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.75))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
-        )
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(BeaconTheme.cardSurface(for: colorScheme)))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 1))
     }
 
     private func rateTint(_ rate: Double?) -> Color {
         guard let rate else { return .secondary }
-        if rate >= 0.85 { return BuildState.succeeded.tint }
-        if rate >= 0.60 { return BuildState.queued.tint }
-        return BuildState.failed.tint
+        if rate >= 0.85 { return BeaconTheme.succeeded }
+        if rate >= 0.60 { return BeaconTheme.queued }
+        return BeaconTheme.failed
     }
 }
 
 /// Spacious chronological run row inside ProjectDetailView.
 private struct HistoryRunRow: View {
     let build: CloudBuildRun
+    let projectName: String
     let watchedBy: [String]
     var liveTick: Bool = true
     var fixedNow: Date? = nil
@@ -316,7 +315,7 @@ private struct HistoryRunRow: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        Text(build.workflowName)
+                        Text(BeaconTheme.cleanWorkflowName(build.workflowName, projectName: projectName))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
