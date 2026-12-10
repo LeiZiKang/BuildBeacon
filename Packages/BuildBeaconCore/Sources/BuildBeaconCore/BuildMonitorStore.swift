@@ -31,6 +31,9 @@ public final class BuildMonitorStore {
     public var lastUpdated: Date?
     public var lastError: String?
     public var hasASCCredentials: Bool
+    public var ascProducts: [ASCProduct]
+    public var isLoadingASCProducts: Bool
+    public var ascProductsError: String?
     public var agentWatches: [AgentWatchRule]
     public var projectHistories: [String: [CloudBuildRun]]
     public var loadingHistoryProjectIDs: Set<String>
@@ -77,6 +80,8 @@ public final class BuildMonitorStore {
         self.searchQuery = ""
         self.isRefreshing = false
         self.lastError = nil
+        self.isLoadingASCProducts = false
+        self.ascProductsError = nil
         self.onCompletions = nil
         self.projectHistories = [:]
         self.loadingHistoryProjectIDs = []
@@ -93,12 +98,15 @@ public final class BuildMonitorStore {
             self.builds = previewBuilds
             self.lastUpdated = Date()
             self.hasASCCredentials = true
+            self.ascProducts = Self.deriveASCProducts(from: previewBuilds)
             self.agentWatches = previewWatches ?? []
         } else {
             let persisted = eventBus.readSnapshot()
-            self.builds = persisted?.builds ?? []
+            let initialBuilds = persisted?.builds ?? []
+            self.builds = initialBuilds
             self.lastUpdated = persisted?.updatedAt
             self.hasASCCredentials = keychain.load()?.isComplete ?? false
+            self.ascProducts = Self.deriveASCProducts(from: initialBuilds)
             self.agentWatches = eventBus.loadWatches()
         }
     }
@@ -174,6 +182,8 @@ public final class BuildMonitorStore {
     public func clearCredentials() {
         keychain.clear()
         hasASCCredentials = false
+        ascProducts = []
+        ascProductsError = nil
     }
 
     public func reloadWatches() {
@@ -273,7 +283,51 @@ public final class BuildMonitorStore {
     }
 
     public func testASCConnection(_ credentials: ASCCredentials) async throws -> Int {
-        try await ascClient.testConnection(credentials: credentials)
+        let products = try await ascClient.fetchDiscoveredProducts(credentials: credentials)
+        ascProducts = products
+        ascProductsError = nil
+        return products.count
+    }
+
+    /// Loads every Xcode Cloud product accessible to the saved (or supplied) ASC API key.
+    public func loadASCProducts(using credentials: ASCCredentials? = nil) async {
+        if isPreviewMode {
+            ascProducts = Self.deriveASCProducts(from: builds)
+            ascProductsError = nil
+            return
+        }
+        guard !isLoadingASCProducts else { return }
+        guard let creds = credentials ?? keychain.load(), creds.isComplete else {
+            ascProducts = []
+            ascProductsError = nil
+            return
+        }
+
+        isLoadingASCProducts = true
+        ascProductsError = nil
+        defer { isLoadingASCProducts = false }
+
+        do {
+            ascProducts = try await ascClient.fetchDiscoveredProducts(credentials: creds)
+        } catch {
+            ascProductsError = error.localizedDescription
+        }
+    }
+
+    private static func deriveASCProducts(from runs: [CloudBuildRun]) -> [ASCProduct] {
+        var byID: [String: ASCProduct] = [:]
+        for run in runs where run.source == .appStoreConnect {
+            if byID[run.projectID] == nil {
+                byID[run.projectID] = ASCProduct(
+                    id: run.projectID,
+                    name: run.projectName,
+                    appIconURL: run.appIconURL
+                )
+            }
+        }
+        return byID.values.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
     }
 
     public func startPolling() {

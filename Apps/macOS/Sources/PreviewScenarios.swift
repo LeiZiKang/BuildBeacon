@@ -102,6 +102,15 @@ private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool
     )
 }
 
+#Preview("Settings · ASC API & Discovered Projects") {
+    SettingsView(
+        store: previewStore(mode: .dockOnly),
+        updater: previewUpdater(),
+        launchAtLogin: .preview(status: .enabled),
+        initialTab: .asc
+    )
+}
+
 #Preview("Settings · General & Display Mode") {
     SettingsView(
         store: previewStore(mode: .dockOnly),

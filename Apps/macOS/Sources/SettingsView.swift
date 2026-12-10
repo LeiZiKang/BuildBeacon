@@ -83,6 +83,9 @@ struct SettingsView: View {
             guard !isPreview else { return }
             launchAtLogin.refresh()
             loadExistingCredentials()
+            if store.hasASCCredentials {
+                Task { await store.loadASCProducts() }
+            }
         }
         .fileImporter(
             isPresented: $showingKeyImporter,
@@ -168,6 +171,8 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            ASCProjectsSection(store: store, draftCredentials: draftCredentials)
         }
         .formStyle(.grouped)
     }
@@ -285,7 +290,10 @@ struct SettingsView: View {
             store.savePreferences(prefs)
             connectionStatus = "Saved securely to macOS Keychain."
             connectionIsError = false
-            Task { await store.refresh() }
+            Task {
+                await store.loadASCProducts(using: draftCredentials)
+                await store.refresh()
+            }
         } else {
             connectionStatus = "Could not save credentials to Keychain."
             connectionIsError = true
