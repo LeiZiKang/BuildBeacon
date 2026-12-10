@@ -4,13 +4,11 @@
 
 # BuildBeacon
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[English](README.md) | [简体中文](README.zh-CN.md) · [Website](https://leizikang.github.io/BuildBeacon/) · [Changelog](CHANGELOG.md)
 
-**A native, 100% local macOS menu bar app and multi-project Wallboard for Xcode Cloud.**
+**A native, 100% local macOS Main Window & Menu Bar monitor for Xcode Cloud across every app in your team.**
 
-See how many Xcode Cloud builds are currently running, queued, or failing across **every app in your Apple Developer team** — without clicking through App Store Connect one app at a time.
-
-> **Interactive Web Demo:** https://leizikang.github.io/BuildBeacon/
+> **Interactive Web Demo & Docs:** https://leizikang.github.io/BuildBeacon/
 
 ---
 
@@ -21,48 +19,25 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 - Xcode's Report Navigator only shows builds for the currently open workspace.
 
 **BuildBeacon** solves this in one lightweight SwiftUI macOS app:
-- **Main Window & Flexible Display Modes**: Run as a full Main Window app in **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only** — switch anytime from the toolbar or **Settings → General**.
-- **Menu Bar Active Badge**: Optional glanceable counter showing how many builds are currently running or queued across all projects.
-- **Secondary-Monitor Wallboard**: Keep the responsive multi-column Main Window open on a side display, or close it while background polling stays active and reopen with a Dock click or `⌘1`.
-- **One Read-Only Key Covers Everything**: Connects directly to Apple's official `/v1/ciProducts` and `/v1/ciProducts/{id}/buildRuns` APIs using a single read-only `.p8` key stored in your local macOS Keychain.
-- **Zero-Config GitHub CLI Mode**: Works immediately with your local authenticated `gh` CLI (`gh auth status`) by scanning recent repositories for Xcode Cloud check-runs.
-- **Native Completion Alerts**: Posts macOS notifications when any active build succeeds or fails — click to jump straight to the build log.
-- **Agent-Native Build Wakeup (`buildbeacon` CLI + Hooks)**: Wake up the exact coding agent (Claude Code, Antigravity, Codex, etc.) that owns a commit when its Xcode Cloud build completes — with zero token polling and zero `.p8` key exposure.
+- **Main Window & Dock-Only Mode**: Run in **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only** — switch anytime from the toolbar or **Settings → General**.
+- **Per-Project App Icons**: Every project card automatically resolves its real macOS/iOS App Icon from installed apps, Xcode DerivedData builds, local `AppIcon.appiconset` assets, or App Store Connect `iconAssetToken`.
+- **Instant Project Search (`⌘F`)**: Filter project blocks immediately by project name, workflow, branch, commit SHA, commit message, or watching agent label in both the Main Window and the Menu Bar popover.
+- **One Read-Only Key or Zero-Config `gh` CLI**: Connects directly to Apple's `/v1/ciProducts` and `/buildRuns` APIs via a local Keychain `.p8` key, or discovers Xcode Cloud check-runs automatically through your local authenticated `gh` CLI.
+- **Agent-Native Build Wakeup (`buildbeacon` CLI + Hooks)**: Wake up the exact coding agent owning a commit when its Xcode Cloud build completes — with zero token polling and zero `.p8` key exposure.
 - **Zero Dependencies, Zero Backend**: ES256 JWTs are signed locally via Apple CryptoKit. No telemetry, no relay servers.
 
 ---
 
-## Wake Up Coding Agents When Their Build Finishes
+## Architecture
 
-BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain). It mirrors non-secret snapshots to `~/.buildbeacon/state.json` and appends completion events to `~/.buildbeacon/events.jsonl`.
-
-### 1. Zero-Token Reactive Wait (`buildbeacon wait`)
-Install the bundled CLI from `Packages/BuildBeaconCore`:
-```bash
-cd Packages/BuildBeaconCore
-swift build -c release
-cp .build/release/buildbeacon /usr/local/bin/buildbeacon
-```
-Right after any coding agent pushes a commit, run `buildbeacon wait` as a background task:
-```bash
-buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEAD)" --agent "Auth Fix Agent"
-```
-- Uses 0 extra API calls and 0 LLM tokens while waiting;
-- Shows a live `Auth Fix Agent` badge on that build inside BuildBeacon's menu bar and Wallboard;
-- Prints the structured JSON completion payload and exits `0` (succeeded) or `1` (failed/canceled) the instant the build finishes, automatically waking up the owning agent.
-
-### 2. Targeted Watches & Agent Hooks
-Register a one-shot webhook or local shell callback for a specific commit:
-```bash
-buildbeacon watch add \
-  --agent "Release Agent" \
-  --project "Kestrel Notes" \
-  --commit a91f4c2 \
-  --webhook "http://127.0.0.1:8787/build-done"
-```
-Or configure global/per-project webhooks and opt-in shell hooks in **Settings → Agent Hooks**. Test your pipeline locally anytime without waiting for a real build:
-```bash
-buildbeacon simulate-complete --project "Kestrel Notes" --commit a91f4c2 --state succeeded
+```mermaid
+flowchart LR
+    ASC["App Store Connect API<br/>(Keychain .p8 · ES256)"] --> Core["BuildBeaconCore<br/>(Poller · Search · EventBus)"]
+    GH["Local gh CLI<br/>(Zero-Config Check Runs)"] --> Core
+    Icons["Local Apps / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>Main Window · Dock Badge · Optional Menu Bar"]
+    Core --> UI
+    Core --> Bus["~/.buildbeacon/<br/>state.json · events.jsonl · watches.json"]
+    Bus --> CLI["buildbeacon wait / watch<br/>(Zero-Token Agent Wakeup)"]
 ```
 
 ---
@@ -71,15 +46,16 @@ buildbeacon simulate-complete --project "Kestrel Notes" --commit a91f4c2 --state
 
 ### Requirements
 - macOS 15.0+
-- Xcode 16+
+- Xcode 16+ (if building from source)
 
-### Build & Run
+### Download or Build Locally
+Download the latest prebuilt macOS archive from **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)**, or build & install locally in one step:
 ```bash
 git clone https://github.com/LeiZiKang/BuildBeacon.git
 cd BuildBeacon
-open BuildBeacon.xcworkspace
+./scripts/ship.sh --local-only
 ```
-Select the **`BuildBeacon`** scheme and press `⌘R`.
+Or open `BuildBeacon.xcworkspace` in Xcode, select the **`BuildBeacon`** scheme, and press `⌘R`.
 
 ### Run Core Unit Tests
 ```bash
@@ -89,29 +65,39 @@ swift test
 
 ---
 
-## Connecting Your Builds
+## Unified Local + Public CI/CD
 
-1. **App Store Connect API (Recommended — covers every app & manual trigger)**
-   - Open [App Store Connect](https://appstoreconnect.apple.com) → **Users and Access** → **Integrations** → **App Store Connect API**.
-   - Create a Team Key with **Developer** (read-only access is sufficient for Xcode Cloud monitoring).
-   - Open BuildBeacon **Settings → App Store Connect**, enter your **Issuer ID**, **Key ID**, and choose your `.p8` file, then click **Test Connection** and **Save to Keychain**.
-
-2. **GitHub CLI Mode (Zero-Config)**
-   - Ensure `gh auth status` is signed in locally.
-   - Keep **GitHub CLI Fallback** enabled in BuildBeacon **Settings → GitHub CLI**.
+BuildBeacon ships with a synchronized local + public release pipeline:
+- **`.github/workflows/ci.yml`**: Runs `swift test`, release CLI build, XcodeGen, and macOS app build verification on every push & PR.
+- **`.github/workflows/release.yml`**: Triggered on version tags (`v*`) to package and publish `BuildBeacon-vX.Y.Z-macOS.zip` + `SHA256SUMS.txt` on GitHub Releases.
+- **`.github/workflows/pages.yml`**: Auto-deploys `docs/` to `https://leizikang.github.io/BuildBeacon/`.
+- **`scripts/ship.sh`**: Updates local + public together in one command:
+  ```bash
+  ./scripts/ship.sh 0.3.0          # Bump version, test, rebuild local /Applications/BuildBeacon.app & CLI, refresh charts, push main + tag v0.3.0
+  ./scripts/ship.sh --local-only   # Rebuild & reinstall local App + CLI only
+  ```
 
 ---
 
-## Repository Layout
+## Wake Up Coding Agents When Their Build Finishes
 
-```text
-BuildBeacon/
-├── BuildBeacon.xcworkspace      # Open in Xcode (app + local core package)
-├── Packages/BuildBeaconCore/    # Pure Swift core: models, CryptoKit ES256 JWT, ASC client, gh provider, Keychain, polling store & tests
-├── Apps/macOS/                  # SwiftUI MenuBarExtra, Wallboard, Settings, Notifications (XcodeGen project.yml)
-├── docs/                        # GitHub Pages landing page & interactive browser simulator
-└── .github/workflows/           # CI tests & automatic GitHub Pages deployment
+BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain). It mirrors non-secret snapshots to `~/.buildbeacon/state.json` and appends completion events to `~/.buildbeacon/events.jsonl`.
+
+```bash
+# Block with 0 API calls & 0 LLM tokens until the build finishes (exit 0 = succeeded, 1 = failed)
+buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEAD)" --agent "Auth Fix Agent"
+
+# Or register a one-shot webhook callback
+buildbeacon watch add --agent "Release Agent" --project "Kestrel Notes" --commit a91f4c2 --webhook "http://127.0.0.1:8787/build-done"
 ```
+
+---
+
+## Changelog & Update Cadence
+
+See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+
+![BuildBeacon Update Cadence](./assets/changelog-activity.svg)
 
 ---
 

@@ -7,9 +7,34 @@ on:
 
 jobs:
   core-tests:
+    name: BuildBeaconCore Tests & CLI
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Run BuildBeaconCore unit tests
         working-directory: Packages/BuildBeaconCore
         run: swift test
+      - name: Build release buildbeacon CLI
+        working-directory: Packages/BuildBeaconCore
+        run: swift build -c release
+
+  macos-app-build:
+    name: Build macOS App
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: Apps/macOS
+        run: xcodegen generate
+      - name: Build BuildBeacon.app (unsigned CI verification)
+        run: |
+          xcodebuild \
+            -workspace BuildBeacon.xcworkspace \
+            -scheme BuildBeacon \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build

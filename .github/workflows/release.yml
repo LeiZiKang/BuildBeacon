@@ -1,0 +1,80 @@
+name: Release macOS App & CLI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package & Publish macOS Release
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Core Tests & Build Release CLI
+        working-directory: Packages/BuildBeaconCore
+        run: |
+          swift test
+          swift build -c release
+
+      - name: Install XcodeGen & Generate Project
+        working-directory: Apps/macOS
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build Release BuildBeacon.app
+        run: |
+          xcodebuild \
+            -workspace BuildBeacon.xcworkspace \
+            -scheme BuildBeacon \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package Release Archive & Checksums
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          STAGE="build/release-stage"
+          mkdir -p "$STAGE"
+          ditto "build/DerivedData/Build/Products/Release/BuildBeacon.app" "$STAGE/BuildBeacon.app"
+          cp "Packages/BuildBeaconCore/.build/release/buildbeacon" "$STAGE/buildbeacon"
+          chmod +x "$STAGE/buildbeacon"
+          cp LICENSE README.md CHANGELOG.md "$STAGE/"
+          mkdir -p build/dist
+          ZIP_NAME="BuildBeacon-${TAG}-macOS.zip"
+          (cd "$STAGE" && ditto -c -k --sequesterRsrc . "../dist/${ZIP_NAME}")
+          (cd build/dist && shasum -a 256 "${ZIP_NAME}" > SHA256SUMS.txt)
+          ls -lh build/dist
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: BuildBeacon ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            build/dist/BuildBeacon-*.zip
+            build/dist/SHA256SUMS.txt

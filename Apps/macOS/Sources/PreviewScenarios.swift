@@ -36,6 +36,18 @@ private func previewStore(
     .frame(width: 900, height: 580)
 }
 
+#Preview("Main Window · Search Filtered") {
+    let store = previewStore(mode: .dockOnly)
+    store.searchQuery = "Kestrel"
+    return WallboardView(
+        store: store,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {}
+    )
+    .frame(width: 900, height: 580)
+}
+
 #Preview("Popover · Active Builds") {
     MenuBarPopoverView(
         store: previewStore(mode: .dockAndMenuBar),

@@ -17,6 +17,7 @@ struct MenuBarPopoverView: View {
             headerBar
             Divider().opacity(0.5)
             filterBar
+            searchBar
 
             if store.projectGroups.isEmpty {
                 emptyState
@@ -125,12 +126,41 @@ struct MenuBarPopoverView: View {
         .padding(.vertical, 8)
     }
 
+    private var searchBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField("Search projects…", text: $store.searchQuery)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+            if store.isSearching {
+                Button {
+                    store.searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Clear search")
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
+                ProjectIconView(group: group, size: 20)
                 Text(group.projectName)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
                 if group.activeCount > 0 {
                     Text("\(group.activeCount) active")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
@@ -158,22 +188,35 @@ struct MenuBarPopoverView: View {
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            Image(systemName: store.builds.isEmpty ? "cloud.fill" : "checkmark.circle.fill")
+            Image(systemName: store.isSearching ? "magnifyingglass" : (store.builds.isEmpty ? "cloud.fill" : "checkmark.circle.fill"))
                 .font(.system(size: 28))
-                .foregroundStyle(store.builds.isEmpty ? Color.secondary : BuildState.succeeded.tint)
-            Text(store.builds.isEmpty ? "No Xcode Cloud builds discovered" : "Nothing matches this filter")
-                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(store.isSearching || store.builds.isEmpty ? Color.secondary : BuildState.succeeded.tint)
             Text(
-                store.builds.isEmpty
-                    ? "Connect a read-only App Store Connect API key or enable GitHub CLI mode in Settings."
-                    : "Switch back to All to inspect recent completed runs."
+                store.isSearching
+                    ? "No matching projects"
+                    : (store.builds.isEmpty ? "No Xcode Cloud builds discovered" : "Nothing matches this filter")
+            )
+            .font(.system(size: 13, weight: .semibold))
+            Text(
+                store.isSearching
+                    ? "No project blocks match \"\(store.searchQuery)\"."
+                    : (store.builds.isEmpty
+                        ? "Connect a read-only App Store Connect API key or enable GitHub CLI mode in Settings."
+                        : "Switch back to All to inspect recent completed runs.")
             )
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
 
-            if store.builds.isEmpty {
+            if store.isSearching {
+                Button("Clear Search") {
+                    store.searchQuery = ""
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .padding(.top, 2)
+            } else if store.builds.isEmpty {
                 Button("Open Settings", action: onOpenSettings)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)

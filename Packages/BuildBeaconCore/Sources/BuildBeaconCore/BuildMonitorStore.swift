@@ -1,119 +1,6 @@
 import Foundation
 import Observation
 
-/// Filter mode for the popover and main window lists.
-public enum BuildFilter: String, CaseIterable, Identifiable, Sendable {
-    case all
-    case active
-    case failed
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .all: return "All"
-        case .active: return "Active"
-        case .failed: return "Failed"
-        }
-    }
-}
-
-/// Controls where BuildBeacon appears on macOS so users can keep the menu bar uncluttered.
-public enum AppDisplayMode: String, Codable, CaseIterable, Identifiable, Sendable {
-    case dockAndMenuBar
-    case dockOnly
-    case menuBarOnly
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .dockAndMenuBar: return "Dock & Menu Bar"
-        case .dockOnly: return "Dock Only"
-        case .menuBarOnly: return "Menu Bar Only"
-        }
-    }
-
-    public var summary: String {
-        switch self {
-        case .dockAndMenuBar:
-            return "Show the Main Window in the Dock and a live build counter in the menu bar."
-        case .dockOnly:
-            return "Hide the menu bar item to save space. Runs in the Dock with a live badge on the app icon."
-        case .menuBarOnly:
-            return "Hide the Dock icon and stay in the menu bar. You can still open the Main Window anytime."
-        }
-    }
-
-    public var symbolName: String {
-        switch self {
-        case .dockAndMenuBar: return "macwindow"
-        case .dockOnly: return "dock.rectangle"
-        case .menuBarOnly: return "menubar.rectangle"
-        }
-    }
-
-    public var showsDockIcon: Bool {
-        self != .menuBarOnly
-    }
-
-    public var showsMenuBarItem: Bool {
-        self != .dockOnly
-    }
-
-    public var opensMainWindowOnLaunch: Bool {
-        self != .menuBarOnly
-    }
-}
-
-/// Non-secret user preferences persisted in UserDefaults.
-public struct MonitorPreferences: Codable, Equatable, Sendable {
-    public var useAppStoreConnect: Bool
-    public var useGitHubFallback: Bool
-    public var activePollSeconds: Int
-    public var idlePollSeconds: Int
-    public var notifyOnCompletion: Bool
-    public var githubRepoLimit: Int
-    public var agentHooks: AgentHooksConfig
-    public var displayMode: AppDisplayMode
-
-    public init(
-        useAppStoreConnect: Bool = true,
-        useGitHubFallback: Bool = true,
-        activePollSeconds: Int = 15,
-        idlePollSeconds: Int = 60,
-        notifyOnCompletion: Bool = true,
-        githubRepoLimit: Int = 15,
-        agentHooks: AgentHooksConfig = AgentHooksConfig(),
-        displayMode: AppDisplayMode = .dockAndMenuBar
-    ) {
-        self.useAppStoreConnect = useAppStoreConnect
-        self.useGitHubFallback = useGitHubFallback
-        self.activePollSeconds = activePollSeconds
-        self.idlePollSeconds = idlePollSeconds
-        self.notifyOnCompletion = notifyOnCompletion
-        self.githubRepoLimit = githubRepoLimit
-        self.agentHooks = agentHooks
-        self.displayMode = displayMode
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        useAppStoreConnect = try container.decodeIfPresent(Bool.self, forKey: .useAppStoreConnect) ?? true
-        useGitHubFallback = try container.decodeIfPresent(Bool.self, forKey: .useGitHubFallback) ?? true
-        activePollSeconds = try container.decodeIfPresent(Int.self, forKey: .activePollSeconds) ?? 15
-        idlePollSeconds = try container.decodeIfPresent(Int.self, forKey: .idlePollSeconds) ?? 60
-        notifyOnCompletion = try container.decodeIfPresent(Bool.self, forKey: .notifyOnCompletion) ?? true
-        githubRepoLimit = try container.decodeIfPresent(Int.self, forKey: .githubRepoLimit) ?? 15
-        agentHooks = try container.decodeIfPresent(AgentHooksConfig.self, forKey: .agentHooks) ?? AgentHooksConfig()
-        displayMode = try container.decodeIfPresent(AppDisplayMode.self, forKey: .displayMode) ?? .dockAndMenuBar
-    }
-}
-
 /// Detects builds that transitioned from an active state to a terminal state between polls.
 public enum BuildTransitionDetector {
     public static func detectCompletions(
@@ -138,6 +25,7 @@ public enum BuildTransitionDetector {
 public final class BuildMonitorStore {
     public var builds: [CloudBuildRun]
     public var filter: BuildFilter
+    public var searchQuery: String
     public var preferences: MonitorPreferences
     public var isRefreshing: Bool
     public var lastUpdated: Date?
@@ -183,6 +71,7 @@ public final class BuildMonitorStore {
         self.defaults = defaults
         self.isPreviewMode = previewBuilds != nil
         self.filter = .all
+        self.searchQuery = ""
         self.isRefreshing = false
         self.lastError = nil
         self.onCompletions = nil
@@ -229,19 +118,32 @@ public final class BuildMonitorStore {
         DashboardSummary.from(runs: builds)
     }
 
+    public var isSearching: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     public var filteredBuilds: [CloudBuildRun] {
+        let stateFiltered: [CloudBuildRun]
         switch filter {
         case .all:
-            return builds
+            stateFiltered = builds
         case .active:
-            return builds.filter(\.state.isActive)
+            stateFiltered = builds.filter(\.state.isActive)
         case .failed:
-            return builds.filter { $0.state == .failed }
+            stateFiltered = builds.filter { $0.state == .failed }
+        }
+        guard isSearching else { return stateFiltered }
+        return stateFiltered.filter { build in
+            build.matchesSearch(searchQuery, watchedBy: matchingWatches(for: build).map(\.agentLabel))
         }
     }
 
     public var projectGroups: [ProjectBuildGroup] {
         ProjectBuildGroup.group(filteredBuilds)
+    }
+
+    public var totalProjectCount: Int {
+        ProjectBuildGroup.group(builds).count
     }
 
     public func savePreferences(_ updated: MonitorPreferences) {

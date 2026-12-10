@@ -36,7 +36,9 @@ public final class ASCClient: Sendable {
         return try await withThrowingTaskGroup(of: [CloudBuildRun].self) { group in
             for product in products {
                 group.addTask { [self] in
-                    try await self.fetchBuildRuns(for: product, limit: runsPerProduct, token: token)
+                    let iconURL = await self.fetchAppIconURL(appID: product.appID, token: token)
+                    let enriched = ASCProduct(id: product.id, name: product.name, appID: product.appID, appIconURL: iconURL)
+                    return try await self.fetchBuildRuns(for: enriched, limit: runsPerProduct, token: token)
                 }
             }
             var allRuns: [CloudBuildRun] = []
@@ -56,10 +58,22 @@ public final class ASCClient: Sendable {
 
     private func fetchProducts(token: String) async throws -> [ASCProduct] {
         let url = baseURL.appending(path: "ciProducts").appending(queryItems: [
-            URLQueryItem(name: "limit", value: "200")
+            URLQueryItem(name: "limit", value: "200"),
+            URLQueryItem(name: "include", value: "app")
         ])
         let data = try await get(url: url, token: token)
         return try Self.decodeProducts(from: data)
+    }
+
+    private func fetchAppIconURL(appID: String?, token: String) async -> URL? {
+        guard let appID, !appID.isEmpty else { return nil }
+        let url = baseURL.appending(path: "apps/\(appID)/builds").appending(queryItems: [
+            URLQueryItem(name: "limit", value: "1"),
+            URLQueryItem(name: "sort", value: "-uploadedDate"),
+            URLQueryItem(name: "fields[builds]", value: "iconAssetToken")
+        ])
+        guard let data = try? await get(url: url, token: token) else { return nil }
+        return Self.decodeAppIconURL(from: data)
     }
 
     private func fetchBuildRuns(
@@ -101,10 +115,29 @@ public final class ASCClient: Sendable {
     public static func decodeProducts(from data: Data) throws -> [ASCProduct] {
         do {
             let envelope = try JSONDecoder().decode(ASCProductListResponse.self, from: data)
-            return envelope.data.map { ASCProduct(id: $0.id, name: $0.attributes.name) }
+            return envelope.data.map {
+                ASCProduct(
+                    id: $0.id,
+                    name: $0.attributes.name,
+                    appID: $0.relationships?.app?.data?.id
+                )
+            }
         } catch {
             throw ASCClientError.decodingFailed(error.localizedDescription)
         }
+    }
+
+    public static func decodeAppIconURL(from data: Data, size: Int = 128) -> URL? {
+        guard let response = try? JSONDecoder().decode(ASCAppBuildsIconResponse.self, from: data),
+              let template = response.data.first?.attributes?.iconAssetToken?.templateUrl,
+              !template.isEmpty else {
+            return nil
+        }
+        let resolved = template
+            .replacingOccurrences(of: "{w}", with: "\(size)")
+            .replacingOccurrences(of: "{h}", with: "\(size)")
+            .replacingOccurrences(of: "{f}", with: "png")
+        return URL(string: resolved)
     }
 
     public static func decodeBuildRuns(from data: Data, product: ASCProduct) throws -> [CloudBuildRun] {
@@ -156,7 +189,8 @@ public final class ASCClient: Sendable {
                 finishedAt: finished,
                 createdAt: created,
                 webURL: webURL,
-                source: .appStoreConnect
+                source: .appStoreConnect,
+                appIconURL: product.appIconURL
             )
         }
     }
@@ -197,10 +231,14 @@ public final class ASCClient: Sendable {
 public struct ASCProduct: Identifiable, Equatable, Sendable {
     public let id: String
     public let name: String
+    public let appID: String?
+    public let appIconURL: URL?
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, appID: String? = nil, appIconURL: URL? = nil) {
         self.id = id
         self.name = name
+        self.appID = appID
+        self.appIconURL = appIconURL
     }
 }
 
@@ -209,8 +247,31 @@ private struct ASCProductListResponse: Decodable {
     struct Item: Decodable {
         let id: String
         let attributes: Attributes
+        let relationships: Relationships?
         struct Attributes: Decodable {
             let name: String
+        }
+        struct Relationships: Decodable {
+            let app: RelationshipRef?
+            struct RelationshipRef: Decodable {
+                let data: ResourceID?
+            }
+            struct ResourceID: Decodable {
+                let id: String
+            }
+        }
+    }
+}
+
+private struct ASCAppBuildsIconResponse: Decodable {
+    let data: [BuildItem]
+    struct BuildItem: Decodable {
+        let attributes: Attributes?
+        struct Attributes: Decodable {
+            let iconAssetToken: IconToken?
+            struct IconToken: Decodable {
+                let templateUrl: String?
+            }
         }
     }
 }

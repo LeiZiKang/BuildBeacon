@@ -4,79 +4,67 @@
 
 # BuildBeacon
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [更新日志](CHANGELOG.md)
 
-**原生、100% 本机运行的 macOS Xcode Cloud 多项目菜单栏监控与副屏仪表盘。**
+**原生、100% 本机运行的 macOS Xcode Cloud 多项目主窗口与菜单栏监控仪。**
 
-一眼看清你 Apple Developer 团队下**所有 App** 当前有几个 Xcode Cloud 正在构建、排队或失败——不用在 App Store Connect 网页端逐个项目切换。
-
-> **在线交互演示页：** https://leizikang.github.io/BuildBeacon/
+> **在线交互演示与官网：** https://leizikang.github.io/BuildBeacon/
 
 ---
 
-## 为什么做 BuildBeacon？
+## 核心特性
 
-当你同时维护多个 iOS / watchOS / macOS 项目时，盯 Xcode Cloud 构建非常折腾：
-- App Store Connect 网页端只能一次看一个 App，且经常掉登录；
-- Xcode 的 Report Navigator 只显示当前打开的那一个工程。
-
-**BuildBeacon** 用一个极简原生 SwiftUI 应用解决这个问题：
-- **完整 Main Window 与三种显示模式**：支持 **仅 Dock（Dock Only）** 模式完全隐藏菜单栏图标、给拥挤的 macOS 菜单栏留出空间（同时在 Dock 图标角标显示实时构建数），也可随时在工具栏或 **设置 → General** 切换 **Dock & 菜单栏** 或 **仅菜单栏**。
-- **菜单栏实时角标（可选）**：开启后随时抬头即可看到当前正在跑 / 排队中的总构建数。
-- **主窗口 / 副屏 Wallboard 大屏**：自适应多列仪表盘窗口可直接作为主窗口使用或常驻副屏，关闭窗口后后台轮询与通知不中断，点击 Dock 图标或 `⌘1` 随时唤回。
-- **一把只读 Key 自动覆盖全团队项目**：直连官方 `/v1/ciProducts` 与 `/buildRuns` 接口，私钥仅存本机 macOS Keychain。
-- **零配置 GitHub CLI 模式**：不想马上建 API Key 也可以直接利用本机已登录的 `gh` CLI 扫描近期仓库的 Xcode Cloud Check Runs。
-- **系统原生完成通知**：任意项目构建成功或失败立即弹窗通知，点一下直达构建日志。
-- **精准唤醒 AI Agent（`buildbeacon` CLI + Agent Hooks）**：构建完成或失败时自动通知**负责该 commit 的对应 Agent**（通吃 Antigravity / Claude Code / Codex / 自定义 Webhook），0 Token 轮询消耗，且 Agent 全程接触不到你的 `.p8` 私钥。
-- **零第三方依赖、零后端**：使用苹果原生 CryptoKit 本机签发 ES256 JWT，无中转服务器、无任何统计上报。
+- **完整 Main Window 与三种显示模式**：支持 **仅 Dock（Dock Only）** 完全隐藏菜单栏图标、给拥挤的 macOS 菜单栏留出空间（同时在 Dock 图标显示实时构建角标），也可随时在工具栏或 **设置 → General** 切换 **Dock & 菜单栏** 或 **仅菜单栏**。
+- **项目卡片专属 App Icon**：每个项目块自动从已安装 App、Xcode DerivedData 产物、本地 `AppIcon.appiconset` 或 App Store Connect `iconAssetToken` 解析真实图标，未命中时提供圆角字母兜底。
+- **实时项目搜索（`⌘F`）**：主窗口原生工具栏搜索与菜单栏弹窗搜索，支持按项目名、Workflow、分支、Commit SHA、提交说明或正在盯盘的 Agent 标签即时筛选。
+- **ASC 只读 Key 或零配置 `gh` CLI**：一把只读 Key 覆盖全团队项目，也支持直接复用本机已登录的 `gh` CLI 开箱即用。
+- **精准唤醒 AI Agent（`buildbeacon` CLI + Hooks）**：构建完成或失败瞬间自动唤醒负责该 commit 的对应 Agent，0 Token 轮询消耗，且 Agent 全程接触不到 `.p8` 私钥。
+- **本地 + 公开仓库一体化 CI/CD**：一条命令同步更新本机 `/Applications/BuildBeacon.app`、`~/.local/bin/buildbeacon`、GitHub Releases 与 GitHub Pages 官网。
 
 ---
 
-## 构建完成自动通知负责的 AI Agent
+## 架构总览
 
-`BuildBeacon.app` 作为唯一轮询器独占 Keychain 里的 `.p8` 私钥，每次刷新原子写入脱敏快照 `~/.buildbeacon/state.json`，并在构建结束时追加事件到 `~/.buildbeacon/events.jsonl`：
-
-1. **零 Token 后台等待唤醒（`buildbeacon wait`，通吃所有 Agent）**：
-   ```bash
-   cd Packages/BuildBeaconCore && swift build -c release
-   buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEAD)" --agent "Auth Fix Agent"
-   ```
-   Agent 推完代码把该命令放入后台任务即可退出当前回合；菜单栏/Wallboard 会实时展示「正在被该 Agent 盯盘」，构建完成瞬间输出结构化 JSON 并按结果返回退出码 `0`（成功）/ `1`（失败），自动唤醒对应 Agent。
-2. **定向 Watch / 全局 Webhook & Shell Hook**：
-   支持通过 `buildbeacon watch add --project ... --commit ... --webhook ...` 注册一次性回调，或在 **设置 → Agent Hooks** 配置全局 Webhook 与可选本地 Shell Hook；用 `buildbeacon simulate-complete` 可随时本地联调测试。
+```mermaid
+flowchart LR
+    ASC["App Store Connect API<br/>(Keychain .p8 · ES256)"] --> Core["BuildBeaconCore<br/>(轮询 · 搜索 · EventBus)"]
+    GH["本机 gh CLI<br/>(零配置 Check Runs)"] --> Core
+    Icons["本地 App / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>主窗口 · Dock 角标 · 可选菜单栏"]
+    Core --> UI
+    Core --> Bus["~/.buildbeacon/<br/>state.json · events.jsonl · watches.json"]
+    Bus --> CLI["buildbeacon wait / watch<br/>(零 Token 唤醒 Agent)"]
+```
 
 ---
 
 ## 快速开始
 
-### 环境要求
-- macOS 15.0+
-- Xcode 16+
-
-### 本地构建运行
+### 下载或本地一键安装
+直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载预编译版本，或本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
 ```bash
 git clone https://github.com/LeiZiKang/BuildBeacon.git
 cd BuildBeacon
-open BuildBeacon.xcworkspace
+./scripts/ship.sh --local-only
 ```
-在 Xcode 中选择 **`BuildBeacon`** scheme，按 `⌘R` 运行。
+也可以打开 `BuildBeacon.xcworkspace`，在 Xcode 中选中 **`BuildBeacon`** scheme 按 `⌘R` 运行（需要 macOS 15.0+）。
 
-### 运行核心单元测试
+### 一键同步更新本地 + Public（CI/CD）
 ```bash
-cd Packages/BuildBeaconCore
-swift test
+./scripts/ship.sh 0.3.0          # 升版本号 + 单测 + 重编安装本机 App 与 CLI + 刷新节奏图 + 推送 main 与 v0.3.0 tag
+./scripts/ship.sh --local-only   # 仅更新本机 App 与 CLI
 ```
+推送 `main` 与 `v*` tag 后，GitHub Actions 会自动执行：
+1. **CI**（`.github/workflows/ci.yml`）：`swift test` + Release CLI + XcodeGen + macOS App 构建验证；
+2. **Release**（`.github/workflows/release.yml`）：自动打包上传 `BuildBeacon-vX.Y.Z-macOS.zip` 与 `SHA256SUMS.txt`；
+3. **Pages**（`.github/workflows/pages.yml`）：自动更新 `https://leizikang.github.io/BuildBeacon/`。
 
 ---
 
-## 配置数据源
+## 更新日志与节奏
 
-1. **App Store Connect API（推荐，完整覆盖所有项目与手动构建）**
-   - 打开 App Store Connect → **用户和访问** → **集成** → **App Store Connect API**；
-   - 新建一把 **Developer** 权限的团队密钥并下载 `.p8` 文件；
-   - 在 BuildBeacon **设置 → App Store Connect** 填入 Issuer ID、Key ID 并选择 `.p8` 文件，点击 **Test Connection** 与 **Save to Keychain**。
-2. **GitHub CLI 模式（免配置）**
-   - 确保本机 `gh auth status` 已登录，并在 **设置 → GitHub CLI** 保持开启即可。
+完整变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+![BuildBeacon Update Cadence](./assets/changelog-activity.svg)
 
 ---
 

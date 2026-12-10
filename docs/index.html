@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuildBeacon — Open-Source macOS Menu Bar & Wallboard for Xcode Cloud</title>
-  <meta name="description" content="See every running, queued, and failed Xcode Cloud build across all your Apple projects from one native macOS menu bar app and Wallboard. 100% local, MIT open source." />
+  <title>BuildBeacon — Open-Source macOS Main Window &amp; Menu Bar Monitor for Xcode Cloud</title>
+  <meta name="description" content="See every running, queued, and failed Xcode Cloud build across all your Apple projects with per-project app icons, instant search, and Dock-only or menu bar modes. 100% local, MIT open source." />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="assets/app-icon.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -21,6 +21,7 @@
         <a href="#demo" data-i18n="navDemo">Live Demo</a>
         <a href="#features" data-i18n="navFeatures">Features</a>
         <a href="#setup" data-i18n="navSetup">Setup</a>
+        <a href="#changelog" data-i18n="navChangelog">Changelog</a>
         <a href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="nav-actions">
@@ -32,17 +33,21 @@
 
   <main id="top">
     <section class="hero container">
+      <img class="hero-icon" src="assets/app-icon.png" alt="BuildBeacon App Icon" width="96" height="96" />
       <div class="eyebrow" data-i18n="eyebrow">OPEN-SOURCE MACOS MONITOR FOR XCODE CLOUD</div>
       <h1 data-i18n="heroTitle">Know how many Xcode Cloud builds are running — at a glance.</h1>
       <p class="hero-sub" data-i18n="heroSub">
-        One native macOS menu bar badge and secondary-screen Wallboard covering every app in your Apple Developer team. 100% local, read-only Keychain key, zero backend, MIT licensed.
+        Native macOS Main Window &amp; optional Menu Bar monitor covering every app in your Apple Developer team — with per-project app icons, instant search, Dock-only mode, and coding-agent wakeup. 100% local, MIT licensed.
       </p>
       <div class="hero-cta">
-        <a class="primary-btn" href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener" data-i18n="ctaGithub">View on GitHub</a>
+        <a class="primary-btn" href="https://github.com/LeiZiKang/BuildBeacon/releases/latest" target="_blank" rel="noopener" data-i18n="ctaDownload">Download Latest macOS Release</a>
+        <a class="secondary-btn" href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener" data-i18n="ctaGithub">View on GitHub</a>
         <a class="secondary-btn" href="#setup" data-i18n="ctaSetup">2-Minute Setup</a>
       </div>
       <div class="trust-row">
         <span data-i18n="trustSwift">Pure SwiftUI · macOS 15+</span>
+        <span>·</span>
+        <span data-i18n="trustDock">Main Window + Dock-Only Mode</span>
         <span>·</span>
         <span data-i18n="trustLocal">Keychain-Only Credentials</span>
         <span>·</span>
@@ -53,13 +58,18 @@
     <section id="demo" class="demo-section container">
       <div class="demo-toolbar">
         <div class="segmented" role="tablist" aria-label="View mode">
-          <button id="modePopover" class="seg-btn active" type="button" data-i18n="modePopover">Menu Bar Popover</button>
-          <button id="modeWallboard" class="seg-btn" type="button" data-i18n="modeWallboard">Wallboard Window</button>
+          <button id="modeWallboard" class="seg-btn active" type="button" data-i18n="modeWallboard">Main Window</button>
+          <button id="modePopover" class="seg-btn" type="button" data-i18n="modePopover">Menu Bar Popover</button>
+        </div>
+        <div class="demo-search-wrap">
+          <span class="search-glyph" aria-hidden="true">⌕</span>
+          <input id="demoSearch" class="demo-search" type="search" placeholder="Search projects, workflows, branches…" aria-label="Search projects" />
         </div>
         <div class="sim-actions">
-          <button id="btnTrigger" class="sim-btn" type="button" data-i18n="simTrigger">+ Trigger Build</button>
-          <button id="btnFinish" class="sim-btn" type="button" data-i18n="simFinish">✓ Finish Next</button>
-          <button id="btnFail" class="sim-btn danger" type="button" data-i18n="simFail">! Simulate Fail</button>
+          <button id="btnDockOnly" class="sim-btn" type="button" data-i18n="simDockOnly">Dock Only: Off</button>
+          <button id="btnTrigger" class="sim-btn" type="button" data-i18n="simTrigger">+ Trigger</button>
+          <button id="btnFinish" class="sim-btn" type="button" data-i18n="simFinish">✓ Finish</button>
+          <button id="btnFail" class="sim-btn danger" type="button" data-i18n="simFail">! Fail</button>
           <button id="btnReset" class="sim-btn subtle" type="button" data-i18n="simReset">Reset</button>
         </div>
       </div>
@@ -78,7 +88,8 @@
             <span class="pulse-dot"></span>
             <span id="menubarCount">3</span>
           </span>
-          <span id="menubarClock">12:36</span>
+          <span id="menubarHiddenNote" class="menubar-hidden-note" hidden data-i18n="menubarHiddenNote">Menu bar item hidden (Dock Only)</span>
+          <span id="menubarClock">14:15</span>
         </div>
       </div>
 
@@ -89,28 +100,33 @@
       <h2 data-i18n="featuresHeading">Built for multi-project Apple developers</h2>
       <div class="feature-grid">
         <article class="feature-card">
-          <div class="feat-icon">◉</div>
-          <h3 data-i18n="feat1Title">One Badge, Every Project</h3>
-          <p data-i18n="feat1Body">Stop clicking between apps in App Store Connect. A single read-only API key automatically discovers every Xcode Cloud product in your team.</p>
+          <div class="feat-icon">⊞</div>
+          <h3 data-i18n="feat1Title">Main Window + Dock-Only Mode</h3>
+          <p data-i18n="feat1Body">Keep your macOS menu bar uncluttered. Run in Dock Only mode with a live active-build badge on the Dock icon, or toggle Dock &amp; Menu Bar / Menu Bar Only anytime.</p>
         </article>
         <article class="feature-card">
-          <div class="feat-icon">⊞</div>
-          <h3 data-i18n="feat2Title">Menu Bar + Side-Screen Wallboard</h3>
-          <p data-i18n="feat2Body">Keep the live counter in your menu bar during focus time, or pop out the multi-column Wallboard onto a secondary monitor.</p>
+          <div class="feat-icon">⌕</div>
+          <h3 data-i18n="feat2Title">Project App Icons &amp; Instant Search</h3>
+          <p data-i18n="feat2Body">Each project block automatically resolves its real macOS/iOS App Icon from installed apps, DerivedData, or App Store Connect — and filters instantly with ⌘F search.</p>
         </article>
         <article class="feature-card">
           <div class="feat-icon">⚡</div>
-          <h3 data-i18n="feat3Title">Zero-Config GitHub CLI Mode</h3>
-          <p data-i18n="feat3Body">Don't want to create an API key right away? BuildBeacon can read Xcode Cloud check-runs directly through your local authenticated <code>gh</code> CLI.</p>
+          <h3 data-i18n="feat3Title">ASC Key or Zero-Config gh CLI</h3>
+          <p data-i18n="feat3Body">Connect one read-only App Store Connect API key to cover every team app, or start immediately via your local authenticated <code>gh</code> CLI check-runs.</p>
         </article>
         <article class="feature-card">
           <div class="feat-icon">🤖</div>
           <h3 data-i18n="feat5Title">Wake Up Your Coding Agent</h3>
-          <p data-i18n="feat5Body">Run <code>buildbeacon wait --commit &lt;sha&gt;</code> in any agent's background task or register a targeted webhook. Only the agent owning that build wakes up on completion — with zero API key exposure.</p>
+          <p data-i18n="feat5Body">Run <code>buildbeacon wait --commit &lt;sha&gt;</code> in any agent's background task or register a targeted webhook. Only the owning agent wakes up on completion — with zero API key exposure.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon">🚀</div>
+          <h3 data-i18n="feat6Title">Unified Local + Public CI/CD</h3>
+          <p data-i18n="feat6Body">One command (<code>./scripts/ship.sh 0.3.0</code>) tests, rebuilds local <code>/Applications/BuildBeacon.app</code> &amp; CLI, and pushes tags to publish GitHub Releases &amp; GitHub Pages together.</p>
         </article>
         <article class="feature-card">
           <div class="feat-icon">🔒</div>
-          <h3 data-i18n="feat4Title">100% Local & Auditable</h3>
+          <h3 data-i18n="feat4Title">100% Local &amp; Auditable</h3>
           <p data-i18n="feat4Body">ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. No analytics, no relay server, no third-party packages.</p>
         </article>
       </div>
@@ -121,11 +137,11 @@
       <div class="setup-grid">
         <div class="setup-card">
           <span class="step-num">01</span>
-          <h3 data-i18n="step1Title">Build & Run Locally</h3>
+          <h3 data-i18n="step1Title">Install or Build Locally</h3>
           <pre><code>git clone https://github.com/LeiZiKang/BuildBeacon.git
 cd BuildBeacon
-open BuildBeacon.xcworkspace</code></pre>
-          <p data-i18n="step1Note">Press ⌘R on the <code>BuildBeacon</code> macOS scheme (macOS 15+, Xcode 16+).</p>
+./scripts/ship.sh --local-only</code></pre>
+          <p data-i18n="step1Note">Or download the prebuilt macOS archive from <a href="https://github.com/LeiZiKang/BuildBeacon/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> (macOS 15+, Xcode 16+).</p>
         </div>
         <div class="setup-card">
           <span class="step-num">02</span>
@@ -136,6 +152,27 @@ open BuildBeacon.xcworkspace</code></pre>
           <p data-i18n="step2Alt">
             <strong>Option B (Instant):</strong> Leave GitHub CLI fallback enabled if you are signed into <code>gh auth status</code>.
           </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="changelog" class="changelog container">
+      <h2 data-i18n="changelogHeading">Update Cadence &amp; Changelog</h2>
+      <div class="cadence-card">
+        <div id="cadenceChart" class="cadence-chart" aria-label="Repository update cadence chart"></div>
+        <div class="changelog-list">
+          <article class="cl-entry">
+            <div class="cl-head"><span class="cl-ver">v0.3.0</span><span class="mono">2026-12-10</span></div>
+            <p data-i18n="cl030">Per-project real App Icons, native ⌘F project block search in Main Window &amp; Popover, unified local + public CI/CD (scripts/ship.sh + GitHub Release workflow), and upgraded GitHub Pages site.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-head"><span class="cl-ver">v0.2.0</span><span class="mono">2026-12-10</span></div>
+            <p data-i18n="cl020">Cel-shaded Xcode blueprint &amp; forge-hammer App Icon, first-class Main Window mode, Dock Only / Menu Bar Only display modes, and live Dock tile badge.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-head"><span class="cl-ver">v0.1.0</span><span class="mono">2026-12-10</span></div>
+            <p data-i18n="cl010">Initial open-source release with local CryptoKit App Store Connect API client, zero-config gh CLI mode, Wallboard, and agent-native buildbeacon CLI + hooks.</p>
+          </article>
         </div>
       </div>
     </section>

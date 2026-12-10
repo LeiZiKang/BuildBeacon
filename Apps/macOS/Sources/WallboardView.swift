@@ -20,15 +20,7 @@ struct WallboardView: View {
             Divider().opacity(0.5)
 
             if store.projectGroups.isEmpty {
-                ContentUnavailableView {
-                    Label("No Builds Tracked", systemImage: "cloud")
-                } description: {
-                    Text("Connect a read-only App Store Connect key or enable GitHub CLI mode in Settings to monitor all Xcode Cloud projects.")
-                } actions: {
-                    Button("Open Settings", action: onOpenSettings)
-                        .buttonStyle(.borderedProminent)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                emptyStateView
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 14) {
@@ -48,6 +40,11 @@ struct WallboardView: View {
             statusFooter
         }
         .frame(minWidth: 720, minHeight: 460)
+        .searchable(
+            text: $store.searchQuery,
+            placement: .toolbar,
+            prompt: "Search projects"
+        )
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Picker("Filter", selection: $store.filter) {
@@ -108,6 +105,45 @@ struct WallboardView: View {
         .background(BuildState.queued.tint.opacity(0.09))
     }
 
+    @ViewBuilder
+    private var emptyStateView: some View {
+        if store.isSearching {
+            ContentUnavailableView {
+                Label("No Matching Projects", systemImage: "magnifyingglass")
+            } description: {
+                Text("No project blocks match \"\(store.searchQuery)\".")
+            } actions: {
+                Button("Clear Search") {
+                    store.searchQuery = ""
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !store.builds.isEmpty {
+            ContentUnavailableView {
+                Label("Nothing in \(store.filter.title)", systemImage: "checkmark.circle")
+            } description: {
+                Text("Switch the filter back to All to inspect every tracked project.")
+            } actions: {
+                Button("Show All") {
+                    store.filter = .all
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ContentUnavailableView {
+                Label("No Builds Tracked", systemImage: "cloud")
+            } description: {
+                Text("Connect a read-only App Store Connect key or enable GitHub CLI mode in Settings to monitor all Xcode Cloud projects.")
+            } actions: {
+                Button("Open Settings", action: onOpenSettings)
+                    .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     private var statusFooter: some View {
         HStack(spacing: 12) {
             Label(store.preferences.displayMode.title, systemImage: store.preferences.displayMode.symbolName)
@@ -118,6 +154,12 @@ struct WallboardView: View {
                 Text("Menu bar icon hidden")
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.tertiary)
+            }
+
+            if store.isSearching {
+                Text("Showing \(store.projectGroups.count) of \(store.totalProjectCount) projects")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
 
             Spacer()
@@ -191,9 +233,11 @@ struct WallboardView: View {
 
     private func projectCard(_ group: ProjectBuildGroup) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 10) {
+                ProjectIconView(group: group, size: 28)
                 Text(group.projectName)
                     .font(.system(size: 15, weight: .bold))
+                    .lineLimit(1)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(group.builds.prefix(5)) { run in

@@ -72,6 +72,7 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
     public let createdAt: Date
     public let webURL: URL?
     public let source: BuildDataSource
+    public let appIconURL: URL?
 
     public init(
         id: String,
@@ -87,7 +88,8 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
         finishedAt: Date? = nil,
         createdAt: Date,
         webURL: URL? = nil,
-        source: BuildDataSource
+        source: BuildDataSource,
+        appIconURL: URL? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -103,6 +105,24 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.webURL = webURL
         self.source = source
+        self.appIconURL = appIconURL
+    }
+
+    public func matchesSearch(_ query: String, watchedBy: [String] = []) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return true }
+        let fields: [String?] = [
+            projectName,
+            workflowName,
+            branch,
+            commitSHA,
+            commitMessage,
+            state.label
+        ]
+        if fields.compactMap({ $0 }).contains(where: { $0.lowercased().contains(needle) }) {
+            return true
+        }
+        return watchedBy.contains { $0.lowercased().contains(needle) }
     }
 
     public var shortSHA: String? {
@@ -150,6 +170,10 @@ public struct ProjectBuildGroup: Identifiable, Hashable, Sendable {
 
     public var hasFailure: Bool {
         latestBuild?.state == .failed
+    }
+
+    public var appIconURL: URL? {
+        builds.compactMap(\.appIconURL).first
     }
 
     public static func group(_ runs: [CloudBuildRun]) -> [ProjectBuildGroup] {

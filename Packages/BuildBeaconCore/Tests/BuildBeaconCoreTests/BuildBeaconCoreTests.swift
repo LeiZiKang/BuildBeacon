@@ -288,6 +288,50 @@ final class BuildBeaconCoreTests: XCTestCase {
         XCTAssertEqual(decodedMenuOnly.displayMode, .menuBarOnly)
     }
 
+    @MainActor
+    func testSearchQueryFiltersProjectBlocksByProjectWorkflowBranchAndAgent() {
+        let now = Date(timeIntervalSince1970: 1_765_000_000)
+        let store = BuildMonitorStore.previewActive(now: now)
+        XCTAssertEqual(store.totalProjectCount, 5)
+
+        store.searchQuery = "kestrel"
+        XCTAssertTrue(store.isSearching)
+        XCTAssertEqual(store.projectGroups.map(\.projectName), ["Kestrel Notes"])
+
+        store.searchQuery = "watchos"
+        XCTAssertEqual(store.projectGroups.map(\.projectName), ["Pebble Timer"])
+
+        store.searchQuery = "feat/raw-lut"
+        XCTAssertEqual(store.projectGroups.map(\.projectName), ["Loom Camera"])
+
+        store.searchQuery = "Markdown Sync"
+        XCTAssertEqual(store.projectGroups.map(\.projectName), ["Kestrel Notes"])
+
+        store.searchQuery = "nonexistent-project-xyz"
+        XCTAssertTrue(store.projectGroups.isEmpty)
+    }
+
+    func testASCAppIconURLDecodingSubstitutesDimensionsAndFormat() {
+        let json = """
+        {
+          "data": [
+            {
+              "attributes": {
+                "iconAssetToken": {
+                  "templateUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple/v4/demo/{w}x{h}bb.{f}"
+                }
+              }
+            }
+          ]
+        }
+        """
+        let url = ASCClient.decodeAppIconURL(from: Data(json.utf8), size: 128)
+        XCTAssertEqual(
+            url?.absoluteString,
+            "https://is1-ssl.mzstatic.com/image/thumb/Purple/v4/demo/128x128bb.png"
+        )
+    }
+
     private func decodeBase64URL(_ input: String) -> Data? {
         var base64 = input
             .replacingOccurrences(of: "-", with: "+")

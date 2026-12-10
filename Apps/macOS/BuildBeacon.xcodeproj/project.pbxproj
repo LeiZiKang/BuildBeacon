@@ -13,6 +13,8 @@
 		4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */; };
 		4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */; };
 		4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8355D5629C100AD1776E1C02 /* SettingsView.swift */; };
+		80A9CD9D6A5B283F4BCBD864 /* ProjectIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49FE6DB1EE300480F74F440 /* ProjectIconView.swift */; };
+		84D46A259F63F45C1D0B80EA /* ProjectIconResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BD3DD59572019AE82BA8B5 /* ProjectIconResolver.swift */; };
 		98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */; };
 		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
 		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
@@ -22,6 +24,7 @@
 
 /* Begin PBXFileReference section */
 		13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BuildBeaconCore; path = ../../Packages/BuildBeaconCore; sourceTree = SOURCE_ROOT; };
+		53BD3DD59572019AE82BA8B5 /* ProjectIconResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectIconResolver.swift; sourceTree = "<group>"; };
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksSettingsTab.swift; sourceTree = "<group>"; };
@@ -33,6 +36,7 @@
 		ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresentationController.swift; sourceTree = "<group>"; };
 		F3D946721DE3011D21102131 /* WallboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallboardView.swift; sourceTree = "<group>"; };
 		F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildBeaconApp.swift; sourceTree = "<group>"; };
+		F49FE6DB1EE300480F74F440 /* ProjectIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectIconView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,6 +85,8 @@
 				9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */,
 				AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */,
 				BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */,
+				53BD3DD59572019AE82BA8B5 /* ProjectIconResolver.swift */,
+				F49FE6DB1EE300480F74F440 /* ProjectIconView.swift */,
 				8355D5629C100AD1776E1C02 /* SettingsView.swift */,
 				F3D946721DE3011D21102131 /* WallboardView.swift */,
 			);
@@ -179,6 +185,8 @@
 				C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */,
 				D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */,
 				4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */,
+				84D46A259F63F45C1D0B80EA /* ProjectIconResolver.swift in Sources */,
+				80A9CD9D6A5B283F4BCBD864 /* ProjectIconView.swift in Sources */,
 				4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */,
 				EE65BE58D809F52C8BDC9FB5 /* WallboardView.swift in Sources */,
 			);
@@ -238,7 +246,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_PREVIEWS = YES;
@@ -252,7 +260,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -297,7 +305,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -317,7 +325,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
