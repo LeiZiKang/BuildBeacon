@@ -44,7 +44,7 @@
     "downloadUrl": "https://github.com/LeiZiKang/BuildBeacon/releases/latest",
     "installUrl": "https://leizikang.github.io/BuildBeacon/guide.html",
     "codeRepository": "https://github.com/LeiZiKang/BuildBeacon",
-    "softwareVersion": "0.5.6",
+    "softwareVersion": "0.5.7",
     "operatingSystem": "macOS 15.0+",
     "applicationCategory": "DeveloperApplication",
     "license": "https://opensource.org/licenses/MIT",
@@ -216,6 +216,13 @@
         <div class="changelog-list">
           <article class="cl-entry">
             <div class="cl-meta">
+              <span class="cl-ver mono">v0.5.7</span>
+              <span class="cl-date mono">2026-12-11</span>
+            </div>
+            <p data-i18n="cl057">Replaced SwiftUI MenuBarExtra with a native AppKit NSStatusItem + NSPopover controller to eliminate foreground launch recursion crashes on macOS 27.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
               <span class="cl-ver mono">v0.5.6</span>
               <span class="cl-date mono">2026-12-11</span>
             </div>
@@ -227,13 +234,6 @@
               <span class="cl-date mono">2026-12-11</span>
             </div>
             <p data-i18n="cl055">Fixed a Swift 6 MainActor isolation crash on launch in Release builds when requesting macOS notification authorization.</p>
-          </article>
-          <article class="cl-entry">
-            <div class="cl-meta">
-              <span class="cl-ver mono">v0.5.4</span>
-              <span class="cl-date mono">2026-12-11</span>
-            </div>
-            <p data-i18n="cl054">Added a Pin Window on Top toggle (⇧⌘P) in the Main Window and Project Run History toolbars to keep BuildBeacon floating above other windows, plus automatic Pages appcast redeployment on release.</p>
           </article>
         </div>
       </div>

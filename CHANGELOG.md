@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.7] — 2026-12-11
+
+### Fixed
+- **Native AppKit Menu Bar (`NSStatusItem` + `NSPopover`)**: Replaced SwiftUI `MenuBarExtra(isInserted:)` with `StatusBarController` and dispatched AppKit presentation updates asynchronously off SwiftUI view transactions, fixing a macOS 27 `AppKitWindowController.updateRootHost` ↔ `AppGraph.graphDidChange` stack-overflow crash when launching macOS 15 SDK-linked CI builds in the foreground.
+
 ## [0.5.6] — 2026-12-11
 
 ### Fixed
