@@ -9,7 +9,6 @@ struct BuildBeaconApp: App {
     @State private var updater: SparkleUpdater
     @State private var launchAtLogin: LaunchAtLoginController
     @State private var mainSelection: MainWindowSelection = .overview
-    @State private var showsMenuBarItem: Bool
     private let initialOpensMainWindowOnLaunch: Bool
     private let notifications: NotificationManager
 
@@ -34,25 +33,8 @@ struct BuildBeaconApp: App {
         _store = State(initialValue: monitor)
         _updater = State(initialValue: sparkle)
         _launchAtLogin = State(initialValue: loginController)
-        _showsMenuBarItem = State(initialValue: monitor.preferences.displayMode.showsMenuBarItem)
         self.initialOpensMainWindowOnLaunch = monitor.preferences.displayMode.opensMainWindowOnLaunch
         self.notifications = notifier
-    }
-
-    private var menuBarInsertedBinding: Binding<Bool> {
-        Binding(
-            get: { showsMenuBarItem },
-            set: { isInserted in
-                showsMenuBarItem = isInserted
-                var updated = store.preferences
-                if !isInserted {
-                    updated.displayMode = .dockOnly
-                } else if updated.displayMode == .dockOnly {
-                    updated.displayMode = .dockAndMenuBar
-                }
-                store.savePreferences(updated)
-            }
-        )
     }
 
     var body: some Scene {
@@ -66,7 +48,7 @@ struct BuildBeaconApp: App {
             .syncAppPresentation(
                 store: store,
                 delegate: appDelegate,
-                showsMenuBarItem: $showsMenuBarItem
+                popoverBuilder: makeMenuBarPopover
             )
         }
         .defaultSize(width: 660, height: 600)
@@ -80,30 +62,34 @@ struct BuildBeaconApp: App {
             )
         }
 
-        MenuBarExtra(isInserted: menuBarInsertedBinding) {
-            MenuBarPopoverView(
-                store: store,
-                onOpenMainWindow: openMainWindow,
-                onSelectProject: { projectID in
-                    mainSelection = .project(projectID)
-                    openMainWindow()
-                },
-                onOpenSettings: openSettingsWindow,
-                onCheckForUpdates: { updater.checkForUpdates() }
-            )
-        } label: {
-            MenuBarStatusLabel(store: store)
-                .syncAppPresentation(
-                    store: store,
-                    delegate: appDelegate,
-                    showsMenuBarItem: $showsMenuBarItem
-                )
-        }
-        .menuBarExtraStyle(.window)
-
         Settings {
             SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
         }
+    }
+
+    private func makeMenuBarPopover() -> AnyView {
+        AnyView(
+            MenuBarPopoverView(
+                store: store,
+                onOpenMainWindow: {
+                    StatusBarController.shared.closePopover()
+                    openMainWindow()
+                },
+                onSelectProject: { projectID in
+                    StatusBarController.shared.closePopover()
+                    mainSelection = .project(projectID)
+                    openMainWindow()
+                },
+                onOpenSettings: {
+                    StatusBarController.shared.closePopover()
+                    openSettingsWindow()
+                },
+                onCheckForUpdates: {
+                    StatusBarController.shared.closePopover()
+                    updater.checkForUpdates()
+                }
+            )
+        )
     }
 
     private func openMainWindow() {
@@ -114,34 +100,5 @@ struct BuildBeaconApp: App {
     private func openSettingsWindow() {
         NSApp?.activate(ignoringOtherApps: true)
         openSettings()
-    }
-}
-
-/// Glanceable macOS menu bar item showing active build count badge at all times.
-/// Reads `store.summary` inside its own `View.body` so `BuildBeaconApp.body` stays static.
-private struct MenuBarStatusLabel: View {
-    let store: BuildMonitorStore
-
-    var body: some View {
-        let summary = store.summary
-        HStack(spacing: 4) {
-            Image(systemName: iconName(for: summary))
-                .symbolRenderingMode(.hierarchical)
-            if let badge = summary.menuBarBadgeText {
-                Text(badge)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-            }
-        }
-    }
-
-    private func iconName(for summary: DashboardSummary) -> String {
-        if summary.activeCount > 0 {
-            return "dot.radiowaves.left.and.right"
-        }
-        if summary.failedLatestProjects > 0 {
-            return "exclamationmark.icloud.fill"
-        }
-        return "cloud.fill"
     }
 }
