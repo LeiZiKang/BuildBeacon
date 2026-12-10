@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.6</title>
+      <pubDate>Thu, 10 Dec 2026 17:29:58 GMT</pubDate>
+      <sparkle:version>14</sparkle:version>
+      <sparkle:shortVersionString>0.5.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.6</link>
+      <description><![CDATA[<ul><li><strong>SwiftUI <code>AppGraph</code> Launch Recursion on macOS 27</strong>: Extracted menu commands into <code>BuildBeaconCommands</code>, captured initial launch behavior once, moved <code>store.summary</code> observation inside <code>MenuBarStatusLabel.body</code>, and tracked <code>MenuBarExtra</code> insertion with local <code>@State</code> so <code>BuildBeaconApp.body</code> never invalidates the root <code>AppGraph</code> scene hierarchy during polling.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.6/BuildBeacon-v0.5.6-macOS.zip"
+        sparkle:edSignature="f4kRKbOtX7tbRQgLkjTGv1U4fDVMLBxS6InRRjPWjzNStJ/h+S1PrMBnr5/C8YmhOWWWh8ZJvsG8fWA/OYdzAQ=="
+        length="4012075"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.5</title>
       <pubDate>Thu, 10 Dec 2026 17:03:50 GMT</pubDate>
       <sparkle:version>13</sparkle:version>
