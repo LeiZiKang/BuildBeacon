@@ -3,6 +3,16 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] — 2026-12-10
+
+### Added
+- **Live Animated Dock Icon**: BuildBeacon's macOS Dock icon now dynamically renders a minimalist squircle showing a rotating blue/cyan progress ring with the centered active Xcode Cloud build count while builds are running, switching immediately to a green checkmark (`✓`) when all builds pass or a coral-red error mark (`✕`) when a build fails.
+- **Inline Last-Updated Indicator**: Displays how long ago build status was synced (`Just now`, `42s ago`, `2m ago`) directly alongside the Refresh action.
+
+### Changed
+- **Editorial Single-Column UI Redesign**: Replaced the multi-column sidebar, hero KPI boxes, and bordered card grid with a restrained, Linear/Things-inspired single-column Editorial layout with clean project grouping, 1px hairline build rows, collapsible `⌘F` inline search, stripped redundant leading project prefixes from workflow names, and a matching `< All Projects` drill-in Run History view.
+- **Display Mode Exclusively in Settings**: Removed the Display Mode picker from the Main Window toolbar, sidebar footer, and top `Builds` menu bar so Display Mode lives cleanly in **Settings → General**.
+
 ## [0.4.2] — 2026-12-10
 
 ### Added
