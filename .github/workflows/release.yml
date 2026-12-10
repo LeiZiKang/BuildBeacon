@@ -114,8 +114,7 @@ jobs:
           name: BuildBeacon ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           files: |
-            build/dist/BuildBeacon-*.zip
-            build/dist/buildbeacon-cli-*.zip
+            build/dist/*.zip
             build/dist/SHA256SUMS.txt
 
       - name: Update & Publish Sparkle appcast.xml on GitHub Pages

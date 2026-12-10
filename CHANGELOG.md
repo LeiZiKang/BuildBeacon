@@ -3,6 +3,12 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.1] — 2026-12-10
+
+### Changed & Fixed
+- **Default Display Mode**: Default new installs to **Dock Only** mode so BuildBeacon never crowds the macOS menu bar unless enabled.
+- **Release CI Fix**: Fixed case-insensitive macOS glob duplication in `.github/workflows/release.yml` so Sparkle Ed25519-signed `docs/appcast.xml` publishes cleanly to GitHub Pages.
+
 ## [0.4.0] — 2026-12-10
 
 ### Added
