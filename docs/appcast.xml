@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>BuildBeacon Releases</title>
+    <link>https://leizikang.github.io/BuildBeacon/</link>
+    <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
+    <language>en</language>
+    <item>
+      <title>Version 0.4.1</title>
+      <pubDate>Thu, 10 Dec 2026 11:40:16 GMT</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.4.1</link>
+      <description><![CDATA[<ul><li><strong>Default Display Mode</strong>: Default new installs to <strong>Dock Only</strong> mode so BuildBeacon never crowds the macOS menu bar unless enabled.</li><li><strong>Release CI Fix</strong>: Fixed case-insensitive macOS glob duplication in <code>.github/workflows/release.yml</code> so Sparkle Ed25519-signed <code>docs/appcast.xml</code> publishes cleanly to GitHub Pages.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.4.1/BuildBeacon-v0.4.1-macOS.zip"
+        sparkle:edSignature="+o6fProrNyiuO/7et3pMIRhXHCVNMFqB8C23jMVN77BTtr1y6t9GI76dyVElxKIJik3L8y3hvAaZ3Hd7SiTVCg=="
+        length="5258415"
+        type="application/octet-stream"
+      />
+    </item>
+  </channel>
+</rss>
