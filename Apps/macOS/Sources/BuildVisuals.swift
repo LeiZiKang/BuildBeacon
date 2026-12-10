@@ -4,34 +4,62 @@ import SwiftUI
 extension BuildState {
     var tint: Color {
         switch self {
-        case .running: return Color(red: 0.16, green: 0.56, blue: 0.98)
+        case .running: return Color(red: 0.18, green: 0.56, blue: 0.99)
         case .queued: return Color(red: 0.95, green: 0.62, blue: 0.14)
-        case .succeeded: return Color(red: 0.16, green: 0.74, blue: 0.44)
-        case .failed: return Color(red: 0.90, green: 0.25, blue: 0.28)
+        case .succeeded: return Color(red: 0.17, green: 0.75, blue: 0.46)
+        case .failed: return Color(red: 0.92, green: 0.27, blue: 0.30)
         case .canceled: return .secondary
         }
     }
 }
 
-/// Compact status pill showing state icon and label.
-struct BuildStateBadge: View {
-    let state: BuildState
+/// Deterministic relative timestamp formatter (supports fixedNow so Xcode Previews settle cleanly).
+enum RelativeBuildTime {
+    static func string(for date: Date, now: Date = Date()) -> String {
+        let delta = max(0, Int(now.timeIntervalSince(date)))
+        if delta < 45 { return "Just now" }
+        if delta < 3600 { return "\(delta / 60)m ago" }
+        if delta < 86_400 { return "\(delta / 3600)h ago" }
+        let days = delta / 86_400
+        if days == 1 { return "Yesterday" }
+        if days < 7 { return "\(days)d ago" }
+        return date.formatted(.dateTime.month(.abbreviated).day())
+    }
 
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: state.symbolName)
-                .font(.system(size: 10, weight: .bold))
-            Text(state.label)
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+    static func formattedDuration(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let mins = total / 60
+        let secs = total % 60
+        if mins >= 60 {
+            return "\(mins / 60)h \(mins % 60)m"
         }
-        .foregroundStyle(state.tint)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
-        .background(state.tint.opacity(0.14), in: Capsule())
+        if mins > 0 {
+            return "\(mins)m \(String(format: "%02d", secs))s"
+        }
+        return "\(secs)s"
     }
 }
 
-/// Live-updating elapsed duration label that pauses cleanly in static Previews.
+/// Compact semantic status pill used across cards, history rows, and popovers.
+struct BuildStateBadge: View {
+    let state: BuildState
+    var compact: Bool = false
+
+    var body: some View {
+        HStack(spacing: compact ? 3 : 4) {
+            Image(systemName: state.symbolName)
+                .font(.system(size: compact ? 9 : 10, weight: .bold))
+            Text(state.label)
+                .font(.system(size: compact ? 10 : 10.5, weight: .semibold, design: .rounded))
+        }
+        .foregroundStyle(state.tint)
+        .padding(.horizontal, compact ? 6 : 7.5)
+        .padding(.vertical, compact ? 2 : 3)
+        .background(state.tint.opacity(0.13), in: Capsule())
+    }
+}
+
+/// Live-updating elapsed duration label that stays static when fixedNow or liveTick == false.
 struct LiveDurationText: View {
     let build: CloudBuildRun
     var liveTick: Bool = true
@@ -50,13 +78,41 @@ struct LiveDurationText: View {
     }
 }
 
-/// Single build row used inside both the menu bar popover and Wallboard cards.
+/// Tactile vertical health-bar strip visualizing recent run outcomes from oldest to newest.
+struct BuildHealthStrip: View {
+    let runs: [CloudBuildRun]
+    var maxBars: Int = 8
+    var barWidth: CGFloat = 4
+    var barHeight: CGFloat = 14
+
+    var body: some View {
+        let slice = Array(runs.prefix(maxBars).reversed())
+        HStack(spacing: 3) {
+            ForEach(slice) { run in
+                Capsule()
+                    .fill(run.state.tint.opacity(run.state == .canceled ? 0.45 : 0.92))
+                    .frame(width: barWidth, height: barHeight)
+                    .help(tooltip(for: run))
+            }
+        }
+    }
+
+    private func tooltip(for run: CloudBuildRun) -> String {
+        let number = run.buildNumber.map { "#\($0) · " } ?? ""
+        return "\(number)\(run.workflowName) · \(run.state.label) · \(run.formattedDuration())"
+    }
+}
+
+/// Refined build row with subtle hover surface and calm typography hierarchy.
 struct BuildRowView: View {
     let build: CloudBuildRun
     var watchedBy: [String] = []
     var liveTick: Bool = true
     var fixedNow: Date? = nil
+    var showTimestamp: Bool = false
     var onOpen: (URL) -> Void
+
+    @State private var isHovering = false
 
     var body: some View {
         Button {
@@ -65,12 +121,10 @@ struct BuildRowView: View {
             }
         } label: {
             HStack(alignment: .top, spacing: 10) {
-                Circle()
-                    .fill(build.state.tint)
-                    .frame(width: 8, height: 8)
+                statusDot
                     .padding(.top, 5)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 3.5) {
                     HStack(spacing: 6) {
                         Text(build.workflowName)
                             .font(.system(size: 12.5, weight: .semibold))
@@ -79,7 +133,7 @@ struct BuildRowView: View {
                         if let number = build.buildNumber {
                             Text("#\(number)")
                                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                         }
                         Spacer(minLength: 4)
                         LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
@@ -99,8 +153,15 @@ struct BuildRowView: View {
                                 .font(.system(size: 10.5, design: .monospaced))
                                 .foregroundStyle(.tertiary)
                         }
+                        if showTimestamp {
+                            Text("·")
+                                .foregroundStyle(.quaternary)
+                            Text(RelativeBuildTime.string(for: build.createdAt, now: fixedNow ?? Date()))
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.tertiary)
+                        }
                         Spacer(minLength: 4)
-                        BuildStateBadge(state: build.state)
+                        BuildStateBadge(state: build.state, compact: true)
                     }
 
                     if let message = build.commitMessage, !message.isEmpty {
@@ -119,25 +180,44 @@ struct BuildRowView: View {
                                 .lineLimit(1)
                         }
                         .foregroundStyle(.purple)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 6.5)
                         .padding(.vertical, 2)
-                        .background(Color.purple.opacity(0.14), in: Capsule())
-                        .padding(.top, 2)
+                        .background(Color.purple.opacity(0.13), in: Capsule())
+                        .padding(.top, 1)
                     }
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(build.state.isActive ? build.state.tint.opacity(0.07) : Color.primary.opacity(0.035))
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(rowFill)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(build.state.isActive ? build.state.tint.opacity(0.25) : Color.primary.opacity(0.06), lineWidth: 1)
-            )
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(build.webURL?.absoluteString ?? "Open in App Store Connect")
+        .onHover { isHovering = $0 }
+        .help(build.webURL?.absoluteString ?? "Open build logs")
+    }
+
+    private var statusDot: some View {
+        ZStack {
+            if build.state.isActive {
+                Circle()
+                    .fill(build.state.tint.opacity(0.24))
+                    .frame(width: 13, height: 13)
+            }
+            Circle()
+                .fill(build.state.tint)
+                .frame(width: 7, height: 7)
+        }
+        .frame(width: 13, height: 13)
+    }
+
+    private var rowFill: Color {
+        if isHovering {
+            return build.state.isActive ? build.state.tint.opacity(0.11) : Color.primary.opacity(0.065)
+        }
+        return build.state.isActive ? build.state.tint.opacity(0.065) : Color.primary.opacity(0.025)
     }
 }

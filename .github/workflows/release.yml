@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v0.3.0)"
+        description: "Release tag name (e.g. v0.4.0)"
         required: true
         type: string
 
@@ -16,19 +16,25 @@ permissions:
 
 jobs:
   release:
-    name: Package & Publish macOS Release
+    name: Package, Sign Sparkle Appcast & Publish Release
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Resolve release tag
+      - name: Resolve release metadata
         id: meta
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             TAG="${{ inputs.tag }}"
           fi
+          VERSION="${TAG#v}"
+          BUILD_NUM=$(awk '/CURRENT_PROJECT_VERSION:/ { gsub(/"/, "", $2); print $2 }' Apps/macOS/project.yml)
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build=${BUILD_NUM:-1}" >> "$GITHUB_OUTPUT"
 
       - name: Run Core Tests & Build Release CLI
         working-directory: Packages/BuildBeaconCore
@@ -42,7 +48,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Build Release BuildBeacon.app
+      - name: Build Release BuildBeacon.app (with Sparkle 2)
         run: |
           xcodebuild \
             -workspace BuildBeacon.xcworkspace \
@@ -54,20 +60,52 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: Package Release Archive & Checksums
+      - name: Package Sparkle Archive & Checksums
+        id: pkg
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
-          STAGE="build/release-stage"
-          mkdir -p "$STAGE"
-          ditto "build/DerivedData/Build/Products/Release/BuildBeacon.app" "$STAGE/BuildBeacon.app"
-          cp "Packages/BuildBeaconCore/.build/release/buildbeacon" "$STAGE/buildbeacon"
-          chmod +x "$STAGE/buildbeacon"
-          cp LICENSE README.md CHANGELOG.md "$STAGE/"
+          APP_SRC="build/DerivedData/Build/Products/Release/BuildBeacon.app"
+          codesign --force --deep --sign - "$APP_SRC"
           mkdir -p build/dist
-          ZIP_NAME="BuildBeacon-${TAG}-macOS.zip"
-          (cd "$STAGE" && ditto -c -k --sequesterRsrc . "../dist/${ZIP_NAME}")
-          (cd build/dist && shasum -a 256 "${ZIP_NAME}" > SHA256SUMS.txt)
+          SPARKLE_ZIP="BuildBeacon-${TAG}-macOS.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_SRC" "build/dist/${SPARKLE_ZIP}"
+          CLI_ZIP="buildbeacon-cli-${TAG}-macOS.zip"
+          STAGE_CLI="build/cli-stage"
+          mkdir -p "$STAGE_CLI"
+          cp "Packages/BuildBeaconCore/.build/release/buildbeacon" "$STAGE_CLI/buildbeacon"
+          chmod +x "$STAGE_CLI/buildbeacon"
+          cp LICENSE README.md CHANGELOG.md "$STAGE_CLI/"
+          (cd "$STAGE_CLI" && ditto -c -k --sequesterRsrc . "../dist/${CLI_ZIP}")
+          (cd build/dist && shasum -a 256 "${SPARKLE_ZIP}" "${CLI_ZIP}" > SHA256SUMS.txt)
+          echo "sparkle_zip=${SPARKLE_ZIP}" >> "$GITHUB_OUTPUT"
           ls -lh build/dist
+
+      - name: Sign Sparkle Archive with Ed25519
+        id: sign
+        if: ${{ env.HAS_SPARKLE_KEY == '1' }}
+        env:
+          HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY != '' && '1' || '0' }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          SIGN_UPDATE=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -not -path "*old_dsa*" | head -n 1)
+          if [[ -z "$SIGN_UPDATE" ]]; then
+            echo "ERROR: Sparkle sign_update binary not found" >&2
+            exit 1
+          fi
+          TMP_KEY=$(mktemp)
+          chmod 600 "$TMP_KEY"
+          printf "%s" "$SPARKLE_ED_PRIVATE_KEY" > "$TMP_KEY"
+          ZIP_PATH="build/dist/${{ steps.pkg.outputs.sparkle_zip }}"
+          SIG_LINE=$("$SIGN_UPDATE" --ed-key-file "$TMP_KEY" "$ZIP_PATH")
+          rm -f "$TMP_KEY"
+          ED_SIG=$(echo "$SIG_LINE" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p')
+          LENGTH=$(echo "$SIG_LINE" | sed -n 's/.*length="\([^"]*\)".*/\1/p')
+          if [[ -z "$ED_SIG" || -z "$LENGTH" ]]; then
+            echo "ERROR: Failed to parse sign_update output" >&2
+            exit 1
+          fi
+          echo "ed_signature=${ED_SIG}" >> "$GITHUB_OUTPUT"
+          echo "length=${LENGTH}" >> "$GITHUB_OUTPUT"
 
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -77,4 +115,25 @@ jobs:
           generate_release_notes: true
           files: |
             build/dist/BuildBeacon-*.zip
+            build/dist/buildbeacon-cli-*.zip
             build/dist/SHA256SUMS.txt
+
+      - name: Update & Publish Sparkle appcast.xml on GitHub Pages
+        if: ${{ steps.sign.outputs.ed_signature != '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          node scripts/generate-appcast.mjs \
+            --version "${{ steps.meta.outputs.version }}" \
+            --build "${{ steps.meta.outputs.build }}" \
+            --zip-url "https://github.com/LeiZiKang/BuildBeacon/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.pkg.outputs.sparkle_zip }}" \
+            --length "${{ steps.sign.outputs.length }}" \
+            --ed-signature "${{ steps.sign.outputs.ed_signature }}" \
+            --out docs/appcast.xml
+          git add docs/appcast.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): publish Sparkle appcast.xml for ${{ steps.meta.outputs.tag }}"
+            git push origin main
+          fi

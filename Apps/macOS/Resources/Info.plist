@@ -18,5 +18,15 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://leizikang.github.io/BuildBeacon/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>0oUiautz621Wm9rntdyX3veUqRBWxcwCk2zQUmDKnXQ=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 </dict>
 </plist>

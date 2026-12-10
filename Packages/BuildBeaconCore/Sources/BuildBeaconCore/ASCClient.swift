@@ -56,6 +56,20 @@ public final class ASCClient: Sendable {
         return products.count
     }
 
+    /// Fetches deeper chronological build run history for a single Xcode Cloud product.
+    public func fetchProjectBuildRuns(
+        credentials: ASCCredentials,
+        productID: String,
+        productName: String,
+        appIconURL: URL? = nil,
+        limit: Int = 25,
+        now: Date = Date()
+    ) async throws -> [CloudBuildRun] {
+        let token = try ASCJWTGenerator.makeToken(credentials: credentials, now: now)
+        let product = ASCProduct(id: productID, name: productName, appIconURL: appIconURL)
+        return try await fetchBuildRuns(for: product, limit: limit, token: token)
+    }
+
     private func fetchProducts(token: String) async throws -> [ASCProduct] {
         let url = baseURL.appending(path: "ciProducts").appending(queryItems: [
             URLQueryItem(name: "limit", value: "200"),

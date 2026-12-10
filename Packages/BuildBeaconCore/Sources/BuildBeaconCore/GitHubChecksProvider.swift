@@ -55,6 +55,52 @@ public final class GitHubChecksProvider: Sendable {
         }
     }
 
+    /// Fetches deeper Xcode Cloud run history for a single GitHub repository across recent commits.
+    public func fetchProjectHistory(
+        repoID: String,
+        repoName: String,
+        branch: String = "main",
+        commitLimit: Int = 12,
+        now: Date = Date()
+    ) async throws -> [CloudBuildRun] {
+        guard let ghPath = Self.locateGHExecutable() else {
+            throw GitHubChecksError.ghNotInstalled
+        }
+        let repo = GHRepoEntry(
+            nameWithOwner: repoID,
+            name: repoName,
+            defaultBranchRef: GHRepoEntry.BranchRef(name: branch)
+        )
+        let commitsPath = "repos/\(repoID)/commits?sha=\(branch)&per_page=\(max(1, min(commitLimit, 25)))"
+        let commitsData = try await runProcess(executable: ghPath, arguments: ["api", commitsPath])
+        let commits = try JSONDecoder().decode([GHCommitRef].self, from: commitsData)
+        guard !commits.isEmpty else { return [] }
+
+        return await withTaskGroup(of: [CloudBuildRun].self) { group in
+            for (index, commit) in commits.enumerated() {
+                group.addTask { [self] in
+                    let snap = await self.fetchSnapshotForRef(
+                        ghPath: ghPath,
+                        repo: repo,
+                        ref: commit.sha,
+                        branchLabel: branch
+                    )
+                    return Self.mergeCheckRunsAndSuites(
+                        runs: snap.runs,
+                        suites: index == 0 ? snap.suites : [],
+                        hasHistoricalRuns: index == 0 || !snap.runs.isEmpty,
+                        now: now
+                    )
+                }
+            }
+            var collected: [CloudBuildRun] = []
+            for await runs in group {
+                collected.append(contentsOf: runs)
+            }
+            return BuildMonitorStore.deduplicateAndSortHistory(collected)
+        }
+    }
+
     private func fetchRunsForRepo(ghPath: String, repo: GHRepoEntry, now: Date) async -> [CloudBuildRun] {
         let branch = repo.defaultBranchRef?.name ?? "main"
         let headSnapshot = await fetchSnapshotForRef(
@@ -320,47 +366,5 @@ public final class GitHubChecksProvider: Sendable {
         default:
             return .queued
         }
-    }
-
-    private static func locateGHExecutable() -> String? {
-        let candidates = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]
-        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
-    }
-
-    private func runProcess(executable: String, arguments: [String]) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: executable)
-            process.arguments = arguments
-
-            let stdout = Pipe()
-            let stderr = Pipe()
-            process.standardOutput = stdout
-            process.standardError = stderr
-
-            process.terminationHandler = { proc in
-                let outData = stdout.fileHandleForReading.readDataToEndOfFile()
-                if proc.terminationStatus == 0 {
-                    continuation.resume(returning: outData)
-                } else {
-                    let errData = stderr.fileHandleForReading.readDataToEndOfFile()
-                    let msg = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "exit \(proc.terminationStatus)"
-                    continuation.resume(throwing: GitHubChecksError.commandFailed(msg))
-                }
-            }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-            }
-        }
-    }
-
-    private static func parseISO8601(_ raw: String?) -> Date? {
-        guard let raw, !raw.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: raw)
     }
 }

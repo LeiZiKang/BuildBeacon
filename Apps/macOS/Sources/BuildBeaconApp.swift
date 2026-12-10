@@ -6,6 +6,8 @@ import SwiftUI
 struct BuildBeaconApp: App {
     @NSApplicationDelegateAdaptor(AppPresentationDelegate.self) private var appDelegate
     @State private var store: BuildMonitorStore
+    @State private var updater: SparkleUpdater
+    @State private var mainSelection: MainWindowSelection = .overview
     private let notifications: NotificationManager
 
     @Environment(\.openWindow) private var openWindow
@@ -14,6 +16,7 @@ struct BuildBeaconApp: App {
     init() {
         let isPreview = AppPresentationCoordinator.isRunningInPreview
         let monitor = isPreview ? BuildMonitorStore.previewActive() : BuildMonitorStore()
+        let sparkle = SparkleUpdater(isPreview: isPreview)
         let notifier = NotificationManager()
         if !isPreview && AppPresentationCoordinator.existingOtherInstance() == nil {
             notifier.configure()
@@ -23,6 +26,7 @@ struct BuildBeaconApp: App {
             monitor.startPolling()
         }
         _store = State(initialValue: monitor)
+        _updater = State(initialValue: sparkle)
         self.notifications = notifier
     }
 
@@ -45,13 +49,22 @@ struct BuildBeaconApp: App {
         Window("BuildBeacon", id: BuildBeaconWindowID.main) {
             WallboardView(
                 store: store,
-                onOpenSettings: openSettingsWindow
+                selection: $mainSelection,
+                onOpenSettings: openSettingsWindow,
+                onCheckForUpdates: { updater.checkForUpdates() }
             )
             .syncAppPresentation(store: store, delegate: appDelegate)
         }
-        .defaultSize(width: 900, height: 580)
+        .defaultSize(width: 1020, height: 640)
         .defaultLaunchBehavior(store.preferences.displayMode.opensMainWindowOnLaunch ? .presented : .suppressed)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    updater.checkForUpdates()
+                }
+                .disabled(!updater.canCheckForUpdates)
+            }
+
             CommandGroup(after: .windowList) {
                 Button("Show Main Window") {
                     openMainWindow()
@@ -80,7 +93,12 @@ struct BuildBeaconApp: App {
             MenuBarPopoverView(
                 store: store,
                 onOpenMainWindow: openMainWindow,
-                onOpenSettings: openSettingsWindow
+                onSelectProject: { projectID in
+                    mainSelection = .project(projectID)
+                    openMainWindow()
+                },
+                onOpenSettings: openSettingsWindow,
+                onCheckForUpdates: { updater.checkForUpdates() }
             )
             .syncAppPresentation(store: store, delegate: appDelegate)
         } label: {
@@ -90,7 +108,7 @@ struct BuildBeaconApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(store: store)
+            SettingsView(store: store, updater: updater)
                 .syncAppPresentation(store: store, delegate: appDelegate)
         }
     }

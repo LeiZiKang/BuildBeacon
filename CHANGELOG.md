@@ -3,6 +3,13 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] — 2026-12-10
+
+### Added
+- **Project Xcode Cloud Run History Drill-Down**: Click any project card (or select a project in the sidebar / menu bar popover) to inspect its chronological Xcode Cloud Run History — including success rate, average duration, 14-run health timeline strip, workflow & status filters, commit messages, and 1-click log links.
+- **Native 2-Column macOS UI Overhaul**: Redesigned the Main Window as a clean macOS `NavigationSplitView` pairing a translucent collapsible project sidebar (`Overview`, `Active Builds`, `Needs Attention`, and all projects with real App Icons) with a refined summary ribbon and hover-elevated project cards.
+- **Sparkle 2 Automatic Updates**: Embedded Sparkle 2 (`SPUStandardUpdaterController`) with 6-hour background checks, `Check for Updates…` menu item, **Settings → Updates** tab, and automated Ed25519-signed `docs/appcast.xml` publishing via `.github/workflows/release.yml` on GitHub Pages (`https://leizikang.github.io/BuildBeacon/appcast.xml`).
+
 ## [0.3.1] — 2026-12-10
 
 ### Fixed

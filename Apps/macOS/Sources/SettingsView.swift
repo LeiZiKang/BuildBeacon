@@ -6,11 +6,13 @@ import UniformTypeIdentifiers
 /// Configuration window for App Store Connect read-only API key, GitHub CLI fallback, and polling preferences.
 struct SettingsView: View {
     @Bindable var store: BuildMonitorStore
+    @Bindable var updater: SparkleUpdater
 
     enum SettingsTab: String, CaseIterable, Identifiable {
         case asc
         case github
         case agents
+        case updates
         case general
 
         var id: String { rawValue }
@@ -19,6 +21,7 @@ struct SettingsView: View {
             case .asc: return "ASC API"
             case .github: return "GitHub CLI"
             case .agents: return "Agent Hooks"
+            case .updates: return "Updates"
             case .general: return "General"
             }
         }
@@ -34,8 +37,13 @@ struct SettingsView: View {
     @State private var isTesting = false
     @State private var launchAtLogin = false
 
-    init(store: BuildMonitorStore, initialTab: SettingsTab = .asc) {
+    init(
+        store: BuildMonitorStore,
+        updater: SparkleUpdater,
+        initialTab: SettingsTab = .asc
+    ) {
         self.store = store
+        self.updater = updater
         _selectedTab = State(initialValue: initialTab)
     }
 
@@ -63,12 +71,13 @@ struct SettingsView: View {
                 case .asc: ascTab
                 case .github: githubTab
                 case .agents: AgentHooksSettingsTab(store: store)
+                case .updates: UpdatesSettingsTab(updater: updater)
                 case .general: generalTab
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 540, height: 440)
+        .frame(width: 580, height: 490)
         .onAppear {
             guard !isPreview else { return }
             launchAtLogin = SMAppService.mainApp.status == .enabled

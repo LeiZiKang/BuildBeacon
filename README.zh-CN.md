@@ -14,9 +14,10 @@
 
 ## 核心特性
 
-- **完整 Main Window 与三种显示模式**：支持 **仅 Dock（Dock Only）** 完全隐藏菜单栏图标、给拥挤的 macOS 菜单栏留出空间（同时在 Dock 图标显示实时构建角标），也可随时在工具栏或 **设置 → General** 切换 **Dock & 菜单栏** 或 **仅菜单栏**。
-- **项目卡片专属 App Icon**：每个项目块自动从已安装 App、Xcode DerivedData 产物、本地 `AppIcon.appiconset` 或 App Store Connect `iconAssetToken` 解析真实图标，未命中时提供圆角字母兜底。
-- **实时项目搜索（`⌘F`）**：主窗口原生工具栏搜索与菜单栏弹窗搜索，支持按项目名、Workflow、分支、Commit SHA、提交说明或正在盯盘的 Agent 标签即时筛选。
+- **原生双栏主窗口与仅 Dock 模式**：采用 macOS 原生 `NavigationSplitView` 侧边栏 + 概览大屏架构，支持 **仅 Dock（Dock Only）** 彻底释放菜单栏空间（Dock 图标显示实时角标），随时可切换 **Dock & 菜单栏** 或 **仅菜单栏**。
+- **点击项目卡片查看完整 Run History**：点进任意项目块（或在侧边栏选择）即可查看该项目的完整 Xcode Cloud 历史运行记录——包含构建成功率、平均耗时、14 次历史健康条、Workflow/状态筛选与直达日志链接。
+- **项目专属 App Icon + 实时搜索（`⌘F`）**：自动从本地已安装 App、Xcode DerivedData、工程资源或 App Store Connect 解析每个项目的真实图标，并支持主窗口与菜单栏弹窗实时筛选。
+- **Sparkle 2 自动更新**：内置 Sparkle 2 自动检查（每 6 小时静默检查 `https://leizikang.github.io/BuildBeacon/appcast.xml`）与 Ed25519 签名校验，支持菜单栏「Check for Updates…」与 **Settings → Updates** 管理。
 - **ASC 只读 Key 或零配置 `gh` CLI**：一把只读 Key 覆盖全团队项目，也支持直接复用本机已登录的 `gh` CLI 开箱即用。
 - **精准唤醒 AI Agent（`buildbeacon` CLI + Hooks）**：构建完成或失败瞬间自动唤醒负责该 commit 的对应 Agent，0 Token 轮询消耗，且 Agent 全程接触不到 `.p8` 私钥。
 - **本地 + 公开仓库一体化 CI/CD**：一条命令同步更新本机 `/Applications/BuildBeacon.app`、`~/.local/bin/buildbeacon`、GitHub Releases 与 GitHub Pages 官网。

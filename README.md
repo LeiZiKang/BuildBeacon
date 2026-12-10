@@ -19,9 +19,10 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 - Xcode's Report Navigator only shows builds for the currently open workspace.
 
 **BuildBeacon** solves this in one lightweight SwiftUI macOS app:
-- **Main Window & Dock-Only Mode**: Run in **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only** — switch anytime from the toolbar or **Settings → General**.
-- **Per-Project App Icons**: Every project card automatically resolves its real macOS/iOS App Icon from installed apps, Xcode DerivedData builds, local `AppIcon.appiconset` assets, or App Store Connect `iconAssetToken`.
-- **Instant Project Search (`⌘F`)**: Filter project blocks immediately by project name, workflow, branch, commit SHA, commit message, or watching agent label in both the Main Window and the Menu Bar popover.
+- **Main Window & Dock-Only Mode**: Native 2-column `NavigationSplitView` Main Window with **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only**.
+- **Clickable Project Run History**: Click any project card (or select a project in the sidebar) to inspect its chronological Xcode Cloud Run History — with success rate, average duration, 14-run health timeline strip, workflow/state filters, and 1-click log links.
+- **Per-Project App Icons & Instant Search (`⌘F`)**: Every project card automatically resolves its real macOS/iOS App Icon and filters instantly by project name, workflow, branch, commit SHA, or watching agent.
+- **Sparkle 2 Auto-Updates**: Built-in Sparkle 2 updater checking `https://leizikang.github.io/BuildBeacon/appcast.xml` every 6 hours with Ed25519 signature verification (`Settings → Updates` & `Check for Updates…`).
 - **One Read-Only Key or Zero-Config `gh` CLI**: Connects directly to Apple's `/v1/ciProducts` and `/buildRuns` APIs via a local Keychain `.p8` key, or discovers Xcode Cloud check-runs automatically through your local authenticated `gh` CLI.
 - **Agent-Native Build Wakeup (`buildbeacon` CLI + Hooks)**: Wake up the exact coding agent owning a commit when its Xcode Cloud build completes — with zero token polling and zero `.p8` key exposure.
 - **Zero Dependencies, Zero Backend**: ES256 JWTs are signed locally via Apple CryptoKit. No telemetry, no relay servers.

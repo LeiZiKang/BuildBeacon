@@ -176,6 +176,32 @@ public struct ProjectBuildGroup: Identifiable, Hashable, Sendable {
         builds.compactMap(\.appIconURL).first
     }
 
+    public var primaryBranch: String {
+        latestBuild?.branch ?? "main"
+    }
+
+    public var primarySource: BuildDataSource {
+        latestBuild?.source ?? .appStoreConnect
+    }
+
+    /// Success rate across terminal (succeeded/failed) runs, nil when no terminal runs exist.
+    public static func successRate(for runs: [CloudBuildRun]) -> Double? {
+        let terminal = runs.filter { $0.state == .succeeded || $0.state == .failed }
+        guard !terminal.isEmpty else { return nil }
+        let passed = terminal.filter { $0.state == .succeeded }.count
+        return Double(passed) / Double(terminal.count)
+    }
+
+    /// Average duration across completed runs with valid timing data.
+    public static func averageDuration(for runs: [CloudBuildRun], now: Date = Date()) -> TimeInterval? {
+        let durations = runs
+            .filter { !$0.state.isActive }
+            .compactMap { $0.duration(now: now) }
+            .filter { $0 > 0 }
+        guard !durations.isEmpty else { return nil }
+        return durations.reduce(0, +) / Double(durations.count)
+    }
+
     public static func group(_ runs: [CloudBuildRun]) -> [ProjectBuildGroup] {
         let grouped = Dictionary(grouping: runs, by: \.projectID)
         return grouped.compactMap { projectID, items in
@@ -253,109 +279,5 @@ public struct BuildCompletionEvent: Equatable, Sendable {
     public init(build: CloudBuildRun, previousState: BuildState) {
         self.build = build
         self.previousState = previousState
-    }
-}
-
-/// Pure in-memory demo datasets using fictional open-source app names for previews and testing.
-public enum SampleBuildFixtures {
-    public static func activeBoard(now: Date = Date()) -> [CloudBuildRun] {
-        [
-            CloudBuildRun(
-                id: "run-kestrel-42",
-                projectID: "proj-kestrel",
-                projectName: "Kestrel Notes",
-                workflowName: "Archive - iOS & TestFlight",
-                buildNumber: 42,
-                state: .running,
-                branch: "main",
-                commitSHA: "a91f4c2e",
-                commitMessage: "Improve markdown table sync and keyboard shortcuts",
-                startedAt: now.addingTimeInterval(-214),
-                createdAt: now.addingTimeInterval(-230),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .appStoreConnect
-            ),
-            CloudBuildRun(
-                id: "run-pebble-19",
-                projectID: "proj-pebble",
-                projectName: "Pebble Timer",
-                workflowName: "Default | iOS + watchOS",
-                buildNumber: 19,
-                state: .running,
-                branch: "release/1.4",
-                commitSHA: "3c80be11",
-                commitMessage: "Add Live Activity countdown tint and watch complication",
-                startedAt: now.addingTimeInterval(-88),
-                createdAt: now.addingTimeInterval(-102),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .appStoreConnect
-            ),
-            CloudBuildRun(
-                id: "run-harbor-87",
-                projectID: "proj-harbor",
-                projectName: "Harbor Weather",
-                workflowName: "Nightly Beta",
-                buildNumber: 87,
-                state: .queued,
-                branch: "main",
-                commitSHA: "f12d9a04",
-                commitMessage: "Refine precipitation radar caching window",
-                createdAt: now.addingTimeInterval(-24),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .appStoreConnect
-            ),
-            CloudBuildRun(
-                id: "run-loom-15",
-                projectID: "proj-loom",
-                projectName: "Loom Camera",
-                workflowName: "Release Candidate",
-                buildNumber: 15,
-                state: .failed,
-                branch: "feat/raw-lut",
-                commitSHA: "7e02b5a9",
-                commitMessage: "Metal LUT pipeline shader compilation fix",
-                startedAt: now.addingTimeInterval(-1980),
-                finishedAt: now.addingTimeInterval(-1720),
-                createdAt: now.addingTimeInterval(-2000),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .appStoreConnect
-            ),
-            CloudBuildRun(
-                id: "run-kestrel-41",
-                projectID: "proj-kestrel",
-                projectName: "Kestrel Notes",
-                workflowName: "Archive - iOS & TestFlight",
-                buildNumber: 41,
-                state: .succeeded,
-                branch: "main",
-                commitSHA: "61b8d30f",
-                commitMessage: "Fix iCloud merge conflict badge layout",
-                startedAt: now.addingTimeInterval(-5400),
-                finishedAt: now.addingTimeInterval(-5012),
-                createdAt: now.addingTimeInterval(-5420),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .appStoreConnect
-            ),
-            CloudBuildRun(
-                id: "run-drift-108",
-                projectID: "proj-drift",
-                projectName: "Drift Audio",
-                workflowName: "macOS Direct Release",
-                buildNumber: 108,
-                state: .succeeded,
-                branch: "main",
-                commitSHA: "9a4c1d7e",
-                commitMessage: "Lower AUv3 buffer latency on Apple Silicon",
-                startedAt: now.addingTimeInterval(-9100),
-                finishedAt: now.addingTimeInterval(-8650),
-                createdAt: now.addingTimeInterval(-9120),
-                webURL: URL(string: "https://appstoreconnect.apple.com"),
-                source: .githubChecks
-            )
-        ]
-    }
-
-    public static func allClearBoard(now: Date = Date()) -> [CloudBuildRun] {
-        activeBoard(now: now).filter { $0.state == .succeeded }
     }
 }

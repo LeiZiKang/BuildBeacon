@@ -32,6 +32,9 @@ public final class BuildMonitorStore {
     public var lastError: String?
     public var hasASCCredentials: Bool
     public var agentWatches: [AgentWatchRule]
+    public var projectHistories: [String: [CloudBuildRun]]
+    public var loadingHistoryProjectIDs: Set<String>
+    public var historyErrors: [String: String]
 
     @ObservationIgnored private let keychain: KeychainCredentialStore
     @ObservationIgnored private let ascClient: ASCClient
@@ -75,6 +78,9 @@ public final class BuildMonitorStore {
         self.isRefreshing = false
         self.lastError = nil
         self.onCompletions = nil
+        self.projectHistories = [:]
+        self.loadingHistoryProjectIDs = []
+        self.historyErrors = [:]
 
         if let data = defaults.data(forKey: Self.preferencesKey),
            let decoded = try? JSONDecoder().decode(MonitorPreferences.self, from: data) {
@@ -187,6 +193,79 @@ public final class BuildMonitorStore {
 
     public func matchingWatches(for build: CloudBuildRun) -> [AgentWatchRule] {
         agentWatches.filter { $0.matches(build) }
+    }
+
+    /// Returns cached full run history merged with live polled builds for a project.
+    public func historyRuns(for group: ProjectBuildGroup) -> [CloudBuildRun] {
+        let cached = projectHistories[group.projectID] ?? []
+        return Self.deduplicateAndSortHistory(group.builds + cached)
+    }
+
+    public func isLoadingHistory(for projectID: String) -> Bool {
+        loadingHistoryProjectIDs.contains(projectID)
+    }
+
+    public func loadHistory(for group: ProjectBuildGroup, force: Bool = false) async {
+        let projectID = group.projectID
+        if isPreviewMode {
+            if projectHistories[projectID] == nil || force {
+                projectHistories[projectID] = SampleBuildFixtures.projectHistory(
+                    projectID: projectID,
+                    projectName: group.projectName
+                )
+            }
+            return
+        }
+        if !force, projectHistories[projectID] != nil {
+            return
+        }
+        guard !loadingHistoryProjectIDs.contains(projectID) else { return }
+
+        loadingHistoryProjectIDs.insert(projectID)
+        historyErrors[projectID] = nil
+        defer { loadingHistoryProjectIDs.remove(projectID) }
+
+        do {
+            let fetched: [CloudBuildRun]
+            if group.primarySource == .appStoreConnect, let creds = keychain.load(), creds.isComplete {
+                fetched = try await ascClient.fetchProjectBuildRuns(
+                    credentials: creds,
+                    productID: projectID,
+                    productName: group.projectName,
+                    appIconURL: group.appIconURL,
+                    limit: 25
+                )
+            } else {
+                fetched = try await githubProvider.fetchProjectHistory(
+                    repoID: projectID,
+                    repoName: group.projectName,
+                    branch: group.primaryBranch,
+                    commitLimit: 12
+                )
+            }
+            projectHistories[projectID] = Self.deduplicateAndSortHistory(group.builds + fetched)
+        } catch {
+            historyErrors[projectID] = error.localizedDescription
+        }
+    }
+
+    public nonisolated static func deduplicateAndSortHistory(_ runs: [CloudBuildRun]) -> [CloudBuildRun] {
+        var byID: [String: CloudBuildRun] = [:]
+        for run in runs {
+            if let existing = byID[run.id] {
+                if existing.commitMessage == nil && run.commitMessage != nil {
+                    byID[run.id] = run
+                }
+            } else {
+                byID[run.id] = run
+            }
+        }
+        return byID.values.sorted { lhs, rhs in
+            if lhs.state.isActive != rhs.state.isActive {
+                return lhs.state.isActive
+            }
+            return lhs.createdAt > rhs.createdAt
+        }
     }
 
     public func sendTestAgentEvent() async -> HookDispatchSummary {

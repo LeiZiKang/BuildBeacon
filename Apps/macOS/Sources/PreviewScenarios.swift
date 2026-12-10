@@ -13,39 +13,54 @@ private func previewStore(
         : BuildMonitorStore.previewActive(now: fixedPreviewNow)
     store.preferences.displayMode = mode
     store.lastUpdated = fixedPreviewNow
+    store.projectHistories["proj-kestrel"] = SampleBuildFixtures.projectHistory(now: fixedPreviewNow)
     return store
 }
 
-#Preview("Main Window · Active Builds") {
-    WallboardView(
-        store: previewStore(mode: .dockAndMenuBar),
-        liveTick: false,
-        fixedNow: fixedPreviewNow,
-        onOpenSettings: {}
-    )
-    .frame(width: 900, height: 580)
+@MainActor
+private func previewUpdater() -> SparkleUpdater {
+    SparkleUpdater(isPreview: true)
 }
 
-#Preview("Main Window · Dock Only") {
+#Preview("Main Window · Overview Grid") {
+    @Previewable @State var selection: MainWindowSelection = .overview
     WallboardView(
         store: previewStore(mode: .dockOnly),
+        selection: $selection,
         liveTick: false,
         fixedNow: fixedPreviewNow,
-        onOpenSettings: {}
+        onOpenSettings: {},
+        onCheckForUpdates: {}
     )
-    .frame(width: 900, height: 580)
+    .frame(width: 1040, height: 660)
+}
+
+#Preview("Main Window · Project Run History") {
+    @Previewable @State var selection: MainWindowSelection = .project("proj-kestrel")
+    WallboardView(
+        store: previewStore(mode: .dockOnly),
+        selection: $selection,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {},
+        onCheckForUpdates: {}
+    )
+    .frame(width: 1040, height: 660)
 }
 
 #Preview("Main Window · Search Filtered") {
+    @Previewable @State var selection: MainWindowSelection = .overview
     let store = previewStore(mode: .dockOnly)
     store.searchQuery = "Kestrel"
     return WallboardView(
         store: store,
+        selection: $selection,
         liveTick: false,
         fixedNow: fixedPreviewNow,
-        onOpenSettings: {}
+        onOpenSettings: {},
+        onCheckForUpdates: {}
     )
-    .frame(width: 900, height: 580)
+    .frame(width: 1040, height: 660)
 }
 
 #Preview("Popover · Active Builds") {
@@ -54,28 +69,24 @@ private func previewStore(
         liveTick: false,
         fixedNow: fixedPreviewNow,
         onOpenMainWindow: {},
-        onOpenSettings: {}
+        onSelectProject: { _ in },
+        onOpenSettings: {},
+        onCheckForUpdates: {}
     )
 }
 
-#Preview("Popover · All Clear") {
-    MenuBarPopoverView(
-        store: previewStore(mode: .dockAndMenuBar, allClear: true),
-        liveTick: false,
-        fixedNow: fixedPreviewNow,
-        onOpenMainWindow: {},
-        onOpenSettings: {}
+#Preview("Settings · Updates (Sparkle)") {
+    SettingsView(
+        store: previewStore(mode: .dockOnly),
+        updater: previewUpdater(),
+        initialTab: .updates
     )
 }
 
 #Preview("Settings · General & Display Mode") {
-    SettingsView(store: previewStore(mode: .dockOnly), initialTab: .general)
-}
-
-#Preview("Settings · App Store Connect") {
-    SettingsView(store: previewStore(mode: .dockAndMenuBar), initialTab: .asc)
-}
-
-#Preview("Settings · Agent Hooks") {
-    SettingsView(store: previewStore(mode: .dockAndMenuBar), initialTab: .agents)
+    SettingsView(
+        store: previewStore(mode: .dockOnly),
+        updater: previewUpdater(),
+        initialTab: .general
+    )
 }

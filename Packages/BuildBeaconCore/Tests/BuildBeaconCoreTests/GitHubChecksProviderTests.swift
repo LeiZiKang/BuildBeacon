@@ -94,4 +94,32 @@ final class GitHubChecksProviderTests: XCTestCase {
         XCTAssertEqual(merged[0].id, "gh-501")
         XCTAssertEqual(merged[0].commitMessage, "Ship feature update")
     }
+
+    func testProjectHistoryMetricsAndDeduplication() {
+        let now = Date(timeIntervalSince1970: 1_765_000_000)
+        let runs = SampleBuildFixtures.projectHistory(now: now)
+        // 5 succeeded, 1 failed, 1 running, 1 canceled -> 5/6 success rate
+        let rate = ProjectBuildGroup.successRate(for: runs)
+        XCTAssertNotNil(rate)
+        XCTAssertEqual(rate ?? 0, 5.0 / 6.0, accuracy: 0.001)
+
+        let avg = ProjectBuildGroup.averageDuration(for: runs, now: now)
+        XCTAssertNotNil(avg)
+        XCTAssertGreaterThan(avg ?? 0, 200)
+
+        // Duplicate run without commit message should yield to richer copy.
+        let bareCopy = CloudBuildRun(
+            id: "run-kestrel-41",
+            projectID: "proj-kestrel",
+            projectName: "Kestrel Notes",
+            workflowName: "Archive - iOS & TestFlight",
+            state: .succeeded,
+            createdAt: now.addingTimeInterval(-5420),
+            source: .githubChecks
+        )
+        let deduped = BuildMonitorStore.deduplicateAndSortHistory([bareCopy] + runs)
+        XCTAssertEqual(deduped.count, runs.count)
+        let match = deduped.first { $0.id == "run-kestrel-41" }
+        XCTAssertEqual(match?.commitMessage, "Fix iCloud merge conflict badge layout")
+    }
 }

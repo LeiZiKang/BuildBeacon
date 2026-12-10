@@ -8,7 +8,9 @@ struct MenuBarPopoverView: View {
     var liveTick: Bool = true
     var fixedNow: Date? = nil
     var onOpenMainWindow: () -> Void
+    var onSelectProject: ((String) -> Void)? = nil
     var onOpenSettings: () -> Void
+    var onCheckForUpdates: (() -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
 
@@ -155,23 +157,37 @@ struct MenuBarPopoverView: View {
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 7) {
-                ProjectIconView(group: group, size: 20)
-                Text(group.projectName)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                if group.activeCount > 0 {
-                    Text("\(group.activeCount) active")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(BuildState.running.tint)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(BuildState.running.tint.opacity(0.14), in: Capsule())
+            Button {
+                if let onSelectProject {
+                    onSelectProject(group.projectID)
+                } else {
+                    onOpenMainWindow()
                 }
-                Spacer()
+            } label: {
+                HStack(spacing: 7) {
+                    ProjectIconView(group: group, size: 20)
+                    Text(group.projectName)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if group.activeCount > 0 {
+                        Text("\(group.activeCount) active")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(BuildState.running.tint)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1.5)
+                            .background(BuildState.running.tint.opacity(0.14), in: Capsule())
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 2)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 2)
+            .buttonStyle(.plain)
+            .help("Inspect \(group.projectName) run history")
 
             ForEach(group.builds.prefix(3)) { build in
                 BuildRowView(
@@ -255,6 +271,15 @@ struct MenuBarPopoverView: View {
                     .foregroundStyle(.tertiary)
             }
             Spacer()
+            if let onCheckForUpdates {
+                Button("Updates", action: onCheckForUpdates)
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                Text("·")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.quaternary)
+            }
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
