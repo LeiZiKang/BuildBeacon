@@ -43,6 +43,8 @@
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
+      cl053:
+        "Apple Developer ID signed & notarized Universal macOS binaries (Apple Silicon + Intel) for both BuildBeacon.app and the buildbeacon CLI, plus full SEO/GSO metadata and social preview cards.",
       cl052:
         "Refined Editorial UI micro-details with monochrome segmented controls, unified obsidian beacon app icon, redesigned interactive GitHub Pages + dedicated Usage Guide, and hardened Pages CI.",
       cl051:
@@ -97,6 +99,8 @@
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
+      cl053:
+        "官方 Release 升级为 Apple Developer ID 签名与公证的 Universal 通用版（Apple Silicon + Intel，覆盖 App 与 CLI），并补齐 SEO/GSO 与社交预览卡片。",
       cl052:
         "打磨 Editorial 单栏 UI 细节与黑白克制分段控件、全套统一暗黑渐变光环云图标、重构 GitHub Pages 官网与独立中英双语使用指南页，并修复 Pages 自动部署流水线。",
       cl051:

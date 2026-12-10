@@ -3,11 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.5.3] — 2026-12-11
 
 ### Added
-- **Developer ID Signing, Apple Notarization & Universal Binaries**: Upgraded `.github/workflows/release.yml` and `Apps/macOS/project.yml` to build Universal macOS 15+ binaries (`arm64` + `x86_64`) for both `BuildBeacon.app` and `buildbeacon` CLI, enable Hardened Runtime, sign Sparkle 2 nested components inside-out with Developer ID, and automatically notarize & staple releases via Apple's Notary service.
-- **SEO, GSO & Social Preview Cards**: Added a 1200×630 `docs/assets/og-card.png` social card, Open Graph & X/Twitter meta tags, JSON-LD structured data (`SoftwareApplication` & `FAQPage`), `docs/robots.txt`, `docs/sitemap.xml`, `docs/llms.txt`, and explicit Security & Known Limits documentation in both READMEs.
+- **Developer ID Signing, Apple Notarization & Universal Binaries**: Official GitHub Releases now ship as Universal macOS 15+ binaries (`arm64` Apple Silicon + `x86_64` Intel) for both `BuildBeacon.app` and the `buildbeacon` CLI, with Hardened Runtime, inside-out Sparkle 2 Developer ID signing, Apple Notarization & stapling, and clean Gatekeeper verification.
+- **SEO, GSO & Social Preview Cards**: Added a 1200×630 `docs/assets/og-card.png` social card, Open Graph & X/Twitter meta tags, JSON-LD structured data (`SoftwareApplication` & `FAQPage`), `docs/robots.txt`, `docs/sitemap.xml`, `docs/llms.txt`, and explicit Security & Known Limits sections in both READMEs.
 
 ## [0.5.2] — 2026-12-10
 
