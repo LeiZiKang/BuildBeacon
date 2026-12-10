@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.1</title>
+      <pubDate>Thu, 10 Dec 2026 13:37:20 GMT</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.1</link>
+      <description><![CDATA[<ul><li><strong>Discovered ASC Projects List</strong>: <strong>Settings → ASC API</strong> now displays a live <strong>Discovered Projects</strong> section listing every Xcode Cloud product accessible to your App Store Connect API key (with app icons, primary branch, recent run counts, live status marks, and a manual refresh button).</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.1/BuildBeacon-v0.5.1-macOS.zip"
+        sparkle:edSignature="iHMJb7jYKwgD/va1HLssLbc3fbkXnRaUanJ0o0D3iNv6xMRM0ftRO13iVV24bTwpIG21no8Tm+PATQjDMQMKDw=="
+        length="5308178"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.0</title>
       <pubDate>Thu, 10 Dec 2026 13:32:56 GMT</pubDate>
       <sparkle:version>8</sparkle:version>
