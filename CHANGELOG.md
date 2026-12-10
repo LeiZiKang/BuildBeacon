@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.5] — 2026-12-11
+
+### Fixed
+- **Release Launch Crash (`UNUserNotificationCenter` Swift 6 Isolation)**: Switched `NotificationManager.configure()` and `post(events:)` from ObjC completion handlers to `async/await` inside `Task`, eliminating a Swift 6 `@MainActor` isolation trap (`SIGTRAP`) that crashed Release builds when `UNUserNotificationCenter` invoked its callback on a background XPC queue.
+
 ## [0.5.4] — 2026-12-11
 
 ### Added
