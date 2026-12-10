@@ -1,7 +1,7 @@
 import BuildBeaconCore
 import SwiftUI
 
-/// Cohesive visual tokens for BuildBeacon's Precision Mission Control style.
+/// Cohesive, restrained visual tokens for BuildBeacon's Editorial style.
 enum BeaconTheme {
     /// Electric Xcode blue for active/running builds.
     static let running = Color(red: 0.22, green: 0.60, blue: 1.0)
@@ -16,31 +16,25 @@ enum BeaconTheme {
 
     static func canvasBackground(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color(red: 0.085, green: 0.095, blue: 0.115)
-            : Color(red: 0.955, green: 0.962, blue: 0.975)
+            ? Color(red: 0.095, green: 0.098, blue: 0.106)
+            : Color(red: 0.965, green: 0.968, blue: 0.975)
     }
 
     static func cardSurface(for scheme: ColorScheme, hovering: Bool = false) -> Color {
         if scheme == .dark {
             return hovering
-                ? Color(red: 0.135, green: 0.148, blue: 0.178)
-                : Color(red: 0.115, green: 0.127, blue: 0.153)
+                ? Color.white.opacity(0.055)
+                : Color.white.opacity(0.035)
         }
         return hovering
             ? Color.white
-            : Color.white.opacity(0.92)
-    }
-
-    static func elevatedPillSurface(for scheme: ColorScheme) -> Color {
-        scheme == .dark
-            ? Color.white.opacity(0.055)
-            : Color.black.opacity(0.04)
+            : Color.white.opacity(0.88)
     }
 
     static func hairline(for scheme: ColorScheme) -> Color {
         scheme == .dark
-            ? Color.white.opacity(0.08)
-            : Color.black.opacity(0.08)
+            ? Color.white.opacity(0.07)
+            : Color.black.opacity(0.075)
     }
 
     /// Strips a redundant leading project name from Xcode Cloud workflow names,

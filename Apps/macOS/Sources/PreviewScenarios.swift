@@ -32,7 +32,7 @@ private func previewUpdater() -> SparkleUpdater {
         onOpenSettings: {},
         onCheckForUpdates: {}
     )
-    .frame(width: 1060, height: 660)
+    .frame(width: 660, height: 600)
 }
 
 #Preview("Main Window · All Clear") {
@@ -45,7 +45,7 @@ private func previewUpdater() -> SparkleUpdater {
         onOpenSettings: {},
         onCheckForUpdates: {}
     )
-    .frame(width: 1060, height: 660)
+    .frame(width: 660, height: 520)
 }
 
 #Preview("Main Window · Project Run History") {
@@ -58,7 +58,7 @@ private func previewUpdater() -> SparkleUpdater {
         onOpenSettings: {},
         onCheckForUpdates: {}
     )
-    .frame(width: 1060, height: 660)
+    .frame(width: 680, height: 600)
 }
 
 #Preview("Dock Icon · All Live States") {
@@ -77,7 +77,7 @@ private func previewUpdater() -> SparkleUpdater {
             .font(.system(size: 12, weight: .medium))
     }
     .padding(28)
-    .background(Color(red: 0.085, green: 0.095, blue: 0.115))
+    .background(Color(red: 0.095, green: 0.098, blue: 0.106))
 }
 
 private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool) -> some View {

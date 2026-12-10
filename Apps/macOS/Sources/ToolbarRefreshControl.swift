@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Toolbar refresh action paired with a live-updating relative "Updated X ago" indicator.
+/// Quiet inline refresh control displaying how long ago build status was synced.
 struct ToolbarRefreshControl: View {
     let lastUpdated: Date?
     let isRefreshing: Bool
@@ -8,29 +8,37 @@ struct ToolbarRefreshControl: View {
     var fixedNow: Date? = nil
     var onRefresh: () -> Void
 
+    @State private var isHovering = false
+
     var body: some View {
         Button(action: onRefresh) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 if isRefreshing {
                     ProgressView()
                         .controlSize(.small)
-                        .scaleEffect(0.72)
-                        .frame(width: 13, height: 13)
+                        .scaleEffect(0.68)
+                        .frame(width: 12, height: 12)
                 } else {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 11, weight: .medium))
                 }
 
                 updatedLabel
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 11.5))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 8)
+            .foregroundStyle(isHovering ? .primary : .secondary)
+            .padding(.horizontal, 6)
             .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isHovering ? Color.primary.opacity(0.06) : Color.clear)
+            )
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .disabled(isRefreshing)
+        .onHover { isHovering = $0 }
         .help("Refresh Xcode Cloud build status now (⌘R)")
     }
 
@@ -53,9 +61,9 @@ struct ToolbarRefreshControl: View {
 
     private func relativeUpdatedText(from date: Date, now: Date) -> String {
         let delta = max(0, Int(now.timeIntervalSince(date)))
-        if delta < 10 { return "Updated just now" }
-        if delta < 60 { return "Updated \(delta)s ago" }
-        if delta < 3600 { return "Updated \(delta / 60)m ago" }
-        return "Updated \(delta / 3600)h ago"
+        if delta < 10 { return "Just now" }
+        if delta < 60 { return "\(delta)s ago" }
+        if delta < 3600 { return "\(delta / 60)m ago" }
+        return "\(delta / 3600)h ago"
     }
 }

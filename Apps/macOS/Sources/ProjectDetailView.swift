@@ -48,19 +48,71 @@ struct ProjectDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                heroHeader
-                metricsStrip
-                filterControls
-
-                if let error = store.historyErrors[group.projectID] {
-                    historyErrorBanner(error)
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button(action: onBackToOverview) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("All Projects")
+                            .font(.system(size: 12.5, weight: .medium))
+                    }
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
 
-                historyTable
+                Spacer()
+
+                Button {
+                    Task { await store.loadHistory(for: group, force: true) }
+                } label: {
+                    if store.isLoadingHistory(for: group.projectID) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(0.7)
+                            .frame(width: 14, height: 14)
+                    } else {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(store.isLoadingHistory(for: group.projectID))
+
+                if let latestURL = allRuns.first?.webURL {
+                    Button {
+                        openURL(latestURL)
+                    } label: {
+                        Label("Open Logs", systemImage: "arrow.up.right")
+                            .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
             }
-            .padding(22)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 12)
+
+            Rectangle()
+                .fill(BeaconTheme.hairline(for: colorScheme))
+                .frame(height: 1)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    heroHeader
+                    metricsStrip
+                    filterControls
+
+                    if let error = store.historyErrors[group.projectID] {
+                        historyErrorBanner(error)
+                    }
+
+                    historyTable
+                }
+                .padding(22)
+            }
         }
         .background(BeaconTheme.canvasBackground(for: colorScheme))
         .task(id: group.projectID) {
@@ -97,32 +149,6 @@ struct ProjectDetailView: View {
             }
 
             Spacer()
-
-            HStack(spacing: 8) {
-                Button {
-                    Task { await store.loadHistory(for: group, force: true) }
-                } label: {
-                    if store.isLoadingHistory(for: group.projectID) {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(width: 14, height: 14)
-                    } else {
-                        Label("Refresh History", systemImage: "arrow.clockwise")
-                    }
-                }
-                .controlSize(.regular)
-                .disabled(store.isLoadingHistory(for: group.projectID))
-
-                if let latestURL = allRuns.first?.webURL {
-                    Button {
-                        openURL(latestURL)
-                    } label: {
-                        Label("Open Logs", systemImage: "arrow.up.right.square")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.regular)
-                }
-            }
         }
     }
 
@@ -217,15 +243,6 @@ struct ProjectDetailView: View {
             }
 
             Spacer()
-
-            Button {
-                onBackToOverview()
-            } label: {
-                Label("All Projects", systemImage: "square.grid.2x2")
-                    .font(.system(size: 12, weight: .medium))
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
     }
 
@@ -287,109 +304,5 @@ struct ProjectDetailView: View {
         if rate >= 0.85 { return BeaconTheme.succeeded }
         if rate >= 0.60 { return BeaconTheme.queued }
         return BeaconTheme.failed
-    }
-}
-
-/// Spacious chronological run row inside ProjectDetailView.
-private struct HistoryRunRow: View {
-    let build: CloudBuildRun
-    let projectName: String
-    let watchedBy: [String]
-    var liveTick: Bool = true
-    var fixedNow: Date? = nil
-    var onOpen: (URL) -> Void
-
-    @State private var isHovering = false
-
-    var body: some View {
-        Button {
-            if let url = build.webURL {
-                onOpen(url)
-            }
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: build.state.symbolName)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(build.state.tint)
-                    .frame(width: 22)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(BeaconTheme.cleanWorkflowName(build.workflowName, projectName: projectName))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-
-                        if let number = build.buildNumber {
-                            Text("#\(number)")
-                                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                        }
-
-                        if let firstAgent = watchedBy.first {
-                            Label(firstAgent, systemImage: "cpu")
-                                .font(.system(size: 10, weight: .semibold))
-                                .lineLimit(1)
-                                .foregroundStyle(.purple)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.purple.opacity(0.13), in: Capsule())
-                        }
-                    }
-
-                    if let message = build.commitMessage, !message.isEmpty {
-                        Text(message)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-
-                    HStack(spacing: 8) {
-                        if let branch = build.branch {
-                            Label(branch, systemImage: "arrow.triangle.branch")
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.tertiary)
-                        }
-                        if let sha = build.shortSHA {
-                            Text(sha)
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        }
-                    }
-                }
-
-                Spacer(minLength: 10)
-
-                VStack(alignment: .trailing, spacing: 4) {
-                    HStack(spacing: 8) {
-                        BuildTimingLabel(
-                            build: build,
-                            liveTick: liveTick,
-                            fixedNow: fixedNow,
-                            compact: false
-                        )
-                        BuildStateBadge(state: build.state, compact: true)
-                    }
-                    Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
-                }
-
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(isHovering ? .primary : .quaternary)
-                    .frame(width: 16)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(isHovering ? Color.primary.opacity(0.045) : .clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .help(build.webURL?.absoluteString ?? "Open build logs")
     }
 }

@@ -60,7 +60,7 @@ struct BuildBeaconApp: App {
             )
             .syncAppPresentation(store: store, delegate: appDelegate)
         }
-        .defaultSize(width: 1020, height: 640)
+        .defaultSize(width: 660, height: 600)
         .defaultLaunchBehavior(store.preferences.displayMode.opensMainWindowOnLaunch ? .presented : .suppressed)
         .commands {
             CommandGroup(after: .appInfo) {
@@ -83,14 +83,6 @@ struct BuildBeaconApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(store.isRefreshing)
-
-                Divider()
-
-                Picker("Display Mode", selection: displayModeBinding) {
-                    ForEach(AppDisplayMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.symbolName).tag(mode)
-                    }
-                }
 
                 Divider()
 
@@ -120,17 +112,6 @@ struct BuildBeaconApp: App {
             SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
                 .syncAppPresentation(store: store, delegate: appDelegate)
         }
-    }
-
-    private var displayModeBinding: Binding<AppDisplayMode> {
-        Binding(
-            get: { store.preferences.displayMode },
-            set: { newMode in
-                var updated = store.preferences
-                updated.displayMode = newMode
-                store.savePreferences(updated)
-            }
-        )
     }
 
     private var launchAtLoginBinding: Binding<Bool> {

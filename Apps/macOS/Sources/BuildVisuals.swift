@@ -40,7 +40,7 @@ enum RelativeBuildTime {
     }
 }
 
-/// Compact semantic status pill used across cards, history rows, and popovers.
+/// Compact semantic status pill used in ProjectDetailView and MenuBarPopoverView.
 struct BuildStateBadge: View {
     let state: BuildState
     var compact: Bool = false
@@ -56,6 +56,63 @@ struct BuildStateBadge: View {
         .padding(.horizontal, compact ? 6.5 : 8)
         .padding(.vertical, compact ? 2.5 : 3)
         .background(state.tint.opacity(0.14), in: Capsule())
+    }
+}
+
+/// Minimal, Swiss-style status glyph used across Editorial build rows and headers.
+struct MinimalStatusMark: View {
+    let state: BuildState
+    var isAnimating: Bool = false
+
+    var body: some View {
+        switch state {
+        case .running:
+            if isAnimating {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
+                    let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4
+                    runningRing(rotation: phase * 360.0)
+                }
+            } else {
+                runningRing(rotation: -45)
+            }
+
+        case .queued:
+            Circle()
+                .fill(BeaconTheme.queued)
+                .frame(width: 7, height: 7)
+                .frame(width: 14, height: 14)
+
+        case .succeeded:
+            Image(systemName: "checkmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(BeaconTheme.succeeded)
+                .frame(width: 14, height: 14)
+
+        case .failed:
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(BeaconTheme.failed)
+                .frame(width: 14, height: 14)
+
+        case .canceled:
+            Circle()
+                .fill(Color.secondary.opacity(0.45))
+                .frame(width: 7, height: 7)
+                .frame(width: 14, height: 14)
+        }
+    }
+
+    private func runningRing(rotation: Double) -> some View {
+        ZStack {
+            Circle()
+                .stroke(BeaconTheme.running.opacity(0.24), lineWidth: 1.8)
+            Circle()
+                .trim(from: 0, to: 0.65)
+                .stroke(BeaconTheme.running, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                .rotationEffect(.degrees(rotation))
+        }
+        .frame(width: 12.5, height: 12.5)
+        .frame(width: 14, height: 14)
     }
 }
 
@@ -141,14 +198,14 @@ struct BuildHealthStrip: View {
     }
 }
 
-/// Sleek, hairline-friendly build row (no nested box-in-box clutter).
+/// Editorial, restrained build row with clean Swiss typography and zero visual clutter.
 struct BuildRowView: View {
     let build: CloudBuildRun
     var projectName: String = ""
     var watchedBy: [String] = []
     var liveTick: Bool = true
     var fixedNow: Date? = nil
-    var showTimestamp: Bool = false
+    var showTimestamp: Bool = true
     var onOpen: (URL) -> Void
 
     @State private var isHovering = false
@@ -165,168 +222,65 @@ struct BuildRowView: View {
                 onOpen(url)
             }
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 10) {
-                    statusGlyph
-                        .padding(.top, 2)
+            HStack(alignment: .center, spacing: 12) {
+                MinimalStatusMark(
+                    state: build.state,
+                    isAnimating: liveTick && fixedNow == nil && build.state == .running
+                )
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .center, spacing: 6) {
-                            Text(displayTitle)
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2.5) {
+                    HStack(spacing: 6) {
+                        Text(displayTitle)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
 
-                            if let number = build.buildNumber {
-                                Text("#\(number)")
-                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(.tertiary)
-                            }
+                        if let number = build.buildNumber {
+                            Text("#\(number)")
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.tertiary)
+                        }
 
-                            Spacer(minLength: 6)
-
-                            LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
-                                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(build.state.isActive ? build.state.tint : .secondary)
-
-                            Image(systemName: "arrow.up.right")
+                        if let firstAgent = watchedBy.first {
+                            Text(watchedBy.count > 1 ? "\(firstAgent) +\(watchedBy.count - 1)" : firstAgent)
                                 .font(.system(size: 9.5, weight: .semibold))
-                                .foregroundStyle(isHovering ? Color.primary : Color.clear)
-                        }
-
-                        if let message = build.commitMessage, !message.isEmpty {
-                            Text(message)
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-
-                        HStack(spacing: 6) {
-                            if let branch = build.branch {
-                                HStack(spacing: 3) {
-                                    Image(systemName: "arrow.triangle.branch")
-                                        .font(.system(size: 9))
-                                    Text(branch)
-                                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                                }
-                                .foregroundStyle(.tertiary)
-                                .lineLimit(1)
-                            }
-
-                            if let sha = build.shortSHA {
-                                Text(sha)
-                                    .font(.system(size: 10.5, design: .monospaced))
-                                    .foregroundStyle(.tertiary)
-                            }
-
-                            Text("·")
-                                .foregroundStyle(.quaternary)
-
-                            Text(build.formattedStartTime())
-                                .font(.system(size: 10.5))
-                                .monospacedDigit()
-                                .foregroundStyle(.tertiary)
-                                .lineLimit(1)
-
-                            if showTimestamp {
-                                Text("·")
-                                    .foregroundStyle(.quaternary)
-                                Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
-                                    .font(.system(size: 10.5))
-                                    .foregroundStyle(.tertiary)
-                            }
-
-                            if let firstAgent = watchedBy.first {
-                                Spacer(minLength: 4)
-                                HStack(spacing: 3) {
-                                    Image(systemName: "cpu")
-                                        .font(.system(size: 9, weight: .semibold))
-                                    Text(watchedBy.count > 1 ? "\(firstAgent) +\(watchedBy.count - 1)" : firstAgent)
-                                        .font(.system(size: 9.5, weight: .semibold))
-                                        .lineLimit(1)
-                                }
                                 .foregroundStyle(.purple)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 1.5)
+                                .padding(.horizontal, 5.5)
+                                .padding(.vertical, 1)
                                 .background(Color.purple.opacity(0.14), in: Capsule())
-                            }
+                                .lineLimit(1)
                         }
+                    }
+
+                    if let message = build.commitMessage, !message.isEmpty {
+                        Text(message)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
 
-                if build.state.isActive {
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Rectangle()
-                                .fill(build.state.tint.opacity(0.12))
-                            Rectangle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [build.state.tint.opacity(0.25), build.state.tint],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(width: proxy.size.width * (build.state == .running ? 0.62 : 0.22))
-                        }
+                Spacer(minLength: 12)
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(build.state.isActive ? build.state.tint : .secondary)
+
+                    if showTimestamp {
+                        Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.tertiary)
                     }
-                    .frame(height: 2)
                 }
             }
-            .background(rowFill)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(isHovering ? Color.primary.opacity(0.04) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .help(build.webURL?.absoluteString ?? "Open build logs")
-    }
-
-    @ViewBuilder
-    private var statusGlyph: some View {
-        switch build.state {
-        case .running:
-            ZStack {
-                Circle()
-                    .stroke(BeaconTheme.running.opacity(0.28), lineWidth: 2)
-                Circle()
-                    .trim(from: 0, to: 0.65)
-                    .stroke(BeaconTheme.running, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(-45))
-            }
-            .frame(width: 14, height: 14)
-
-        case .queued:
-            Image(systemName: "clock.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(BeaconTheme.queued)
-                .frame(width: 14, height: 14)
-
-        case .succeeded:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 13.5))
-                .foregroundStyle(BeaconTheme.succeeded)
-                .frame(width: 14, height: 14)
-
-        case .failed:
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 13.5))
-                .foregroundStyle(BeaconTheme.failed)
-                .frame(width: 14, height: 14)
-
-        case .canceled:
-            Image(systemName: "minus.circle.fill")
-                .font(.system(size: 13.5))
-                .foregroundStyle(.secondary)
-                .frame(width: 14, height: 14)
-        }
-    }
-
-    private var rowFill: Color {
-        if isHovering {
-            return build.state.isActive ? build.state.tint.opacity(0.10) : Color.primary.opacity(0.045)
-        }
-        return build.state.isActive ? build.state.tint.opacity(0.05) : .clear
     }
 }
