@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.2] — 2026-12-10
+
+### Added
+- **Action Start Build Timestamp & Duration**: Every Xcode Cloud action row across Overview project cards, the Menu Bar popover, Project Run History, and health-strip tooltips now displays its exact 24-hour start build timestamp (e.g., `Dec 10, 2026, 19:35`) paired with its live or completed build duration.
+
 ## [0.4.1] — 2026-12-10
 
 ### Changed & Fixed
