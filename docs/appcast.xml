@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.4.2</title>
+      <pubDate>Thu, 10 Dec 2026 11:45:36 GMT</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.4.2</link>
+      <description><![CDATA[<ul><li><strong>Action Start Build Timestamp & Duration</strong>: Every Xcode Cloud action row across Overview project cards, the Menu Bar popover, Project Run History, and health-strip tooltips now displays its exact 24-hour start build timestamp (e.g., <code>Dec 10, 2026, 19:35</code>) paired with its live or completed build duration.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.4.2/BuildBeacon-v0.4.2-macOS.zip"
+        sparkle:edSignature="AS+SbqBjpw0x+cb3bPytb1hVG2IMGYQEustjQ2w9XlSjk8hP2kQROmiQMtYajRPmFOclscMO1k4uXlkirHgVBw=="
+        length="5262953"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.4.1</title>
       <pubDate>Thu, 10 Dec 2026 11:40:16 GMT</pubDate>
       <sparkle:version>6</sparkle:version>
