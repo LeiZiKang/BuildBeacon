@@ -12,6 +12,7 @@
         "A restrained native SwiftUI monitor for multi-project Apple developers. Live animated Dock icon, calm editorial wallboard, full run history, and zero-polling coding-agent wakeup.",
       ctaDownload: "Download Latest macOS App",
       ctaGuide: "Read the Guide →",
+      trustMit: "Free & MIT Open-Source",
       trustSwift: "Pure SwiftUI · macOS 15+",
       trustDock: "Dock-Only by Default",
       trustLocal: "Keychain-Only Credentials",
@@ -42,6 +43,8 @@
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
+      cl052:
+        "Refined Editorial UI micro-details with monochrome segmented controls, unified obsidian beacon app icon, redesigned interactive GitHub Pages + dedicated Usage Guide, and hardened Pages CI.",
       cl051:
         "Added Discovered Projects list under Settings › ASC API to verify every Xcode Cloud product covered by your API key, plus bundled public Agent Skill.",
       cl050:
@@ -63,6 +66,7 @@
         "为多项目 Apple 开发者打造的克制原生 SwiftUI 工具。实时动态 Dock 图标、单栏 Editorial 看板、完整构建历史，以及零轮询 Coding Agent 唤醒。",
       ctaDownload: "下载最新 macOS 版",
       ctaGuide: "查看使用指南 →",
+      trustMit: "免费开源 · MIT 协议",
       trustSwift: "纯 SwiftUI · macOS 15+",
       trustDock: "默认仅 Dock 模式",
       trustLocal: "凭证仅存本地钥匙串",
@@ -93,6 +97,8 @@
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
+      cl052:
+        "打磨 Editorial 单栏 UI 细节与黑白克制分段控件、全套统一暗黑渐变光环云图标、重构 GitHub Pages 官网与独立中英双语使用指南页，并修复 Pages 自动部署流水线。",
       cl051:
         "Settings › ASC API 新增「Discovered Projects」自动发现列表，一眼确认 API Key 覆盖的所有 Xcode Cloud 项目，并内置公开 Agent Skill。",
       cl050:

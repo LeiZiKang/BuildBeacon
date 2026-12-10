@@ -45,11 +45,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.leizikang.buildbeacon
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: io.github.leizikang.buildbeacon.debug
           ONLY_ACTIVE_ARCH: YES
+        Release:
+          ARCHS: "arm64 x86_64"
+          ONLY_ACTIVE_ARCH: NO
 
 schemes:
   BuildBeacon:

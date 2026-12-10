@@ -6,7 +6,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [使用指南](https://leizikang.github.io/BuildBeacon/guide.html) · [更新日志](CHANGELOG.md)
 
-**克制、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
+**免费、MIT 开源、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
 
 > **在线交互预览：** https://leizikang.github.io/BuildBeacon/ · **完整上手指南：** https://leizikang.github.io/BuildBeacon/guide.html
 
@@ -60,7 +60,9 @@ flowchart LR
 完整安装、App Store Connect `.p8` 密钥配置、快捷键与常见问题请查看 **[在线使用指南](https://leizikang.github.io/BuildBeacon/guide.html)**。
 
 ### 下载或本地一键安装
-直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载预编译版本，或本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
+直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载经过 Apple Developer ID 签名与公证的通用版压缩包（macOS 15+，支持 Apple Silicon `arm64` 与 Intel `x86_64`），解压后拖入 `/Applications` 即可直接打开。
+
+也可本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
 ```bash
 git clone https://github.com/LeiZiKang/BuildBeacon.git
 cd BuildBeacon
@@ -92,6 +94,21 @@ npx skills add LeiZiKang/BuildBeacon --skill buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.claude/skills/buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
 ```
+
+---
+
+## 安全模型与已知限制
+
+### 安全与隐私
+- **Apple Developer ID 签名与公证**：自 `v0.5.3` 起，官方 GitHub Releases 均开启 Hardened Runtime、经 Developer ID 签名并通过 Apple 官方公证与装订（staple），下载解压即可直接打开，无需绕过 Gatekeeper。
+- **私钥仅存钥匙串**：App Store Connect `.p8` 私钥仅存放在本机 macOS Keychain，绝不会写入 `~/.buildbeacon/`。
+- **本地签发、零中转**：ES256 JWT 由 Apple CryptoKit 在本机签发，所有请求直连 `api.appstoreconnect.apple.com` 或本机 `gh` CLI，无埋点、无统计、无第三方服务器。
+- **Agent 权限隔离**：Coding Agent 仅读取无密钥的 `~/.buildbeacon/state.json` 与 `events.jsonl`，全程接触不到 `.p8` 私钥。
+- **更新校验**：GitHub Pages 上的 `appcast.xml` 由 Ed25519 私钥签名，Sparkle 2 校验通过后才安装。
+
+### 已知限制
+- **本地源码编译的钥匙串提示**：官方公证版通过 Sparkle 自动更新可平滑保留 macOS Keychain 信任；若通过 `./scripts/ship.sh --local-only` 在本地重编未签名版本，macOS 首次启动时会再次确认一次钥匙串访问授权。
+- **非沙盒本机工具**：有意关闭 App Sandbox，以便扫描本地 git 仓库、调用 `gh` CLI、解析本机应用图标并写入 `~/.buildbeacon/`。
 
 ---
 

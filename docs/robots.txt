@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leizikang.github.io/BuildBeacon/sitemap.xml
+# AI / LLM summary: https://leizikang.github.io/BuildBeacon/llms.txt
