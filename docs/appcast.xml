@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.3</title>
+      <pubDate>Thu, 10 Dec 2026 16:13:43 GMT</pubDate>
+      <sparkle:version>11</sparkle:version>
+      <sparkle:shortVersionString>0.5.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.3</link>
+      <description><![CDATA[<ul><li><strong>Developer ID Signing, Apple Notarization & Universal Binaries</strong>: Official GitHub Releases now ship as Universal macOS 15+ binaries (<code>arm64</code> Apple Silicon + <code>x86_64</code> Intel) for both <code>BuildBeacon.app</code> and the <code>buildbeacon</code> CLI, with Hardened Runtime, inside-out Sparkle 2 Developer ID signing, Apple Notarization & stapling, and clean Gatekeeper verification.</li><li><strong>SEO, GSO & Social Preview Cards</strong>: Added a 1200×630 <code>docs/assets/og-card.png</code> social card, Open Graph & X/Twitter meta tags, JSON-LD structured data (<code>SoftwareApplication</code> & <code>FAQPage</code>), <code>docs/robots.txt</code>, <code>docs/sitemap.xml</code>, <code>docs/llms.txt</code>, and explicit Security & Known Limits sections in both READMEs.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.3/BuildBeacon-v0.5.3-macOS.zip"
+        sparkle:edSignature="vLie6az99QMqAqNtPw3Q+uJylv2T98wN8qzGZV2VxgF4Fho3rb0QX5c6NGG9imKSTUQyj4PW5RALEhnMXdKxCA=="
+        length="3984286"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.2</title>
       <pubDate>Thu, 10 Dec 2026 13:59:32 GMT</pubDate>
       <sparkle:version>10</sparkle:version>
