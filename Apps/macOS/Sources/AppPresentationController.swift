@@ -83,6 +83,7 @@ enum AppPresentationCoordinator {
             state: DockIconState.from(summary: summary),
             showsDockIcon: mode.showsDockIcon
         )
+        StatusBarController.shared.sync(mode: mode, summary: summary)
 
         if ensureMainWindowVisible {
             openMainWindow?()
@@ -96,14 +97,15 @@ enum AppPresentationCoordinator {
             state: DockIconState.from(summary: summary),
             showsDockIcon: mode.showsDockIcon
         )
+        StatusBarController.shared.sync(mode: mode, summary: summary)
     }
 }
 
-/// Keeps Dock visibility, Dock reopen behavior, and live animated Dock icon in sync with store state.
+/// Keeps Dock visibility, Dock reopen behavior, native status item, and live Dock icon in sync.
 private struct AppPresentationSyncModifier: ViewModifier {
     let store: BuildMonitorStore
     let delegate: AppPresentationDelegate
-    @Binding var showsMenuBarItem: Bool
+    let popoverBuilder: () -> AnyView
 
     @Environment(\.openWindow) private var openWindow
 
@@ -111,34 +113,35 @@ private struct AppPresentationSyncModifier: ViewModifier {
         content
             .onAppear {
                 guard !AppPresentationCoordinator.isRunningInPreview else { return }
+                StatusBarController.shared.configure(popoverContentBuilder: popoverBuilder)
                 delegate.onReopenMainWindow = {
                     openWindow(id: BuildBeaconWindowID.main)
                     NSApp?.activate(ignoringOtherApps: true)
                 }
-                if showsMenuBarItem != store.preferences.displayMode.showsMenuBarItem {
-                    showsMenuBarItem = store.preferences.displayMode.showsMenuBarItem
+                let mode = store.preferences.displayMode
+                let summary = store.summary
+                // Dispatch AppKit presentation updates off the SwiftUI view-update transaction
+                // to avoid recursive AppGraph/AppKitWindowController updates on macOS 27.
+                DispatchQueue.main.async {
+                    AppPresentationCoordinator.apply(mode: mode, summary: summary)
                 }
-                AppPresentationCoordinator.apply(
-                    mode: store.preferences.displayMode,
-                    summary: store.summary
-                )
             }
             .onChange(of: store.preferences.displayMode) { _, newMode in
-                if showsMenuBarItem != newMode.showsMenuBarItem {
-                    showsMenuBarItem = newMode.showsMenuBarItem
+                let summary = store.summary
+                DispatchQueue.main.async {
+                    AppPresentationCoordinator.apply(
+                        mode: newMode,
+                        summary: summary,
+                        ensureMainWindowVisible: newMode == .dockOnly,
+                        openMainWindow: { openWindow(id: BuildBeaconWindowID.main) }
+                    )
                 }
-                AppPresentationCoordinator.apply(
-                    mode: newMode,
-                    summary: store.summary,
-                    ensureMainWindowVisible: newMode == .dockOnly,
-                    openMainWindow: { openWindow(id: BuildBeaconWindowID.main) }
-                )
             }
             .onChange(of: store.summary) { _, newSummary in
-                AppPresentationCoordinator.updateDockIcon(
-                    mode: store.preferences.displayMode,
-                    summary: newSummary
-                )
+                let mode = store.preferences.displayMode
+                DispatchQueue.main.async {
+                    AppPresentationCoordinator.updateDockIcon(mode: mode, summary: newSummary)
+                }
             }
     }
 }
@@ -151,13 +154,13 @@ extension View {
     func syncAppPresentation(
         store: BuildMonitorStore,
         delegate: AppPresentationDelegate,
-        showsMenuBarItem: Binding<Bool>
+        popoverBuilder: @escaping () -> AnyView
     ) -> some View {
         modifier(
             AppPresentationSyncModifier(
                 store: store,
                 delegate: delegate,
-                showsMenuBarItem: showsMenuBarItem
+                popoverBuilder: popoverBuilder
             )
         )
     }
