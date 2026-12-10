@@ -4,7 +4,7 @@
 
 ## Key Facts
 - **License & Price**: Free & open-source under the MIT License (no subscriptions, no paid tiers, no telemetry, no relay servers).
-- **Platform**: macOS 15.0+ (prebuilt `arm64` Apple Silicon releases on GitHub Releases; Intel Macs can build from source).
+- **Platform**: macOS 15.0+ Universal (`arm64` Apple Silicon & `x86_64` Intel), Apple Developer ID signed & notarized.
 - **Tech Stack**: Pure Swift 6 + SwiftUI + AppKit (`BuildBeacon.app`), SwiftPM core (`BuildBeaconCore`), companion CLI (`buildbeacon`), Sparkle 2 + Ed25519 automatic updates via GitHub Pages `appcast.xml`.
 - **Official Links**:
   - Website & Interactive Preview: https://leizikang.github.io/BuildBeacon/
@@ -28,4 +28,4 @@ Multi-project Apple developers maintaining iOS, watchOS, and macOS apps in paral
 
 ## Security & Limits
 - **Privacy**: 100% local. Direct HTTPS connections to `api.appstoreconnect.apple.com` (or local `gh` CLI). Zero analytics, zero telemetry, zero third-party backend.
-- **Code Signing**: Prebuilt GitHub Release binaries are currently ad-hoc signed (`arm64`) with Ed25519-signed Sparkle 2 update verification. On first launch after browser download, macOS Gatekeeper may require Right-Click → Open or `xattr -cr /Applications/BuildBeacon.app`.
+- **Code Signing**: Official GitHub Releases (`v0.5.3+`) are Universal (`arm64` + `x86_64`), signed with Apple Developer ID (hardened runtime), notarized & stapled by Apple, with Ed25519-signed Sparkle 2 automatic updates.

@@ -52,10 +52,10 @@
       },
       {
         "@type": "Question",
-        "name": "How do I open BuildBeacon on first launch if macOS Gatekeeper warns me?",
+        "name": "Is BuildBeacon signed and notarized by Apple?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Prebuilt GitHub Releases are currently ad-hoc signed for Apple Silicon (with Ed25519-signed Sparkle 2 updates). On first launch after downloading from a browser, Right-Click BuildBeacon.app and choose Open (or run xattr -cr /Applications/BuildBeacon.app)."
+          "text": "Yes. Official GitHub Releases (v0.5.3+) are Universal binaries (Apple Silicon and Intel) signed with Apple Developer ID, hardened runtime enabled, and notarized + stapled with Apple, plus Ed25519-signed Sparkle 2 updates."
         }
       },
       {
@@ -122,10 +122,10 @@
           <span class="guide-step-tag mono">STEP 01</span>
           <h2 data-i18n="s1Title">Install &amp; Choose Your Display Mode</h2>
           <p data-i18n="s1Intro">
-            Download the prebuilt macOS archive from GitHub Releases (macOS 15+, Apple Silicon <code>arm64</code> prebuilt; Intel Macs can build from source below), unzip it, and move <code>BuildBeacon.app</code> into <code>/Applications</code>.
+            Download the Apple-notarized Universal macOS archive from GitHub Releases (macOS 15+, Apple Silicon &amp; Intel), unzip it, and move <code>BuildBeacon.app</code> into <code>/Applications</code>.
           </p>
           <ol>
-            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. Prebuilt open-source releases are ad-hoc signed (not Apple notarized yet), so on first launch after a browser download, Right-Click → <strong>Open</strong> (or run <code>xattr -cr /Applications/BuildBeacon.app</code>). By default it runs in <strong>Dock Only</strong> mode with a calm Main Window.</li>
+            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. Official releases are Developer ID signed and Apple notarized for clean Gatekeeper launch, and start in <strong>Dock Only</strong> mode with a calm Main Window.</li>
             <li data-i18n="s1L2">Open <strong>Settings (⌘,) › General</strong> anytime to switch between <strong>Dock Only</strong>, <strong>Dock &amp; Menu Bar</strong>, or <strong>Menu Bar Only</strong>, and enable <strong>Launch at Login</strong>.</li>
             <li data-i18n="s1L3">Future releases are delivered automatically via Ed25519-signed Sparkle 2 updates (<strong>BuildBeacon › Check for Updates…</strong>).</li>
           </ol>
@@ -222,7 +222,7 @@ buildbeacon wait --commit $(git rev-parse HEAD) --agent "Codex"</code></pre>
           <h2 data-i18n="s6Title">Privacy, Security &amp; FAQ</h2>
           <ul>
             <li data-i18n="s6L1"><strong>Does BuildBeacon send any analytics or use a proxy server?</strong> No. Every request goes straight from your Mac to Apple or GitHub. Zero telemetry.</li>
-            <li data-i18n="s6L2"><strong>Why does macOS Gatekeeper warn on first launch or ask for Keychain access after an update?</strong> Open-source GitHub Releases are currently ad-hoc signed (not Developer ID notarized; Sparkle updates are verified with Ed25519). On first launch after downloading via browser, Right-Click → Open or run <code>xattr -cr /Applications/BuildBeacon.app</code>. After replacing an ad-hoc binary, macOS may ask once to confirm Keychain access for the updated app.</li>
+            <li data-i18n="s6L2"><strong>Is BuildBeacon notarized, and why does macOS ask for Keychain access after local builds?</strong> Official GitHub Releases (<code>v0.5.3+</code>) are Developer ID signed, Apple notarized &amp; stapled, and preserve Keychain trust smoothly across Sparkle updates. Locally rebuilt unsigned binaries may prompt macOS once to trust Keychain access.</li>
             <li data-i18n="s6L3"><strong>My project isn't showing up under ASC API.</strong> Open <strong>Settings › ASC API</strong> and check <strong>Discovered Projects</strong>. Ensure the API key has at least the <em>Developer</em> role and that the app has at least one Xcode Cloud workflow configured.</li>
           </ul>
         </section>
