@@ -75,6 +75,9 @@ struct BuildBeaconApp: App {
                     openMainWindow()
                 }
                 .keyboardShortcut("1", modifiers: .command)
+
+                Toggle("Pin Window on Top", isOn: pinWindowBinding)
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
             }
 
             CommandMenu("Builds") {
@@ -112,6 +115,17 @@ struct BuildBeaconApp: App {
             SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
                 .syncAppPresentation(store: store, delegate: appDelegate)
         }
+    }
+
+    private var pinWindowBinding: Binding<Bool> {
+        Binding(
+            get: { store.preferences.isWindowPinned },
+            set: { isPinned in
+                var updated = store.preferences
+                updated.isWindowPinned = isPinned
+                store.savePreferences(updated)
+            }
+        )
     }
 
     private var launchAtLoginBinding: Binding<Bool> {

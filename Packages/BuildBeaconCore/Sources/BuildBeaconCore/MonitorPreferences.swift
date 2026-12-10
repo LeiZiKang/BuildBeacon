@@ -75,6 +75,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var githubRepoLimit: Int
     public var agentHooks: AgentHooksConfig
     public var displayMode: AppDisplayMode
+    public var isWindowPinned: Bool
 
     public init(
         useAppStoreConnect: Bool = true,
@@ -84,7 +85,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         notifyOnCompletion: Bool = true,
         githubRepoLimit: Int = 15,
         agentHooks: AgentHooksConfig = AgentHooksConfig(),
-        displayMode: AppDisplayMode = .dockOnly
+        displayMode: AppDisplayMode = .dockOnly,
+        isWindowPinned: Bool = false
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
@@ -94,10 +96,11 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         self.githubRepoLimit = githubRepoLimit
         self.agentHooks = agentHooks
         self.displayMode = displayMode
+        self.isWindowPinned = isWindowPinned
     }
 
     private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode
+        case useAppStoreConnect, useGitHubFallback, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned
     }
 
     public init(from decoder: Decoder) throws {
@@ -110,5 +113,6 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         githubRepoLimit = try container.decodeIfPresent(Int.self, forKey: .githubRepoLimit) ?? 15
         agentHooks = try container.decodeIfPresent(AgentHooksConfig.self, forKey: .agentHooks) ?? AgentHooksConfig()
         displayMode = try container.decodeIfPresent(AppDisplayMode.self, forKey: .displayMode) ?? .dockOnly
+        isWindowPinned = try container.decodeIfPresent(Bool.self, forKey: .isWindowPinned) ?? false
     }
 }
