@@ -89,8 +89,9 @@ public final class BuildMonitorStore {
             self.hasASCCredentials = true
             self.agentWatches = previewWatches ?? []
         } else {
-            self.builds = []
-            self.lastUpdated = nil
+            let persisted = eventBus.readSnapshot()
+            self.builds = persisted?.builds ?? []
+            self.lastUpdated = persisted?.updatedAt
             self.hasASCCredentials = keychain.load()?.isComplete ?? false
             self.agentWatches = eventBus.loadWatches()
         }
@@ -258,12 +259,28 @@ public final class BuildMonitorStore {
         }
 
         let sorted = Self.sortRuns(collected)
-        let completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
+        let currentWatches = eventBus.loadWatches()
+        var completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
+
+        // Also emit completions for terminal builds matching an active watch that finished after
+        // the watch was registered (catches builds that completed between idle polls or across restarts).
+        let alreadyCompletedIDs = Set(completions.map(\.build.id))
+        let previousTerminalIDs = Set(builds.filter { !$0.state.isActive }.map(\.id))
+        for run in sorted where !run.state.isActive && !alreadyCompletedIDs.contains(run.id) && !previousTerminalIDs.contains(run.id) {
+            let finishedAt = run.finishedAt ?? run.createdAt
+            let matchedWatch = currentWatches.contains { watch in
+                watch.matches(run) && finishedAt >= watch.createdAt.addingTimeInterval(-5)
+            }
+            if matchedWatch {
+                completions.append(BuildCompletionEvent(build: run, previousState: .running))
+            }
+        }
+
         builds = sorted
         lastUpdated = Date()
         lastError = errors.isEmpty ? nil : errors.first
         try? eventBus.writeSnapshot(builds: sorted, updatedAt: lastUpdated ?? Date())
-        agentWatches = eventBus.loadWatches()
+        agentWatches = currentWatches
 
         if !completions.isEmpty {
             if preferences.notifyOnCompletion {

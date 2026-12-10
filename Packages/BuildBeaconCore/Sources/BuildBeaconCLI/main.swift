@@ -111,6 +111,27 @@ struct BuildBeaconCLI {
                     Foundation.exit(match.build.state == .succeeded ? 0 : 1)
                 }
             }
+
+            // Fallback to state.json in case BuildBeacon.app restarted or the build finished
+            // between two idle polls without an intermediate `running` transition.
+            if let snapshot = bus.readSnapshot(),
+               let terminal = snapshot.builds.first(where: { run in
+                   guard !run.state.isActive && rule.matches(run) else { return false }
+                   if commit != nil { return true }
+                   let doneAt = run.finishedAt ?? run.createdAt
+                   return doneAt >= startTime.addingTimeInterval(-5)
+               }) {
+                let fallbackEvent = AgentBuildEvent(
+                    emittedAt: Date(),
+                    build: terminal,
+                    previousState: .running,
+                    matchedWatchID: rule.id,
+                    matchedAgentLabel: agent
+                )
+                printJSON(fallbackEvent)
+                Foundation.exit(terminal.state == .succeeded ? 0 : 1)
+            }
+
             try? await Task.sleep(for: .milliseconds(250))
         }
 

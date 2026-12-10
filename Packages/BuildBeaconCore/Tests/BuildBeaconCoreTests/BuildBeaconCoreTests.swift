@@ -248,6 +248,21 @@ final class BuildBeaconCoreTests: XCTestCase {
         XCTAssertEqual(hookText, "Kestrel Notes|succeeded|Auth Feature Agent")
     }
 
+    @MainActor
+    func testMonitorStoreRestoresPreviousSnapshotAcrossRestart() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appending(path: "buildbeacon-restore-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let bus = AgentEventBus(baseDirectory: tempDir)
+        let now = Date(timeIntervalSince1970: 1_765_000_000)
+        try bus.writeSnapshot(builds: SampleBuildFixtures.activeBoard(now: now), updatedAt: now)
+
+        let restored = BuildMonitorStore(eventBus: bus)
+        XCTAssertEqual(restored.summary.activeCount, 3)
+        XCTAssertEqual(restored.lastUpdated, now)
+    }
+
     func testAppDisplayModeCapabilitiesAndPreferencesBackwardCompatibility() throws {
         XCTAssertTrue(AppDisplayMode.dockAndMenuBar.showsDockIcon)
         XCTAssertTrue(AppDisplayMode.dockAndMenuBar.showsMenuBarItem)
