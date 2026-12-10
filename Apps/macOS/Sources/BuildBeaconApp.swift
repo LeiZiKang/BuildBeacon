@@ -9,6 +9,8 @@ struct BuildBeaconApp: App {
     @State private var updater: SparkleUpdater
     @State private var launchAtLogin: LaunchAtLoginController
     @State private var mainSelection: MainWindowSelection = .overview
+    @State private var showsMenuBarItem: Bool
+    private let initialOpensMainWindowOnLaunch: Bool
     private let notifications: NotificationManager
 
     @Environment(\.openWindow) private var openWindow
@@ -32,13 +34,16 @@ struct BuildBeaconApp: App {
         _store = State(initialValue: monitor)
         _updater = State(initialValue: sparkle)
         _launchAtLogin = State(initialValue: loginController)
+        _showsMenuBarItem = State(initialValue: monitor.preferences.displayMode.showsMenuBarItem)
+        self.initialOpensMainWindowOnLaunch = monitor.preferences.displayMode.opensMainWindowOnLaunch
         self.notifications = notifier
     }
 
     private var menuBarInsertedBinding: Binding<Bool> {
         Binding(
-            get: { store.preferences.displayMode.showsMenuBarItem },
+            get: { showsMenuBarItem },
             set: { isInserted in
+                showsMenuBarItem = isInserted
                 var updated = store.preferences
                 if !isInserted {
                     updated.displayMode = .dockOnly
@@ -58,39 +63,21 @@ struct BuildBeaconApp: App {
                 onOpenSettings: openSettingsWindow,
                 onCheckForUpdates: { updater.checkForUpdates() }
             )
-            .syncAppPresentation(store: store, delegate: appDelegate)
+            .syncAppPresentation(
+                store: store,
+                delegate: appDelegate,
+                showsMenuBarItem: $showsMenuBarItem
+            )
         }
         .defaultSize(width: 660, height: 600)
-        .defaultLaunchBehavior(store.preferences.displayMode.opensMainWindowOnLaunch ? .presented : .suppressed)
+        .defaultLaunchBehavior(initialOpensMainWindowOnLaunch ? .presented : .suppressed)
         .commands {
-            CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") {
-                    updater.checkForUpdates()
-                }
-                .disabled(!updater.canCheckForUpdates)
-            }
-
-            CommandGroup(after: .windowList) {
-                Button("Show Main Window") {
-                    openMainWindow()
-                }
-                .keyboardShortcut("1", modifiers: .command)
-
-                Toggle("Pin Window on Top", isOn: pinWindowBinding)
-                    .keyboardShortcut("p", modifiers: [.command, .shift])
-            }
-
-            CommandMenu("Builds") {
-                Button("Refresh Now") {
-                    Task { await store.refresh() }
-                }
-                .keyboardShortcut("r", modifiers: .command)
-                .disabled(store.isRefreshing)
-
-                Divider()
-
-                Toggle("Launch at Login", isOn: launchAtLoginBinding)
-            }
+            BuildBeaconCommands(
+                store: store,
+                updater: updater,
+                launchAtLogin: launchAtLogin,
+                onOpenMainWindow: openMainWindow
+            )
         }
 
         MenuBarExtra(isInserted: menuBarInsertedBinding) {
@@ -104,37 +91,19 @@ struct BuildBeaconApp: App {
                 onOpenSettings: openSettingsWindow,
                 onCheckForUpdates: { updater.checkForUpdates() }
             )
-            .syncAppPresentation(store: store, delegate: appDelegate)
         } label: {
-            MenuBarStatusLabel(summary: store.summary)
-                .syncAppPresentation(store: store, delegate: appDelegate)
+            MenuBarStatusLabel(store: store)
+                .syncAppPresentation(
+                    store: store,
+                    delegate: appDelegate,
+                    showsMenuBarItem: $showsMenuBarItem
+                )
         }
         .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
-                .syncAppPresentation(store: store, delegate: appDelegate)
         }
-    }
-
-    private var pinWindowBinding: Binding<Bool> {
-        Binding(
-            get: { store.preferences.isWindowPinned },
-            set: { isPinned in
-                var updated = store.preferences
-                updated.isWindowPinned = isPinned
-                store.savePreferences(updated)
-            }
-        )
-    }
-
-    private var launchAtLoginBinding: Binding<Bool> {
-        Binding(
-            get: { launchAtLogin.isEnabled },
-            set: { enabled in
-                launchAtLogin.setEnabled(enabled)
-            }
-        )
     }
 
     private func openMainWindow() {
@@ -149,12 +118,14 @@ struct BuildBeaconApp: App {
 }
 
 /// Glanceable macOS menu bar item showing active build count badge at all times.
+/// Reads `store.summary` inside its own `View.body` so `BuildBeaconApp.body` stays static.
 private struct MenuBarStatusLabel: View {
-    let summary: DashboardSummary
+    let store: BuildMonitorStore
 
     var body: some View {
+        let summary = store.summary
         HStack(spacing: 4) {
-            Image(systemName: iconName)
+            Image(systemName: iconName(for: summary))
                 .symbolRenderingMode(.hierarchical)
             if let badge = summary.menuBarBadgeText {
                 Text(badge)
@@ -164,7 +135,7 @@ private struct MenuBarStatusLabel: View {
         }
     }
 
-    private var iconName: String {
+    private func iconName(for summary: DashboardSummary) -> String {
         if summary.activeCount > 0 {
             return "dot.radiowaves.left.and.right"
         }

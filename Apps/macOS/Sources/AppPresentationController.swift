@@ -103,6 +103,7 @@ enum AppPresentationCoordinator {
 private struct AppPresentationSyncModifier: ViewModifier {
     let store: BuildMonitorStore
     let delegate: AppPresentationDelegate
+    @Binding var showsMenuBarItem: Bool
 
     @Environment(\.openWindow) private var openWindow
 
@@ -114,12 +115,18 @@ private struct AppPresentationSyncModifier: ViewModifier {
                     openWindow(id: BuildBeaconWindowID.main)
                     NSApp?.activate(ignoringOtherApps: true)
                 }
+                if showsMenuBarItem != store.preferences.displayMode.showsMenuBarItem {
+                    showsMenuBarItem = store.preferences.displayMode.showsMenuBarItem
+                }
                 AppPresentationCoordinator.apply(
                     mode: store.preferences.displayMode,
                     summary: store.summary
                 )
             }
             .onChange(of: store.preferences.displayMode) { _, newMode in
+                if showsMenuBarItem != newMode.showsMenuBarItem {
+                    showsMenuBarItem = newMode.showsMenuBarItem
+                }
                 AppPresentationCoordinator.apply(
                     mode: newMode,
                     summary: store.summary,
@@ -143,8 +150,15 @@ enum BuildBeaconWindowID {
 extension View {
     func syncAppPresentation(
         store: BuildMonitorStore,
-        delegate: AppPresentationDelegate
+        delegate: AppPresentationDelegate,
+        showsMenuBarItem: Binding<Bool>
     ) -> some View {
-        modifier(AppPresentationSyncModifier(store: store, delegate: delegate))
+        modifier(
+            AppPresentationSyncModifier(
+                store: store,
+                delegate: delegate,
+                showsMenuBarItem: showsMenuBarItem
+            )
+        )
     }
 }
