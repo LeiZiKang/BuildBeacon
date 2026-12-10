@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.0</title>
+      <pubDate>Thu, 10 Dec 2026 13:32:56 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.0</link>
+      <description><![CDATA[<ul><li><strong>Live Animated Dock Icon</strong>: BuildBeacon's macOS Dock icon now dynamically renders a minimalist squircle showing a rotating blue/cyan progress ring with the centered active Xcode Cloud build count while builds are running, switching immediately to a green checkmark (<code>✓</code>) when all builds pass or a coral-red error mark (<code>✕</code>) when a build fails.</li><li><strong>Inline Last-Updated Indicator</strong>: Displays how long ago build status was synced (<code>Just now</code>, <code>42s ago</code>, <code>2m ago</code>) directly alongside the Refresh action.</li><li><strong>Editorial Single-Column UI Redesign</strong>: Replaced the multi-column sidebar, hero KPI boxes, and bordered card grid with a restrained, Linear/Things-inspired single-column Editorial layout with clean project grouping, 1px hairline build rows, collapsible <code>⌘F</code> inline search, stripped redundant leading project prefixes from workflow names, and a matching <code>< All Projects</code> drill-in Run History view.</li><li><strong>Display Mode Exclusively in Settings</strong>: Removed the Display Mode picker from the Main Window toolbar, sidebar footer, and top <code>Builds</code> menu bar so Display Mode lives cleanly in <strong>Settings → General</strong>.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.0/BuildBeacon-v0.5.0-macOS.zip"
+        sparkle:edSignature="dQpuojbs+D28U/M9SE/DedrN+PhJM6gJjGmrD9mmYdP332Ljzoy+xNGaJR8j0AZecJK+0AqW4iZmx7V0lH1KAA=="
+        length="5272935"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.4.2</title>
       <pubDate>Thu, 10 Dec 2026 11:45:36 GMT</pubDate>
       <sparkle:version>7</sparkle:version>
