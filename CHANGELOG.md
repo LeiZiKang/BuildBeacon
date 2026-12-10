@@ -3,6 +3,12 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.4] — 2026-12-11
+
+### Added
+- **Pin Window on Top (`⇧⌘P`)**: Added a quiet toolbar Pin button (`pin` / `pin.fill`, with subtle cool-blue active state) in both the Main Window and Project Run History views — plus a **Window › Pin Window on Top** menu toggle — to keep BuildBeacon floating above other windows (`NSWindow.Level.floating`), persisted across launches.
+- **Automatic GitHub Pages Appcast Deployment**: Added a `workflow_run` trigger on `.github/workflows/pages.yml` so GitHub Pages automatically republishes `docs/appcast.xml` after every release build completes.
+
 ## [0.5.3] — 2026-12-11
 
 ### Added

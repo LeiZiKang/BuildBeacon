@@ -43,6 +43,8 @@
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
+      cl054:
+        "Added a Pin Window on Top toggle (⇧⌘P) in the Main Window and Project Run History toolbars to keep BuildBeacon floating above other windows, plus automatic Pages appcast redeployment on release.",
       cl053:
         "Apple Developer ID signed & notarized Universal macOS binaries (Apple Silicon + Intel) for both BuildBeacon.app and the buildbeacon CLI, plus full SEO/GSO metadata and social preview cards.",
       cl052:
@@ -99,6 +101,8 @@
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
+      cl054:
+        "主窗口与项目历史顶栏新增窗口置顶 Pin 按钮（⇧⌘P），一键固定在屏幕最上方并持久化状态；同时补齐发版后 GitHub Pages 自动刷新 appcast.xml。",
       cl053:
         "官方 Release 升级为 Apple Developer ID 签名与公证的 Universal 通用版（Apple Silicon + Intel，覆盖 App 与 CLI），并补齐 SEO/GSO 与社交预览卡片。",
       cl052:
