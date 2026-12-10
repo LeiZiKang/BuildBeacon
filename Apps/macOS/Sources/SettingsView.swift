@@ -7,22 +7,24 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @Bindable var store: BuildMonitorStore
 
-    private enum SettingsTab: String, CaseIterable, Identifiable {
+    enum SettingsTab: String, CaseIterable, Identifiable {
         case asc
         case github
+        case agents
         case general
 
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .asc: return "App Store Connect"
+            case .asc: return "ASC API"
             case .github: return "GitHub CLI"
+            case .agents: return "Agent Hooks"
             case .general: return "General"
             }
         }
     }
 
-    @State private var selectedTab: SettingsTab = .asc
+    @State private var selectedTab: SettingsTab
     @State private var issuerID = ""
     @State private var keyID = ""
     @State private var privateKeyPEM = ""
@@ -31,6 +33,11 @@ struct SettingsView: View {
     @State private var connectionIsError = false
     @State private var isTesting = false
     @State private var launchAtLogin = false
+
+    init(store: BuildMonitorStore, initialTab: SettingsTab = .asc) {
+        self.store = store
+        _selectedTab = State(initialValue: initialTab)
+    }
 
     private var isPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
@@ -55,12 +62,13 @@ struct SettingsView: View {
                 switch selectedTab {
                 case .asc: ascTab
                 case .github: githubTab
+                case .agents: AgentHooksSettingsTab(store: store)
                 case .general: generalTab
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 500, height: 420)
+        .frame(width: 540, height: 440)
         .onAppear {
             guard !isPreview else { return }
             launchAtLogin = SMAppService.mainApp.status == .enabled

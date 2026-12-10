@@ -7,12 +7,18 @@ let package = Package(
         .macOS(.v15)
     ],
     products: [
-        .library(name: "BuildBeaconCore", targets: ["BuildBeaconCore"])
+        .library(name: "BuildBeaconCore", targets: ["BuildBeaconCore"]),
+        .executable(name: "buildbeacon", targets: ["BuildBeaconCLI"])
     ],
     targets: [
         .target(
             name: "BuildBeaconCore",
             path: "Sources/BuildBeaconCore"
+        ),
+        .executableTarget(
+            name: "BuildBeaconCLI",
+            dependencies: ["BuildBeaconCore"],
+            path: "Sources/BuildBeaconCLI"
         ),
         .testTarget(
             name: "BuildBeaconCoreTests",

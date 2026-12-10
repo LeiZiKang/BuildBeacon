@@ -1,0 +1,287 @@
+import BuildBeaconCore
+import Foundation
+
+@main
+struct BuildBeaconCLI {
+    static func main() async {
+        let args = Array(CommandLine.arguments.dropFirst())
+        guard let command = args.first else {
+            printUsage()
+            Foundation.exit(0)
+        }
+        let rest = Array(args.dropFirst())
+
+        switch command {
+        case "status":
+            runStatus(args: rest)
+        case "wait":
+            await runWait(args: rest)
+        case "watch":
+            runWatch(args: rest)
+        case "simulate-complete":
+            await runSimulateComplete(args: rest)
+        case "-h", "--help", "help":
+            printUsage()
+        default:
+            fputs("Unknown command: \(command)\n\n", stderr)
+            printUsage()
+            Foundation.exit(2)
+        }
+    }
+
+    // MARK: - status
+
+    private static func runStatus(args: [String]) {
+        let bus = makeBus(from: args)
+        let jsonOut = hasFlag("--json", in: args)
+        let activeOnly = hasFlag("--active", in: args)
+
+        guard let snapshot = bus.readSnapshot() else {
+            if jsonOut {
+                print(#"{"builds":[],"runningCount":0,"queuedCount":0}"#)
+            } else {
+                print("No snapshot found at \(bus.stateFileURL.path). Start BuildBeacon.app to sync.")
+            }
+            return
+        }
+
+        let runs = activeOnly ? snapshot.builds.filter(\.state.isActive) : snapshot.builds
+        if jsonOut {
+            let filtered = BeaconStateSnapshot(updatedAt: snapshot.updatedAt, builds: runs)
+            printJSON(filtered)
+            return
+        }
+
+        let summary = DashboardSummary.from(runs: runs)
+        print("BuildBeacon · \(summary.headline) (updated \(snapshot.updatedAt.formatted()))")
+        for run in runs {
+            let num = run.buildNumber.map { "#\($0)" } ?? "—"
+            let sha = run.shortSHA ?? "—"
+            let branch = run.branch ?? "—"
+            print("  [\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
+        }
+    }
+
+    // MARK: - wait
+
+    private static func runWait(args: [String]) async {
+        let bus = makeBus(from: args)
+        let project = flagValue("--project", in: args)
+        let commit = flagValue("--commit", in: args)
+        let branch = flagValue("--branch", in: args)
+        let agent = flagValue("--agent", in: args) ?? "CLI Agent"
+        let timeoutSec = Double(flagValue("--timeout", in: args) ?? "1800") ?? 1800
+        let startTime = Date()
+
+        let rule = AgentWatchRule(
+            agentLabel: agent,
+            project: project,
+            branch: branch,
+            commitPrefix: commit,
+            oneShot: true
+        )
+
+        // Register a temporary watch so BuildBeacon's UI displays that an agent is waiting on this build.
+        _ = try? bus.addWatch(rule)
+        defer { _ = try? bus.removeWatch(id: rule.id) }
+
+        // If a specific commit was requested and is already terminal in state.json, return immediately.
+        if commit != nil, let snapshot = bus.readSnapshot(),
+           let alreadyDone = snapshot.builds.first(where: { !($0.state.isActive) && rule.matches($0) }) {
+            let event = AgentBuildEvent(
+                emittedAt: Date(),
+                build: alreadyDone,
+                previousState: .running,
+                matchedWatchID: rule.id,
+                matchedAgentLabel: agent
+            )
+            printJSON(event)
+            Foundation.exit(alreadyDone.state == .succeeded ? 0 : 1)
+        }
+
+        var seenEventCount = bus.readEvents().count
+
+        while Date().timeIntervalSince(startTime) < timeoutSec {
+            let events = bus.readEvents()
+            if events.count > seenEventCount {
+                let fresh = events[seenEventCount...]
+                seenEventCount = events.count
+                if let match = fresh.first(where: { rule.matches($0.build) }) {
+                    printJSON(match)
+                    Foundation.exit(match.build.state == .succeeded ? 0 : 1)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+
+        fputs("Timed out after \(Int(timeoutSec))s waiting for matching Xcode Cloud build.\n", stderr)
+        Foundation.exit(124)
+    }
+
+    // MARK: - watch
+
+    private static func runWatch(args: [String]) {
+        let bus = makeBus(from: args)
+        guard let sub = args.first else {
+            fputs("Usage: buildbeacon watch <add|list|remove|clear> [options]\n", stderr)
+            Foundation.exit(2)
+        }
+        let rest = Array(args.dropFirst())
+
+        switch sub {
+        case "add":
+            let agent = flagValue("--agent", in: rest) ?? "Agent"
+            let project = flagValue("--project", in: rest)
+            let branch = flagValue("--branch", in: rest)
+            let commit = flagValue("--commit", in: rest)
+            let webhook = flagValue("--webhook", in: rest).flatMap(URL.init(string:))
+            let cmd = flagValue("--cmd", in: rest)
+            let persistent = hasFlag("--persistent", in: rest)
+
+            let rule = AgentWatchRule(
+                agentLabel: agent,
+                project: project,
+                branch: branch,
+                commitPrefix: commit,
+                webhookURL: webhook,
+                shellCommand: cmd,
+                oneShot: !persistent
+            )
+            do {
+                try bus.addWatch(rule)
+                printJSON(rule)
+            } catch {
+                fputs("Failed to save watch: \(error.localizedDescription)\n", stderr)
+                Foundation.exit(1)
+            }
+
+        case "list":
+            let watches = bus.loadWatches()
+            if hasFlag("--json", in: rest) {
+                printJSON(watches)
+                return
+            }
+            if watches.isEmpty {
+                print("No active agent watches.")
+                return
+            }
+            for w in watches {
+                let target = [w.project, w.branch, w.commitPrefix].compactMap { $0 }.joined(separator: " / ")
+                print("  \(w.id) · \(w.agentLabel) -> \(target.isEmpty ? "any build" : target) (\(w.oneShot ? "one-shot" : "persistent"))")
+            }
+
+        case "remove":
+            guard let id = rest.first else {
+                fputs("Usage: buildbeacon watch remove <watch-id>\n", stderr)
+                Foundation.exit(2)
+            }
+            _ = try? bus.removeWatch(id: id)
+            print("Removed watch \(id).")
+
+        case "clear":
+            try? bus.saveWatches([])
+            print("Cleared all watches.")
+
+        default:
+            fputs("Unknown watch subcommand: \(sub)\n", stderr)
+            Foundation.exit(2)
+        }
+    }
+
+    // MARK: - simulate-complete (for testing agent hooks locally)
+
+    private static func runSimulateComplete(args: [String]) async {
+        let bus = makeBus(from: args)
+        let project = flagValue("--project", in: args) ?? "Kestrel Notes"
+        let workflow = flagValue("--workflow", in: args) ?? "Archive - iOS & TestFlight"
+        let branch = flagValue("--branch", in: args) ?? "main"
+        let commit = flagValue("--commit", in: args) ?? "a91f4c2"
+        let stateRaw = flagValue("--state", in: args) ?? "succeeded"
+        let state = BuildState(rawValue: stateRaw.lowercased()) ?? .succeeded
+        let buildNum = Int(flagValue("--build", in: args) ?? "42") ?? 42
+        let webhook = flagValue("--webhook", in: args) ?? ""
+        let allowShell = hasFlag("--allow-shell", in: args)
+
+        let now = Date()
+        let build = CloudBuildRun(
+            id: "sim-\(UUID().uuidString.prefix(8))",
+            projectID: "sim-\(project.lowercased())",
+            projectName: project,
+            workflowName: workflow,
+            buildNumber: buildNum,
+            state: state,
+            branch: branch,
+            commitSHA: commit,
+            commitMessage: "Simulated build completion via buildbeacon CLI",
+            startedAt: now.addingTimeInterval(-142),
+            finishedAt: now,
+            createdAt: now.addingTimeInterval(-150),
+            webURL: URL(string: "https://appstoreconnect.apple.com"),
+            source: .appStoreConnect
+        )
+
+        try? bus.writeSnapshot(builds: [build], updatedAt: now)
+        let dispatcher = AgentHookDispatcher()
+        let config = AgentHooksConfig(
+            enabled: true,
+            globalWebhookURL: webhook,
+            allowShellHooks: allowShell
+        )
+        let summary = await dispatcher.dispatch(
+            completions: [BuildCompletionEvent(build: build, previousState: .running)],
+            bus: bus,
+            config: config,
+            now: now
+        )
+        print("Dispatched \(summary.eventsLogged) event(s), \(summary.webhooksSent) webhook(s), \(summary.shellHooksRun) shell hook(s), retired \(summary.retiredWatchIDs.count) watch(es).")
+    }
+
+    // MARK: - Arg & JSON Helpers
+
+    private static func makeBus(from args: [String]) -> AgentEventBus {
+        if let dir = flagValue("--dir", in: args) {
+            return AgentEventBus(baseDirectory: URL(fileURLWithPath: dir, isDirectory: true))
+        }
+        return AgentEventBus()
+    }
+
+    private static func flagValue(_ flag: String, in args: [String]) -> String? {
+        guard let idx = args.firstIndex(of: flag), idx + 1 < args.count else { return nil }
+        return args[idx + 1]
+    }
+
+    private static func hasFlag(_ flag: String, in args: [String]) -> Bool {
+        args.contains(flag)
+    }
+
+    private static func printJSON<T: Encodable>(_ value: T) {
+        guard let data = try? AgentEventBus.makeEncoder(pretty: true).encode(value),
+              let str = String(data: data, encoding: .utf8) else {
+            return
+        }
+        print(str)
+    }
+
+    private static func printUsage() {
+        print("""
+        buildbeacon — CLI & Agent Wakeup Companion for BuildBeacon
+
+        COMMANDS:
+          status [--json] [--active] [--dir <path>]
+              Read the latest non-secret build snapshot written by BuildBeacon.app.
+
+          wait [--project <name>] [--commit <sha>] [--branch <branch>] [--agent <label>] [--timeout <sec>] [--dir <path>]
+              Block until a matching Xcode Cloud build finishes, print JSON, and exit 0 (succeeded) or 1 (failed/canceled).
+              Run as a background task from any coding agent for zero-token reactive wakeup.
+
+          watch add --agent <label> [--project <name>] [--commit <sha>] [--branch <branch>] [--webhook <url>] [--cmd <shell>] [--persistent]
+          watch list [--json]
+          watch remove <id>
+          watch clear
+              Manage targeted completion watchers in ~/.buildbeacon/watches.json.
+
+          simulate-complete --project <name> [--commit <sha>] [--state succeeded|failed] [--allow-shell] [--dir <path>]
+              Emit a synthetic completion event to test agent waits, webhooks, and shell hooks locally.
+        """)
+    }
+}

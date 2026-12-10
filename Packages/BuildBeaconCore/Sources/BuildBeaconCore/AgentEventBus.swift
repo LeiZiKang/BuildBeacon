@@ -1,0 +1,214 @@
+import Foundation
+
+/// A targeted watcher registered by a coding agent (or user) for a specific project, branch, or commit.
+public struct AgentWatchRule: Identifiable, Codable, Hashable, Sendable {
+    public let id: String
+    public var agentLabel: String
+    public var project: String?
+    public var branch: String?
+    public var commitPrefix: String?
+    public var webhookURL: URL?
+    public var shellCommand: String?
+    public var oneShot: Bool
+    public let createdAt: Date
+
+    public init(
+        id: String = UUID().uuidString,
+        agentLabel: String,
+        project: String? = nil,
+        branch: String? = nil,
+        commitPrefix: String? = nil,
+        webhookURL: URL? = nil,
+        shellCommand: String? = nil,
+        oneShot: Bool = true,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.agentLabel = agentLabel
+        self.project = Self.clean(project)
+        self.branch = Self.clean(branch)
+        self.commitPrefix = Self.clean(commitPrefix)?.lowercased()
+        self.webhookURL = webhookURL
+        self.shellCommand = Self.clean(shellCommand)
+        self.oneShot = oneShot
+        self.createdAt = createdAt
+    }
+
+    public func matches(_ build: CloudBuildRun) -> Bool {
+        if let project {
+            let needle = project.lowercased()
+            let nameMatch = build.projectName.lowercased() == needle || build.projectName.lowercased().contains(needle)
+            let idMatch = build.projectID.lowercased() == needle || build.projectID.lowercased().hasSuffix("/\(needle)")
+            guard nameMatch || idMatch else { return false }
+        }
+        if let branch {
+            guard build.branch?.lowercased() == branch.lowercased() else { return false }
+        }
+        if let commitPrefix {
+            guard let sha = build.commitSHA?.lowercased(), sha.hasPrefix(commitPrefix) else { return false }
+        }
+        return true
+    }
+
+    private static func clean(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed
+    }
+}
+
+/// Structured JSON payload written to `events.jsonl` and POSTed to agent webhooks on build completion.
+public struct AgentBuildEvent: Codable, Equatable, Sendable {
+    public let event: String
+    public let emittedAt: Date
+    public let build: CloudBuildRun
+    public let previousState: BuildState
+    public let durationSeconds: Int?
+    public let matchedWatchID: String?
+    public let matchedAgentLabel: String?
+
+    public init(
+        event: String = "xcode_cloud.build.completed",
+        emittedAt: Date = Date(),
+        build: CloudBuildRun,
+        previousState: BuildState,
+        matchedWatchID: String? = nil,
+        matchedAgentLabel: String? = nil
+    ) {
+        self.event = event
+        self.emittedAt = emittedAt
+        self.build = build
+        self.previousState = previousState
+        self.durationSeconds = build.duration(now: emittedAt).map { Int($0.rounded()) }
+        self.matchedWatchID = matchedWatchID
+        self.matchedAgentLabel = matchedAgentLabel
+    }
+}
+
+/// Non-secret live snapshot written atomically to `~/.buildbeacon/state.json`.
+public struct BeaconStateSnapshot: Codable, Equatable, Sendable {
+    public let updatedAt: Date
+    public let runningCount: Int
+    public let queuedCount: Int
+    public let failedLatestProjects: Int
+    public let totalProjects: Int
+    public let builds: [CloudBuildRun]
+
+    public init(updatedAt: Date = Date(), builds: [CloudBuildRun]) {
+        let summary = DashboardSummary.from(runs: builds)
+        self.updatedAt = updatedAt
+        self.runningCount = summary.runningCount
+        self.queuedCount = summary.queuedCount
+        self.failedLatestProjects = summary.failedLatestProjects
+        self.totalProjects = summary.totalProjects
+        self.builds = builds
+    }
+}
+
+/// File-backed local event bus under `~/.buildbeacon/` shared between BuildBeacon.app and the `buildbeacon` CLI.
+///
+/// Only non-secret build metadata is stored here; App Store Connect `.p8` keys never leave macOS Keychain.
+public struct AgentEventBus: Sendable {
+    public let baseDirectory: URL
+
+    public init(baseDirectory: URL = AgentEventBus.defaultDirectory) {
+        self.baseDirectory = baseDirectory
+    }
+
+    public static var defaultDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: ".buildbeacon", directoryHint: .isDirectory)
+    }
+
+    public var stateFileURL: URL { baseDirectory.appending(path: "state.json") }
+    public var eventsFileURL: URL { baseDirectory.appending(path: "events.jsonl") }
+    public var watchesFileURL: URL { baseDirectory.appending(path: "watches.json") }
+
+    public func ensureDirectory() throws {
+        try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
+    }
+
+    // MARK: - Snapshot
+
+    public func writeSnapshot(builds: [CloudBuildRun], updatedAt: Date = Date()) throws {
+        try ensureDirectory()
+        let snapshot = BeaconStateSnapshot(updatedAt: updatedAt, builds: builds)
+        let data = try Self.makeEncoder(pretty: true).encode(snapshot)
+        try data.write(to: stateFileURL, options: .atomic)
+    }
+
+    public func readSnapshot() -> BeaconStateSnapshot? {
+        guard let data = try? Data(contentsOf: stateFileURL) else { return nil }
+        return try? Self.makeDecoder().decode(BeaconStateSnapshot.self, from: data)
+    }
+
+    // MARK: - Events Log (JSONL)
+
+    public func appendEvent(_ event: AgentBuildEvent) throws {
+        try ensureDirectory()
+        var lineData = try Self.makeEncoder(pretty: false).encode(event)
+        lineData.append(0x0A) // newline
+
+        if FileManager.default.fileExists(atPath: eventsFileURL.path) {
+            let handle = try FileHandle(forWritingTo: eventsFileURL)
+            defer { try? handle.close() }
+            try handle.seekToEnd()
+            try handle.write(contentsOf: lineData)
+        } else {
+            try lineData.write(to: eventsFileURL, options: .atomic)
+        }
+    }
+
+    public func readEvents() -> [AgentBuildEvent] {
+        guard let raw = try? String(contentsOf: eventsFileURL, encoding: .utf8) else { return [] }
+        let decoder = Self.makeDecoder()
+        return raw
+            .split(whereSeparator: \.isNewline)
+            .compactMap { line in
+                try? decoder.decode(AgentBuildEvent.self, from: Data(line.utf8))
+            }
+    }
+
+    // MARK: - Watches
+
+    public func loadWatches() -> [AgentWatchRule] {
+        guard let data = try? Data(contentsOf: watchesFileURL) else { return [] }
+        return (try? Self.makeDecoder().decode([AgentWatchRule].self, from: data)) ?? []
+    }
+
+    public func saveWatches(_ watches: [AgentWatchRule]) throws {
+        try ensureDirectory()
+        let data = try Self.makeEncoder(pretty: true).encode(watches)
+        try data.write(to: watchesFileURL, options: .atomic)
+    }
+
+    @discardableResult
+    public func addWatch(_ rule: AgentWatchRule) throws -> [AgentWatchRule] {
+        var existing = loadWatches()
+        existing.removeAll { $0.id == rule.id }
+        existing.append(rule)
+        try saveWatches(existing)
+        return existing
+    }
+
+    @discardableResult
+    public func removeWatch(id: String) throws -> [AgentWatchRule] {
+        var existing = loadWatches()
+        existing.removeAll { $0.id == id }
+        try saveWatches(existing)
+        return existing
+    }
+
+    public static func makeEncoder(pretty: Bool) -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = pretty ? [.prettyPrinted, .sortedKeys] : [.sortedKeys]
+        return encoder
+    }
+
+    public static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}

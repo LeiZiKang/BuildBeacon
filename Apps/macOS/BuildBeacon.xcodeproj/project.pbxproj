@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */ = {isa = PBXBuildFile; productRef = 453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */; };
+		2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */; };
 		4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */; };
 		4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */; };
 		4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8355D5629C100AD1776E1C02 /* SettingsView.swift */; };
@@ -21,6 +22,7 @@
 		13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BuildBeaconCore; path = ../../Packages/BuildBeaconCore; sourceTree = SOURCE_ROOT; };
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksSettingsTab.swift; sourceTree = "<group>"; };
 		9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
 		A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildVisuals.swift; sourceTree = "<group>"; };
 		AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
@@ -60,6 +62,7 @@
 		D774A3CE2C7B55A306EB2EF2 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
+				855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */,
 				F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */,
 				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
 				9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */,
@@ -143,6 +146,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */,
 				C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */,
 				4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */,
 				C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */,

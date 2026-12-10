@@ -36,3 +36,7 @@ private let fixedPreviewNow = Date(timeIntervalSince1970: 1_765_000_000)
 #Preview("Settings · Configuration") {
     SettingsView(store: BuildMonitorStore.previewActive(now: fixedPreviewNow))
 }
+
+#Preview("Settings · Agent Hooks") {
+    SettingsView(store: BuildMonitorStore.previewActive(now: fixedPreviewNow), initialTab: .agents)
+}

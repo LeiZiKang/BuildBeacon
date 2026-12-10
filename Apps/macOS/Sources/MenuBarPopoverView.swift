@@ -144,7 +144,12 @@ struct MenuBarPopoverView: View {
             .padding(.horizontal, 2)
 
             ForEach(group.builds.prefix(3)) { build in
-                BuildRowView(build: build, liveTick: liveTick, fixedNow: fixedNow) { url in
+                BuildRowView(
+                    build: build,
+                    watchedBy: store.matchingWatches(for: build).map(\.agentLabel),
+                    liveTick: liveTick,
+                    fixedNow: fixedNow
+                ) { url in
                     openURL(url)
                 }
             }

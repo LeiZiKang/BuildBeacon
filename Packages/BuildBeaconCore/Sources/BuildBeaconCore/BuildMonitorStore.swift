@@ -26,6 +26,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var idlePollSeconds: Int
     public var notifyOnCompletion: Bool
     public var githubRepoLimit: Int
+    public var agentHooks: AgentHooksConfig
 
     public init(
         useAppStoreConnect: Bool = true,
@@ -33,7 +34,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         activePollSeconds: Int = 15,
         idlePollSeconds: Int = 60,
         notifyOnCompletion: Bool = true,
-        githubRepoLimit: Int = 15
+        githubRepoLimit: Int = 15,
+        agentHooks: AgentHooksConfig = AgentHooksConfig()
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
@@ -41,6 +43,22 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         self.idlePollSeconds = idlePollSeconds
         self.notifyOnCompletion = notifyOnCompletion
         self.githubRepoLimit = githubRepoLimit
+        self.agentHooks = agentHooks
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case useAppStoreConnect, useGitHubFallback, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        useAppStoreConnect = try container.decodeIfPresent(Bool.self, forKey: .useAppStoreConnect) ?? true
+        useGitHubFallback = try container.decodeIfPresent(Bool.self, forKey: .useGitHubFallback) ?? true
+        activePollSeconds = try container.decodeIfPresent(Int.self, forKey: .activePollSeconds) ?? 15
+        idlePollSeconds = try container.decodeIfPresent(Int.self, forKey: .idlePollSeconds) ?? 60
+        notifyOnCompletion = try container.decodeIfPresent(Bool.self, forKey: .notifyOnCompletion) ?? true
+        githubRepoLimit = try container.decodeIfPresent(Int.self, forKey: .githubRepoLimit) ?? 15
+        agentHooks = try container.decodeIfPresent(AgentHooksConfig.self, forKey: .agentHooks) ?? AgentHooksConfig()
     }
 }
 
@@ -73,10 +91,13 @@ public final class BuildMonitorStore {
     public var lastUpdated: Date?
     public var lastError: String?
     public var hasASCCredentials: Bool
+    public var agentWatches: [AgentWatchRule]
 
     @ObservationIgnored private let keychain: KeychainCredentialStore
     @ObservationIgnored private let ascClient: ASCClient
     @ObservationIgnored private let githubProvider: GitHubChecksProvider
+    @ObservationIgnored public let eventBus: AgentEventBus
+    @ObservationIgnored private let hookDispatcher: AgentHookDispatcher
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
@@ -88,12 +109,17 @@ public final class BuildMonitorStore {
         keychain: KeychainCredentialStore = KeychainCredentialStore(),
         ascClient: ASCClient = ASCClient(),
         githubProvider: GitHubChecksProvider = GitHubChecksProvider(),
+        eventBus: AgentEventBus = AgentEventBus(),
+        hookDispatcher: AgentHookDispatcher = AgentHookDispatcher(),
         defaults: UserDefaults = .standard,
-        previewBuilds: [CloudBuildRun]? = nil
+        previewBuilds: [CloudBuildRun]? = nil,
+        previewWatches: [AgentWatchRule]? = nil
     ) {
         self.keychain = keychain
         self.ascClient = ascClient
         self.githubProvider = githubProvider
+        self.eventBus = eventBus
+        self.hookDispatcher = hookDispatcher
         self.defaults = defaults
         self.isPreviewMode = previewBuilds != nil
         self.filter = .all
@@ -112,15 +138,27 @@ public final class BuildMonitorStore {
             self.builds = previewBuilds
             self.lastUpdated = Date()
             self.hasASCCredentials = true
+            self.agentWatches = previewWatches ?? []
         } else {
             self.builds = []
             self.lastUpdated = nil
             self.hasASCCredentials = keychain.load()?.isComplete ?? false
+            self.agentWatches = eventBus.loadWatches()
         }
     }
 
     public static func previewActive(now: Date = Date()) -> BuildMonitorStore {
-        BuildMonitorStore(previewBuilds: SampleBuildFixtures.activeBoard(now: now))
+        let sampleWatch = AgentWatchRule(
+            id: "watch-demo-1",
+            agentLabel: "Coding Agent · Markdown Sync",
+            project: "Kestrel Notes",
+            branch: "main",
+            commitPrefix: "a91f4c2"
+        )
+        return BuildMonitorStore(
+            previewBuilds: SampleBuildFixtures.activeBoard(now: now),
+            previewWatches: [sampleWatch]
+        )
     }
 
     public static func previewAllClear(now: Date = Date()) -> BuildMonitorStore {
@@ -167,6 +205,29 @@ public final class BuildMonitorStore {
     public func clearCredentials() {
         keychain.clear()
         hasASCCredentials = false
+    }
+
+    public func reloadWatches() {
+        guard !isPreviewMode else { return }
+        agentWatches = eventBus.loadWatches()
+    }
+
+    public func removeWatch(id: String) {
+        if isPreviewMode {
+            agentWatches.removeAll { $0.id == id }
+            return
+        }
+        if let updated = try? eventBus.removeWatch(id: id) {
+            agentWatches = updated
+        }
+    }
+
+    public func matchingWatches(for build: CloudBuildRun) -> [AgentWatchRule] {
+        agentWatches.filter { $0.matches(build) }
+    }
+
+    public func sendTestAgentEvent() async -> HookDispatchSummary {
+        await hookDispatcher.sendTestEvent(bus: eventBus, config: preferences.agentHooks)
     }
 
     public func testASCConnection(_ credentials: ASCCredentials) async throws -> Int {
@@ -239,9 +300,19 @@ public final class BuildMonitorStore {
         builds = sorted
         lastUpdated = Date()
         lastError = errors.isEmpty ? nil : errors.first
+        try? eventBus.writeSnapshot(builds: sorted, updatedAt: lastUpdated ?? Date())
+        agentWatches = eventBus.loadWatches()
 
-        if preferences.notifyOnCompletion && !completions.isEmpty {
-            onCompletions?(completions)
+        if !completions.isEmpty {
+            if preferences.notifyOnCompletion {
+                onCompletions?(completions)
+            }
+            _ = await hookDispatcher.dispatch(
+                completions: completions,
+                bus: eventBus,
+                config: preferences.agentHooks
+            )
+            agentWatches = eventBus.loadWatches()
         }
     }
 

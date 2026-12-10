@@ -225,6 +225,11 @@ public struct DashboardSummary: Equatable, Sendable {
 public struct BuildCompletionEvent: Equatable, Sendable {
     public let build: CloudBuildRun
     public let previousState: BuildState
+
+    public init(build: CloudBuildRun, previousState: BuildState) {
+        self.build = build
+        self.previousState = previousState
+    }
 }
 
 /// Pure in-memory demo datasets using fictional open-source app names for previews and testing.

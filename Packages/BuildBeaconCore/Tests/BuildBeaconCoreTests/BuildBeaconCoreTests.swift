@@ -145,6 +145,109 @@ final class BuildBeaconCoreTests: XCTestCase {
         XCTAssertEqual(events[0].previousState, .running)
     }
 
+    func testAgentWatchMatchingAndEventBusRoundTrip() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appending(path: "buildbeacon-test-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let bus = AgentEventBus(baseDirectory: tempDir)
+        let now = Date(timeIntervalSince1970: 1_765_000_000)
+        let run = SampleBuildFixtures.activeBoard(now: now)[0] // Kestrel Notes, main, a91f4c2e
+
+        try bus.writeSnapshot(builds: [run], updatedAt: now)
+        let loaded = try XCTUnwrap(bus.readSnapshot())
+        XCTAssertEqual(loaded.runningCount, 1)
+        XCTAssertEqual(loaded.builds.first?.projectName, "Kestrel Notes")
+
+        let matchingRule = AgentWatchRule(
+            id: "w-1",
+            agentLabel: "Agent A",
+            project: "kestrel",
+            branch: "main",
+            commitPrefix: "a91f4c2"
+        )
+        let nonMatchingRule = AgentWatchRule(
+            id: "w-2",
+            agentLabel: "Agent B",
+            project: "Pebble Timer",
+            branch: "main",
+            commitPrefix: "a91f4c2"
+        )
+        XCTAssertTrue(matchingRule.matches(run))
+        XCTAssertFalse(nonMatchingRule.matches(run))
+
+        try bus.addWatch(matchingRule)
+        try bus.addWatch(nonMatchingRule)
+        XCTAssertEqual(bus.loadWatches().count, 2)
+    }
+
+    func testAgentHookDispatcherLogsEventRunsOptInShellHookAndRetiresOneShotWatch() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appending(path: "buildbeacon-dispatch-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let bus = AgentEventBus(baseDirectory: tempDir)
+        let markerFile = tempDir.appending(path: "hook-output.txt")
+
+        let oneShot = AgentWatchRule(
+            id: "watch-oneshot",
+            agentLabel: "Auth Feature Agent",
+            project: "Kestrel Notes",
+            branch: "main",
+            commitPrefix: "a91f4c2",
+            shellCommand: "printf '%s|%s|%s' \"$BUILDBEACON_PROJECT\" \"$BUILDBEACON_STATE\" \"$BUILDBEACON_AGENT\" > \"\(markerFile.path)\"",
+            oneShot: true
+        )
+        let persistent = AgentWatchRule(
+            id: "watch-persistent",
+            agentLabel: "Release Monitor",
+            project: "Kestrel Notes",
+            oneShot: false
+        )
+        try bus.saveWatches([oneShot, persistent])
+
+        let now = Date()
+        let finishedBuild = CloudBuildRun(
+            id: "run-kestrel-42",
+            projectID: "proj-kestrel",
+            projectName: "Kestrel Notes",
+            workflowName: "Archive - iOS & TestFlight",
+            buildNumber: 42,
+            state: .succeeded,
+            branch: "main",
+            commitSHA: "a91f4c2e",
+            startedAt: now.addingTimeInterval(-120),
+            finishedAt: now,
+            createdAt: now.addingTimeInterval(-130),
+            source: .appStoreConnect
+        )
+
+        let dispatcher = AgentHookDispatcher()
+        let summary = await dispatcher.dispatch(
+            completions: [BuildCompletionEvent(build: finishedBuild, previousState: .running)],
+            bus: bus,
+            config: AgentHooksConfig(enabled: true, allowShellHooks: true),
+            now: now
+        )
+
+        XCTAssertEqual(summary.eventsLogged, 1)
+        XCTAssertEqual(summary.shellHooksRun, 1)
+        XCTAssertEqual(summary.retiredWatchIDs, ["watch-oneshot"])
+
+        // One-shot watch retired; persistent watch remains.
+        let remaining = bus.loadWatches()
+        XCTAssertEqual(remaining.map(\.id), ["watch-persistent"])
+
+        // Events JSONL contains the completion event.
+        let events = bus.readEvents()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].build.state, .succeeded)
+
+        // Shell hook received exact environment variables.
+        let hookText = try String(contentsOf: markerFile, encoding: .utf8)
+        XCTAssertEqual(hookText, "Kestrel Notes|succeeded|Auth Feature Agent")
+    }
+
     private func decodeBase64URL(_ input: String) -> Data? {
         var base64 = input
             .replacingOccurrences(of: "-", with: "+")

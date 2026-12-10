@@ -22,7 +22,23 @@
 - **一把只读 Key 自动覆盖全团队项目**：直连官方 `/v1/ciProducts` 与 `/buildRuns` 接口，私钥仅存本机 macOS Keychain。
 - **零配置 GitHub CLI 模式**：不想马上建 API Key 也可以直接利用本机已登录的 `gh` CLI 扫描近期仓库的 Xcode Cloud Check Runs。
 - **系统原生完成通知**：任意项目构建成功或失败立即弹窗通知，点一下直达构建日志。
+- **精准唤醒 AI Agent（`buildbeacon` CLI + Agent Hooks）**：构建完成或失败时自动通知**负责该 commit 的对应 Agent**（通吃 Antigravity / Claude Code / Codex / 自定义 Webhook），0 Token 轮询消耗，且 Agent 全程接触不到你的 `.p8` 私钥。
 - **零第三方依赖、零后端**：使用苹果原生 CryptoKit 本机签发 ES256 JWT，无中转服务器、无任何统计上报。
+
+---
+
+## 构建完成自动通知负责的 AI Agent
+
+`BuildBeacon.app` 作为唯一轮询器独占 Keychain 里的 `.p8` 私钥，每次刷新原子写入脱敏快照 `~/.buildbeacon/state.json`，并在构建结束时追加事件到 `~/.buildbeacon/events.jsonl`：
+
+1. **零 Token 后台等待唤醒（`buildbeacon wait`，通吃所有 Agent）**：
+   ```bash
+   cd Packages/BuildBeaconCore && swift build -c release
+   buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEAD)" --agent "Auth Fix Agent"
+   ```
+   Agent 推完代码把该命令放入后台任务即可退出当前回合；菜单栏/Wallboard 会实时展示「正在被该 Agent 盯盘」，构建完成瞬间输出结构化 JSON 并按结果返回退出码 `0`（成功）/ `1`（失败），自动唤醒对应 Agent。
+2. **定向 Watch / 全局 Webhook & Shell Hook**：
+   支持通过 `buildbeacon watch add --project ... --commit ... --webhook ...` 注册一次性回调，或在 **设置 → Agent Hooks** 配置全局 Webhook 与可选本地 Shell Hook；用 `buildbeacon simulate-complete` 可随时本地联调测试。
 
 ---
 

@@ -53,6 +53,7 @@ struct LiveDurationText: View {
 /// Single build row used inside both the menu bar popover and Wallboard cards.
 struct BuildRowView: View {
     let build: CloudBuildRun
+    var watchedBy: [String] = []
     var liveTick: Bool = true
     var fixedNow: Date? = nil
     var onOpen: (URL) -> Void
@@ -107,6 +108,21 @@ struct BuildRowView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                    }
+
+                    if let firstAgent = watchedBy.first {
+                        HStack(spacing: 4) {
+                            Image(systemName: "cpu")
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text(watchedBy.count > 1 ? "\(firstAgent) +\(watchedBy.count - 1)" : firstAgent)
+                                .font(.system(size: 10, weight: .semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(.purple)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.purple.opacity(0.14), in: Capsule())
+                        .padding(.top, 2)
                     }
                 }
             }
