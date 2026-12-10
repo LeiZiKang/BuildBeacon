@@ -38,15 +38,7 @@ struct HistoryRunRow: View {
                                 .foregroundStyle(.tertiary)
                         }
 
-                        if let firstAgent = watchedBy.first {
-                            Text(firstAgent)
-                                .font(.system(size: 9.5, weight: .semibold))
-                                .lineLimit(1)
-                                .foregroundStyle(.purple)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 1.5)
-                                .background(Color.purple.opacity(0.13), in: Capsule())
-                        }
+                        AgentWatchBadge(labels: watchedBy)
                     }
 
                     if let message = build.commitMessage, !message.isEmpty {
@@ -89,11 +81,38 @@ struct HistoryRunRow: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .background(isHovering ? Color.primary.opacity(0.04) : .clear)
+            .background(rowTint)
+            .overlay(alignment: .leading) {
+                if let accent = leadingAccent {
+                    Rectangle()
+                        .fill(accent)
+                        .frame(width: 2)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                isHovering = hovering
+            }
+        }
         .help(build.webURL?.absoluteString ?? "Open build logs")
+    }
+
+    private var rowTint: Color {
+        if isHovering { return Color.primary.opacity(0.045) }
+        if build.state == .running { return BeaconTheme.running.opacity(0.03) }
+        if build.state == .failed { return BeaconTheme.failed.opacity(0.025) }
+        return .clear
+    }
+
+    private var leadingAccent: Color? {
+        switch build.state {
+        case .running: return BeaconTheme.running.opacity(0.80)
+        case .failed: return BeaconTheme.failed.opacity(0.75)
+        case .queued: return BeaconTheme.queued.opacity(0.65)
+        case .succeeded, .canceled: return nil
+        }
     }
 }

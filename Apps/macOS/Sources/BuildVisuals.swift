@@ -77,27 +77,32 @@ struct MinimalStatusMark: View {
             }
 
         case .queued:
-            Circle()
-                .fill(BeaconTheme.queued)
-                .frame(width: 7, height: 7)
-                .frame(width: 14, height: 14)
+            ZStack {
+                Circle()
+                    .stroke(BeaconTheme.queued.opacity(0.28), lineWidth: 1.5)
+                    .frame(width: 12.5, height: 12.5)
+                Circle()
+                    .fill(BeaconTheme.queued)
+                    .frame(width: 5.5, height: 5.5)
+            }
+            .frame(width: 14, height: 14)
 
         case .succeeded:
             Image(systemName: "checkmark")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(BeaconTheme.succeeded)
                 .frame(width: 14, height: 14)
 
         case .failed:
             Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(BeaconTheme.failed)
                 .frame(width: 14, height: 14)
 
         case .canceled:
             Circle()
-                .fill(Color.secondary.opacity(0.45))
-                .frame(width: 7, height: 7)
+                .stroke(Color.secondary.opacity(0.45), lineWidth: 1.5)
+                .frame(width: 10, height: 10)
                 .frame(width: 14, height: 14)
         }
     }
@@ -198,6 +203,31 @@ struct BuildHealthStrip: View {
     }
 }
 
+/// Restrained coding-agent watch pill shared across build rows and run history.
+struct AgentWatchBadge: View {
+    let labels: [String]
+
+    var body: some View {
+        if let first = labels.first {
+            HStack(spacing: 3.5) {
+                Image(systemName: "sparkle")
+                    .font(.system(size: 8, weight: .bold))
+                Text(labels.count > 1 ? "\(first) +\(labels.count - 1)" : first)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(BeaconTheme.agentTint)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(BeaconTheme.agentTint.opacity(0.11), in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(BeaconTheme.agentTint.opacity(0.22), lineWidth: 0.5)
+            )
+        }
+    }
+}
+
 /// Editorial, restrained build row with clean Swiss typography and zero visual clutter.
 struct BuildRowView: View {
     let build: CloudBuildRun
@@ -214,6 +244,22 @@ struct BuildRowView: View {
         projectName.isEmpty
             ? build.workflowName
             : BeaconTheme.cleanWorkflowName(build.workflowName, projectName: projectName)
+    }
+
+    private var rowTint: Color {
+        if isHovering { return Color.primary.opacity(0.045) }
+        if build.state == .running { return BeaconTheme.running.opacity(0.03) }
+        if build.state == .failed { return BeaconTheme.failed.opacity(0.025) }
+        return .clear
+    }
+
+    private var leadingAccent: Color? {
+        switch build.state {
+        case .running: return BeaconTheme.running.opacity(0.80)
+        case .failed: return BeaconTheme.failed.opacity(0.75)
+        case .queued: return BeaconTheme.queued.opacity(0.65)
+        case .succeeded, .canceled: return nil
+        }
     }
 
     var body: some View {
@@ -241,15 +287,7 @@ struct BuildRowView: View {
                                 .foregroundStyle(.tertiary)
                         }
 
-                        if let firstAgent = watchedBy.first {
-                            Text(watchedBy.count > 1 ? "\(firstAgent) +\(watchedBy.count - 1)" : firstAgent)
-                                .font(.system(size: 9.5, weight: .semibold))
-                                .foregroundStyle(.purple)
-                                .padding(.horizontal, 5.5)
-                                .padding(.vertical, 1)
-                                .background(Color.purple.opacity(0.14), in: Capsule())
-                                .lineLimit(1)
-                        }
+                        AgentWatchBadge(labels: watchedBy)
                     }
 
                     if let message = build.commitMessage, !message.isEmpty {
@@ -260,27 +298,45 @@ struct BuildRowView: View {
                     }
                 }
 
-                Spacer(minLength: 12)
+                Spacer(minLength: 10)
 
-                VStack(alignment: .trailing, spacing: 2) {
-                    LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(build.state.isActive ? build.state.tint : .secondary)
+                HStack(spacing: 8) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundStyle(build.state.isActive ? build.state.tint : .secondary)
 
-                    if showTimestamp {
-                        Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.tertiary)
+                        if showTimestamp {
+                            Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.tertiary)
+                        }
                     }
+
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(isHovering && build.webURL != nil ? Color.secondary : Color.clear)
+                        .frame(width: 10)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(isHovering ? Color.primary.opacity(0.04) : Color.clear)
+            .background(rowTint)
+            .overlay(alignment: .leading) {
+                if let accent = leadingAccent {
+                    Rectangle()
+                        .fill(accent)
+                        .frame(width: 2)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                isHovering = hovering
+            }
+        }
         .help(build.webURL?.absoluteString ?? "Open build logs")
     }
 }

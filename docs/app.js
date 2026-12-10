@@ -1,470 +1,557 @@
 (() => {
-  const copy = {
+  const I18N = {
     en: {
-      navDemo: "Live Demo",
+      navPreview: "Preview",
+      navGuide: "Guide",
       navFeatures: "Features",
-      navSetup: "Setup",
       navChangelog: "Changelog",
       eyebrow: "OPEN-SOURCE MACOS MONITOR FOR XCODE CLOUD",
-      heroTitle: "Know how many Xcode Cloud builds are running — at a glance.",
-      heroSub: "Native macOS Main Window & optional Menu Bar monitor covering every app in your Apple Developer team — with per-project app icons, instant search, Dock-only mode, and coding-agent wakeup. 100% local, MIT licensed.",
-      ctaDownload: "Download Latest macOS Release",
-      ctaGithub: "View on GitHub",
-      ctaSetup: "2-Minute Setup",
+      heroLine1: "Every Xcode Cloud build,",
+      heroLine2: "quietly in one place.",
+      heroSub:
+        "A restrained native SwiftUI monitor for multi-project Apple developers. Live animated Dock icon, calm editorial wallboard, full run history, and zero-polling coding-agent wakeup.",
+      ctaDownload: "Download Latest macOS App",
+      ctaGuide: "Read the Guide →",
       trustSwift: "Pure SwiftUI · macOS 15+",
-      trustDock: "Main Window + Dock-Only Mode",
+      trustDock: "Dock-Only by Default",
       trustLocal: "Keychain-Only Credentials",
-      trustZero: "Zero Telemetry or Backend",
-      modePopover: "Menu Bar Popover",
-      modeWallboard: "Main Window",
-      simDockOnlyOn: "Dock Only: On",
-      simDockOnlyOff: "Dock Only: Off",
-      menubarHiddenNote: "Menu bar item hidden (Dock Only)",
-      searchPlaceholder: "Search projects, workflows, branches…",
-      simTrigger: "+ Trigger",
-      simFinish: "✓ Finish",
-      simFail: "! Fail",
+      trustSparkle: "Sparkle 2 Auto-Updates",
+      simTrigger: "+ Trigger Build",
+      simFinish: "✓ Finish One",
+      simFail: "✕ Fail One",
       simReset: "Reset",
-      featuresHeading: "Built for multi-project Apple developers",
-      feat1Title: "Main Window + Dock-Only Mode",
-      feat1Body: "Keep your macOS menu bar uncluttered. Run in Dock Only mode with a live active-build badge on the Dock icon, or toggle Dock & Menu Bar / Menu Bar Only anytime.",
-      feat2Title: "Project App Icons & Instant Search",
-      feat2Body: "Each project block automatically resolves its real macOS/iOS App Icon from installed apps, DerivedData, or App Store Connect — and filters instantly with ⌘F search.",
-      feat3Title: "ASC Key or Zero-Config gh CLI",
-      feat3Body: "Connect one read-only App Store Connect API key to cover every team app, or start immediately via your local authenticated gh CLI check-runs.",
-      feat4Title: "100% Local & Auditable",
-      feat4Body: "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. No analytics, no relay server, no third-party packages.",
-      feat5Title: "Wake Up Your Coding Agent",
-      feat5Body: "Run buildbeacon wait --commit <sha> in any agent's background task or register a targeted webhook. Only the owning agent wakes up on completion — with zero API key exposure.",
-      feat6Title: "Unified Local + Public CI/CD",
-      feat6Body: "One command (./scripts/ship.sh 0.3.0) tests, rebuilds local /Applications/BuildBeacon.app & CLI, and pushes tags to publish GitHub Releases & GitHub Pages together.",
-      setupHeading: "Quick Start",
-      step1Title: "Install or Build Locally",
-      step1Note: "Or download the prebuilt macOS archive from GitHub Releases (macOS 15+, Xcode 16+).",
-      step2Title: "Connect Your Builds",
-      step2Body: "Option A (Recommended): Create a read-only Developer API key in App Store Connect › Users and Access › Integrations, then drop the .p8 file into BuildBeacon Settings.",
-      step2Alt: "Option B (Instant): Leave GitHub CLI fallback enabled if you are signed into gh auth status.",
+      featuresHeading: "Designed to stay out of your way",
+      featuresGuideLink: "Full usage guide →",
+      f1Title: "Live Animated Dock Icon",
+      f1Body:
+        "Runs in Dock Only mode by default so your menu bar stays clean. A spinning ring with active count morphs to ✓ or ✕ when builds settle.",
+      f2Title: "Editorial Single-Column Wallboard",
+      f2Body:
+        "No neon borders or sidebar clutter. Real app icons, monochrome segmented filters, subtle status accents, and instant ⌘F search.",
+      f3Title: "Project Run History",
+      f3Body:
+        "Click any project to inspect success rate, average duration, a 14-run health strip, and per-workflow filtering — then jump straight to logs.",
+      f4Title: "One ASC Key or gh CLI",
+      f4Body:
+        "Drop a single read-only App Store Connect .p8 key to auto-discover every team app, or start zero-config with your local gh CLI.",
+      f5Title: "Reactive Coding-Agent Wakeup",
+      f5Body:
+        "Run buildbeacon wait --commit <sha> in background tasks so Claude Code, Codex, or Antigravity wake up the moment a build finishes.",
+      f6Title: "100% Local & Auditable",
+      f6Body:
+        "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
-      cl040: "Clickable project cards with full Xcode Cloud Run History (metrics, 14-run health timeline, workflow filters), native 2-column macOS NavigationSplitView UI overhaul, and Sparkle 2 Ed25519-signed auto-updates via GitHub Pages appcast.xml.",
-      cl030: "Per-project real App Icons, native ⌘F search, GitHub check-suites queuing support, single-instance guard, and unified local + public CI/CD.",
-      cl020: "Cel-shaded Xcode blueprint & forge-hammer App Icon, first-class Main Window mode, Dock Only / Menu Bar Only display modes, and live Dock tile badge.",
-      cl010: "Initial open-source release with local CryptoKit App Store Connect API client, zero-config gh CLI mode, Wallboard, and agent-native buildbeacon CLI + hooks.",
+      changelogAll: "All Releases →",
+      cl051:
+        "Added Discovered Projects list under Settings › ASC API to verify every Xcode Cloud product covered by your API key, plus bundled public Agent Skill.",
+      cl050:
+        "Live animated Dock icon with active build count, single-column Linear-inspired Editorial Main Window redesign, and inline relative sync time.",
+      cl041:
+        "Native Launch at Login via SMAppService, Sparkle 2 Ed25519-signed automatic updates, and clickable Project Run History with 14-run health timeline.",
       footerNote: "Independent open-source project. Not affiliated with Apple Inc.",
-      kpiRunning: "Running",
-      kpiQueued: "Queued",
-      kpiFailed: "Needs Attention",
-      kpiProjects: "Projects",
-      filterAll: "All",
-      filterActive: "Active",
-      filterFailed: "Failed",
-      stateRunning: "Running",
-      stateQueued: "Queued",
-      stateSucceeded: "Succeeded",
-      stateFailed: "Failed",
-      activeSuffix: "active",
-      allClear: "All clear across all projects",
-      noMatch: "No project blocks match your search."
+      footerGuide: "Usage Guide"
     },
     zh: {
-      navDemo: "交互演示",
+      navPreview: "交互预览",
+      navGuide: "使用指南",
       navFeatures: "核心特性",
-      navSetup: "快速上手",
       navChangelog: "更新记录",
-      eyebrow: "开源 MACOS XCODE CLOUD 多项目监控仪",
-      heroTitle: "一眼看清有几个 Xcode Cloud 正在跑。",
-      heroSub: "原生 macOS 主窗口 + 可选菜单栏角标，自动识别每个项目的 App 图标、支持 ⌘F 实时搜索项目卡片、支持仅 Dock 模式不占菜单栏空间，还能唤醒负责构建的 AI Agent。100% 本机运行、MIT 开源。",
-      ctaDownload: "下载最新 macOS 发行版",
-      ctaGithub: "查看 GitHub 仓库",
-      ctaSetup: "2 分钟配置",
+      eyebrow: "开源 MACOS XCODE CLOUD 构建监视器",
+      heroLine1: "所有 Xcode Cloud 构建，",
+      heroLine2: "安静地收在一处。",
+      heroSub:
+        "为多项目 Apple 开发者打造的克制原生 SwiftUI 工具。实时动态 Dock 图标、单栏 Editorial 看板、完整构建历史，以及零轮询 Coding Agent 唤醒。",
+      ctaDownload: "下载最新 macOS 版",
+      ctaGuide: "查看使用指南 →",
       trustSwift: "纯 SwiftUI · macOS 15+",
-      trustDock: "完整主窗口 + 仅 Dock 模式",
-      trustLocal: "私钥仅存本机 Keychain",
-      trustZero: "零追踪 · 零服务器",
-      modePopover: "菜单栏弹窗",
-      modeWallboard: "主窗口 / 大屏",
-      simDockOnlyOn: "仅 Dock：开",
-      simDockOnlyOff: "仅 Dock：关",
-      menubarHiddenNote: "菜单栏图标已隐藏（仅 Dock 模式）",
-      searchPlaceholder: "搜索项目、Workflow、分支…",
+      trustDock: "默认仅 Dock 模式",
+      trustLocal: "凭证仅存本地钥匙串",
+      trustSparkle: "Sparkle 2 自动更新",
       simTrigger: "+ 触发构建",
-      simFinish: "✓ 完成下一个",
-      simFail: "! 模拟失败",
+      simFinish: "✓ 完成一条",
+      simFail: "✕ 模拟失败",
       simReset: "重置",
-      featuresHeading: "为同时开发多个 Apple 项目的开发者打造",
-      feat1Title: "完整主窗口 + 仅 Dock 模式",
-      feat1Body: "给拥挤的 macOS 菜单栏留出空间。切到仅 Dock 模式后彻底隐藏菜单栏图标，只在 Dock 图标显示实时角标，随时可切回菜单栏。",
-      feat2Title: "项目专属 App 图标 + 实时搜索",
-      feat2Body: "每个项目卡片自动从已安装 App、Xcode DerivedData 或 App Store Connect 解析真实图标，主窗口按 ⌘F 秒搜任意项目块。",
-      feat3Title: "ASC 只读 Key 或零配置 gh CLI",
-      feat3Body: "一把只读 API Key 自动覆盖团队全部产品；不想先建 Key 也能直接复用本机已登录的 gh CLI 开箱即用。",
-      feat4Title: "100% 本机可审计",
-      feat4Body: "使用苹果原生 CryptoKit 在本机签发 ES256 JWT，零第三方依赖、零中转服务器、零埋点上报。",
-      feat5Title: "精准唤醒负责该构建的 AI Agent",
-      feat5Body: "Agent 推完代码后在后台运行 buildbeacon wait --commit <sha> 或登记定向 Webhook；构建跑完瞬间只唤醒负责该 commit 的 Agent，全程零 Token 轮询、零私钥暴露。",
-      feat6Title: "本地 + 公开仓库一体化 CI/CD",
-      feat6Body: "一条命令（./scripts/ship.sh 0.3.0）完成单测、本地 /Applications/BuildBeacon.app 与 CLI 升级，并推送 tag 自动发布 GitHub Releases 与更新官网。",
-      setupHeading: "快速开始",
-      step1Title: "安装或本地一键编译",
-      step1Note: "也可以直接从 GitHub Releases 下载预编译好的 macOS 压缩包（macOS 15+、Xcode 16+）。",
-      step2Title: "接入构建数据",
-      step2Body: "方式 A（推荐）：在 App Store Connect › 用户和访问 › 集成 中创建只读 Developer API Key，把 .p8 文件拖进 BuildBeacon 设置页即可。",
-      step2Alt: "方式 B（免配置）：保持 GitHub CLI 回退开启，自动使用本机 gh auth 登录态扫描近期仓库。",
+      featuresHeading: "克制、安静，不打扰你的工作流",
+      featuresGuideLink: "完整使用指南 →",
+      f1Title: "实时动态 Dock 图标",
+      f1Body:
+        "默认仅 Dock 模式，不占菜单栏空间。运行中显示旋转蓝环与并发数，全部通过后切为绿色 ✓，失败时标红 ✕。",
+      f2Title: "Editorial 单栏看板",
+      f2Body:
+        "去掉花哨边框和冗余侧栏。自动解析真实 App Icon、黑白克制分段筛选、2px 左侧状态细条与 ⌘F 秒级搜索。",
+      f3Title: "项目构建历史钻取",
+      f3Body:
+        "点击任意项目头即可查看成功率、平均耗时、最近 14 次健康柱状条与工作流筛选，点击单条直达日志。",
+      f4Title: "单把 ASC Key 或 gh CLI 零配置",
+      f4Body:
+        "导入一把只读 App Store Connect .p8 密钥自动发现团队所有项目，也可直接复用本机已登录的 gh CLI。",
+      f5Title: "Coding Agent 响应式唤醒",
+      f5Body:
+        "在后台任务执行 buildbeacon wait --commit <sha>，构建结束瞬间唤醒 Claude Code、Codex 或 Antigravity，且零密钥暴露。",
+      f6Title: "100% 本地与可审计",
+      f6Body:
+        "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
-      cl040: "点击项目卡片钻取完整 Xcode Cloud Run History（成功率、平均耗时、14 次历史健康条与 Workflow 筛选）、全面重构 macOS 原生双栏 NavigationSplitView 界面，并引入 Sparkle 2 + Ed25519 签名 appcast.xml 自动更新。",
-      cl030: "项目专属 App Icon、主窗口 ⌘F 与弹窗实时搜索、GitHub check-suites 排队识别、单实例互斥与本地/公开一体化 CI/CD。",
-      cl020: "新增日漫赛璐璐 × Xcode 蓝图锻造锤 App Icon、完整主窗口模式、Dock Only / Menu Bar Only 切换与 Dock 实时角标。",
-      cl010: "首个开源版本：CryptoKit 本地签发 ASC JWT 客户端、零配置 gh CLI 回退模式、多项目 Wallboard 及 Agent 唤醒 CLI 与 Hooks。",
-      footerNote: "独立开源工具，与 Apple Inc. 无关。",
-      kpiRunning: "构建中",
-      kpiQueued: "排队中",
-      kpiFailed: "需处理",
-      kpiProjects: "监控项目",
-      filterAll: "全部",
-      filterActive: "进行中",
-      filterFailed: "失败",
-      stateRunning: "构建中",
-      stateQueued: "排队中",
-      stateSucceeded: "已成功",
-      stateFailed: "已失败",
-      activeSuffix: "进行中",
-      allClear: "全部项目均已绿灯",
-      noMatch: "没有匹配该关键词的项目卡片。"
+      changelogAll: "全部版本 →",
+      cl051:
+        "Settings › ASC API 新增「Discovered Projects」自动发现列表，一眼确认 API Key 覆盖的所有 Xcode Cloud 项目，并内置公开 Agent Skill。",
+      cl050:
+        "全新实时动态 Dock 图标、Linear 风格单栏 Editorial 主窗口重塑，以及顶栏相对同步时间。",
+      cl041:
+        "原生 SMAppService 开机自启动、Sparkle 2 + Ed25519 自动更新流水线，以及可点击钻取的项目构建历史页。",
+      footerNote: "独立开源项目，与 Apple Inc. 无关。",
+      footerGuide: "使用指南"
     }
   };
 
-  const projectBadges = {
-    "Kestrel Notes": { label: "KN", bg: "linear-gradient(135deg,#3898ff,#174fd6)" },
-    "Pebble Timer": { label: "PT", bg: "linear-gradient(135deg,#2bc472,#0f7a4c)" },
-    "Harbor Weather": { label: "HW", bg: "linear-gradient(135deg,#22b8cf,#12679e)" },
-    "Loom Camera": { label: "LC", bg: "linear-gradient(135deg,#f59f00,#c95610)" },
-    "Drift Audio": { label: "DA", bg: "linear-gradient(135deg,#9775fa,#5f3dc4)" }
-  };
-
-  function initialBuilds() {
-    return [
-      { id: "k42", project: "Kestrel Notes", workflow: "Archive - iOS & TestFlight", num: 42, state: "running", branch: "main", sha: "a91f4c2", msg: "Improve markdown table sync and keyboard shortcuts", elapsed: 214 },
-      { id: "p19", project: "Pebble Timer", workflow: "Default | iOS + watchOS", num: 19, state: "running", branch: "release/1.4", sha: "3c80be1", msg: "Add Live Activity countdown tint and watch complication", elapsed: 88 },
-      { id: "h87", project: "Harbor Weather", workflow: "Nightly Beta", num: 87, state: "queued", branch: "main", sha: "f12d9a0", msg: "Refine precipitation radar caching window", elapsed: 24 },
-      { id: "l15", project: "Loom Camera", workflow: "Release Candidate", num: 15, state: "failed", branch: "feat/raw-lut", sha: "7e02b5a", msg: "Metal LUT pipeline shader compilation fix", elapsed: 260 },
-      { id: "d108", project: "Drift Audio", workflow: "macOS Direct Release", num: 108, state: "succeeded", branch: "main", sha: "9a4c1d7", msg: "Lower AUv3 buffer latency on Apple Silicon", elapsed: 450 }
-    ];
-  }
-
-  let lang = "en";
-  let viewMode = "wallboard";
-  let filter = "all";
-  let query = "";
-  let dockOnly = false;
-  let builds = initialBuilds();
-  let nextNum = 43;
-
-  const stage = document.getElementById("demoStage");
-  const menubarPill = document.getElementById("menubarPill");
-  const menubarCount = document.getElementById("menubarCount");
-  const menubarHiddenNote = document.getElementById("menubarHiddenNote");
-  const btnDockOnly = document.getElementById("btnDockOnly");
-  const searchInput = document.getElementById("demoSearch");
-  const langToggle = document.getElementById("langToggle");
-  const themeToggle = document.getElementById("themeToggle");
-
-  function t(key) { return copy[lang][key] || key; }
-
-  function fmtDur(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
-  }
-
-  function stateLabel(st) {
-    return t("state" + st.charAt(0).toUpperCase() + st.slice(1));
-  }
-
-  function badgeHTML(project, small) {
-    const info = projectBadges[project] || { label: project.slice(0, 2).toUpperCase(), bg: "linear-gradient(135deg,#3898ff,#174fd6)" };
-    return `<span class="proj-icon ${small ? "sm" : ""}" style="background:${info.bg}" aria-hidden="true">${info.label}</span>`;
-  }
-
-  function summary() {
-    const running = builds.filter(b => b.state === "running").length;
-    const queued = builds.filter(b => b.state === "queued").length;
-    const failed = builds.filter(b => b.state === "failed").length;
-    const projects = new Set(builds.map(b => b.project)).size;
-    return { running, queued, active: running + queued, failed, projects };
-  }
-
-  function headline(s) {
-    if (lang === "zh") {
-      if (s.running && s.queued) return `${s.running} 个构建中 · ${s.queued} 个排队中`;
-      if (s.running) return `${s.running} 个构建进行中`;
-      if (s.queued) return `${s.queued} 个构建排队中`;
-      if (s.failed) return `${s.failed} 个项目构建失败`;
-      return t("allClear");
+  const INITIAL_PROJECTS = [
+    {
+      id: "harbor",
+      name: "Harbor Weather",
+      initials: "HW",
+      color: "linear-gradient(135deg, #28a6d6, #146a9c)",
+      branch: "main",
+      runs: [
+        { id: "h-87", workflow: "Nightly Beta", num: 87, state: "queued", msg: "Refine precipitation radar caching window", dur: "24s", time: "Just now" }
+      ]
+    },
+    {
+      id: "pebble",
+      name: "Pebble Timer",
+      initials: "PT",
+      color: "linear-gradient(135deg, #eb577a, #ad2b52)",
+      branch: "release/1.4",
+      runs: [
+        { id: "p-19", workflow: "Default · iOS + watchOS", num: 19, state: "running", msg: "Add Live Activity countdown tint and watch complication", dur: "1m 28s", time: "1m ago" }
+      ]
+    },
+    {
+      id: "kestrel",
+      name: "Kestrel Notes",
+      initials: "KN",
+      color: "linear-gradient(135deg, #3894fa, #1c56d1)",
+      branch: "main",
+      runs: [
+        { id: "k-42", workflow: "Archive - iOS & TestFlight", num: 42, state: "running", msg: "Improve markdown table sync and keyboard shortcuts", dur: "3m 34s", time: "3m ago", agent: "Coding Agent · Markdown Sync" },
+        { id: "k-41", workflow: "Archive - iOS & TestFlight", num: 41, state: "succeeded", msg: "Fix iCloud merge conflict badge layout", dur: "6m 28s", time: "1h ago" },
+        { id: "k-40", workflow: "Archive - macOS", num: 40, state: "succeeded", msg: "Refine split view sidebar material and focus ring", dur: "4m 50s", time: "5h ago" },
+        { id: "k-39", workflow: "Archive - iOS & TestFlight", num: 39, state: "failed", msg: "Add column resize gesture recognizer to table view", dur: "4m 15s", time: "11h ago" },
+        { id: "k-38", workflow: "Archive - iOS & TestFlight", num: 38, state: "succeeded", msg: "Reduce SwiftData fetch batch overhead on launch", dur: "5m 20s", time: "Yesterday" }
+      ]
+    },
+    {
+      id: "loom",
+      name: "Loom Camera",
+      initials: "LC",
+      color: "linear-gradient(135deg, #27b4d4, #14709e)",
+      branch: "feat/raw-lut",
+      runs: [
+        { id: "l-15", workflow: "Release Candidate", num: 15, state: "failed", msg: "Metal LUT pipeline shader compilation fix", dur: "4m 20s", time: "33m ago" }
+      ]
     }
-    if (s.running && s.queued) return `${s.running} running · ${s.queued} queued`;
-    if (s.running) return `${s.running} build${s.running > 1 ? "s" : ""} running`;
-    if (s.queued) return `${s.queued} build${s.queued > 1 ? "s" : ""} queued`;
-    if (s.failed) return `${s.failed} project${s.failed > 1 ? "s" : ""} need attention`;
-    return t("allClear");
-  }
+  ];
 
-  function groupBuilds(list) {
-    const map = new Map();
-    for (const b of list) {
-      if (!map.has(b.project)) map.set(b.project, []);
-      map.get(b.project).push(b);
+  let projects = structuredClone(INITIAL_PROJECTS);
+  let activeFilter = "all";
+  let selectedProjectId = null;
+  let searchOpen = false;
+  let searchQuery = "";
+  let triggerCounter = 43;
+
+  const $stage = document.getElementById("windowStage");
+  const $windowTitle = document.getElementById("windowTitle");
+  const $dockTile = document.getElementById("dockTile");
+  const $dockRing = document.getElementById("dockRing");
+  const $dockGlyph = document.getElementById("dockGlyph");
+  const $dockSub = document.getElementById("dockSub");
+
+  function getStats() {
+    let running = 0;
+    let queued = 0;
+    let failedLatest = 0;
+    for (const p of projects) {
+      if (p.runs[0]?.state === "failed") failedLatest++;
+      for (const r of p.runs) {
+        if (r.state === "running") running++;
+        else if (r.state === "queued") queued++;
+      }
     }
-    return Array.from(map.entries()).map(([project, items]) => ({
-      project,
-      items,
-      activeCount: items.filter(i => i.state === "running" || i.state === "queued").length,
-      hasFail: items.some(i => i.state === "failed")
-    })).sort((a, b) => (b.activeCount - a.activeCount) || (Number(b.hasFail) - Number(a.hasFail)));
+    return { running, queued, active: running + queued, failedLatest };
   }
 
-  function renderBuildRow(b) {
-    const active = b.state === "running" || b.state === "queued";
+  function updateDockPreview(stats) {
+    $dockTile.className = "dock-tile";
+    if (stats.active > 0) {
+      $dockRing.style.display = "block";
+      $dockGlyph.textContent = String(stats.active);
+      $dockSub.textContent =
+        stats.running > 0 && stats.queued > 0
+          ? `${stats.running} running · ${stats.queued} queued`
+          : stats.running > 0
+            ? `${stats.running} running`
+            : `${stats.queued} queued`;
+    } else if (stats.failedLatest > 0) {
+      $dockTile.classList.add("failed");
+      $dockRing.style.display = "none";
+      $dockGlyph.textContent = "✕";
+      $dockSub.textContent = `${stats.failedLatest} failed`;
+    } else {
+      $dockTile.classList.add("succeeded");
+      $dockRing.style.display = "none";
+      $dockGlyph.textContent = "✓";
+      $dockSub.textContent = "All clear";
+    }
+  }
+
+  function statusMarkHTML(state) {
+    if (state === "running") return '<span class="status-mark"><span class="mark-running"></span></span>';
+    if (state === "queued") return '<span class="status-mark"><span class="mark-queued"></span></span>';
+    if (state === "failed") return '<span class="status-mark mark-failed">✕</span>';
+    return '<span class="status-mark mark-succeeded">✓</span>';
+  }
+
+  function renderBuildRow(r) {
+    const durClass = r.state === "running" ? "running" : r.state === "queued" ? "queued" : "";
+    const agent = r.agent ? `<span class="agent-pill">✦ ${r.agent}</span>` : "";
     return `
-      <div class="build-row ${active ? "is-active" : ""}">
-        <div class="build-row-top">
-          <span class="workflow-name">${b.workflow} <span class="mono">#${b.num}</span></span>
-          <span class="mono">${fmtDur(b.elapsed)}</span>
+      <div class="build-row state-${r.state}">
+        <div class="build-row-left">
+          ${statusMarkHTML(r.state)}
+          <div class="build-info">
+            <div class="build-title-line">
+              <span class="build-title">${r.workflow}</span>
+              <span class="build-num mono">#${r.num}</span>
+              ${agent}
+            </div>
+            <div class="build-msg">${r.msg}</div>
+          </div>
         </div>
-        <div class="build-row-mid">
-          <span class="mono">${b.branch} · ${b.sha}</span>
-          <span class="state-badge state-${b.state}">${stateLabel(b.state)}</span>
+        <div class="build-right">
+          <div class="build-dur mono ${durClass}">${r.dur}</div>
+          <div class="build-time">${r.time}</div>
         </div>
-        <div class="commit-msg">${b.msg}</div>
+      </div>`;
+  }
+
+  function renderOverview() {
+    const stats = getStats();
+    updateDockPreview(stats);
+    $windowTitle.textContent = "BuildBeacon";
+
+    const headerState = stats.running > 0 ? "running" : stats.queued > 0 ? "queued" : stats.failedLatest > 0 ? "failed" : "succeeded";
+    const headerTitle =
+      stats.running > 0
+        ? `${stats.running} running`
+        : stats.queued > 0
+          ? `${stats.queued} queued`
+          : stats.failedLatest > 0
+            ? `${stats.failedLatest} failed`
+            : "All clear";
+    const headerQueued =
+      stats.running > 0 && stats.queued > 0
+        ? `<span style="opacity:.35">·</span><span class="ed-status-queued">${stats.queued} queued</span>`
+        : "";
+
+    const q = searchQuery.trim().toLowerCase();
+    const visibleProjects = projects
+      .map((p) => {
+        let runs = p.runs.slice(0, 2);
+        if (activeFilter === "active") runs = p.runs.filter((r) => r.state === "running" || r.state === "queued");
+        if (activeFilter === "failed") runs = p.runs.filter((r) => r.state === "failed");
+        if (q) {
+          runs = runs.filter(
+            (r) =>
+              p.name.toLowerCase().includes(q) ||
+              p.branch.toLowerCase().includes(q) ||
+              r.workflow.toLowerCase().includes(q) ||
+              r.msg.toLowerCase().includes(q)
+          );
+        }
+        return { ...p, runs };
+      })
+      .filter((p) => p.runs.length > 0);
+
+    const sectionsHTML = visibleProjects.length
+      ? visibleProjects
+          .map(
+            (p) => `
+            <div class="proj-section">
+              <button class="proj-head" type="button" data-project="${p.id}">
+                <span class="proj-head-left">
+                  <span class="proj-monogram" style="background:${p.color}">${p.initials}</span>
+                  <span class="proj-name">${p.name}</span>
+                  <span class="proj-branch mono">${p.branch}</span>
+                </span>
+                <span class="proj-history-link">History ›</span>
+              </button>
+              <div class="proj-card">${p.runs.map(renderBuildRow).join("")}</div>
+            </div>`
+          )
+          .join("")
+      : `<div style="text-align:center;padding:36px 12px;color:var(--text-2);font-size:13px;">All clear — no builds match this filter.</div>`;
+
+    $stage.innerHTML = `
+      <div class="ed-topbar">
+        <div class="ed-status">
+          ${statusMarkHTML(headerState)}
+          <span>${headerTitle}</span>
+          ${headerQueued}
+        </div>
+        <div class="ed-seg" role="tablist">
+          <button class="ed-seg-btn ${activeFilter === "all" ? "active" : ""}" data-filter="all" type="button">All</button>
+          <button class="ed-seg-btn ${activeFilter === "active" ? "active" : ""}" data-filter="active" type="button">
+            ${stats.active > 0 ? '<span class="seg-dot running"></span>' : ""}
+            <span>Active</span>
+            ${stats.active > 0 ? `<span class="seg-count">${stats.active}</span>` : ""}
+          </button>
+          <button class="ed-seg-btn ${activeFilter === "failed" ? "active" : ""}" data-filter="failed" type="button">
+            ${stats.failedLatest > 0 ? '<span class="seg-dot failed"></span>' : ""}
+            <span>Failed</span>
+            ${stats.failedLatest > 0 ? `<span class="seg-count">${stats.failedLatest}</span>` : ""}
+          </button>
+        </div>
+        <div class="ed-tools">
+          <span class="mono">↻ 42s ago</span>
+          <button id="btnToggleSearch" class="ghost-btn" type="button" title="Search (⌘F)">⌕</button>
+        </div>
+      </div>
+      ${
+        searchOpen
+          ? `<div class="ed-search-wrap"><input id="winSearch" class="ed-search-input" type="search" placeholder="Filter projects, branches, or workflows…" value="${searchQuery.replace(/"/g, "&quot;")}" /></div>`
+          : ""
+      }
+      <div class="ed-body">${sectionsHTML}</div>
+    `;
+
+    $stage.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        renderOverview();
+      });
+    });
+
+    $stage.querySelectorAll("[data-project]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedProjectId = btn.dataset.project;
+        renderDetail();
+      });
+    });
+
+    const $toggleSearch = document.getElementById("btnToggleSearch");
+    $toggleSearch?.addEventListener("click", () => {
+      searchOpen = !searchOpen;
+      if (!searchOpen) searchQuery = "";
+      renderOverview();
+      if (searchOpen) document.getElementById("winSearch")?.focus();
+    });
+
+    const $search = document.getElementById("winSearch");
+    $search?.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderOverview();
+      const input = document.getElementById("winSearch");
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    });
+  }
+
+  function renderDetail() {
+    const p = projects.find((item) => item.id === selectedProjectId);
+    if (!p) {
+      selectedProjectId = null;
+      return renderOverview();
+    }
+    updateDockPreview(getStats());
+    $windowTitle.textContent = `BuildBeacon — ${p.name}`;
+
+    const completed = p.runs.filter((r) => r.state === "succeeded" || r.state === "failed");
+    const passed = completed.filter((r) => r.state === "succeeded").length;
+    const rate = completed.length ? Math.round((passed / completed.length) * 100) : 100;
+    const bars = [...p.runs]
+      .reverse()
+      .map((r) => {
+        const col =
+          r.state === "running"
+            ? "var(--running)"
+            : r.state === "queued"
+              ? "var(--queued)"
+              : r.state === "failed"
+                ? "var(--failed)"
+                : "var(--succeeded)";
+        return `<span class="health-bar" style="background:${col}" title="#${r.num} · ${r.state}"></span>`;
+      })
+      .join("");
+
+    $stage.innerHTML = `
+      <div class="ed-topbar">
+        <button id="btnBack" class="ghost-btn" type="button">‹ All Projects</button>
+        <div class="ed-tools">
+          <span class="mono">${p.branch}</span>
+        </div>
+      </div>
+      <div class="ed-body">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span class="proj-monogram" style="width:44px;height:44px;border-radius:11px;font-size:17px;background:${p.color}">${p.initials}</span>
+          <div>
+            <div style="font-size:19px;font-weight:700;letter-spacing:-0.02em;">${p.name}</div>
+            <div style="font-size:12px;color:var(--text-2);">App Store Connect · <span class="mono">${p.branch}</span></div>
+          </div>
+        </div>
+        <div class="detail-metrics">
+          <div class="metric-cell">
+            <div class="metric-label">Success Rate</div>
+            <div class="metric-val" style="color:${rate >= 85 ? "var(--succeeded)" : rate >= 60 ? "var(--queued)" : "var(--failed)"}">${rate}%</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Avg Duration</div>
+            <div class="metric-val">4m 46s</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Loaded Runs</div>
+            <div class="metric-val">${p.runs.length}</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Recent Runs <span style="color:var(--text-3)">Oldest → Latest</span></div>
+            <div class="health-bars">${bars}</div>
+          </div>
+        </div>
+        <div class="proj-card">${p.runs.map(renderBuildRow).join("")}</div>
       </div>
     `;
+
+    document.getElementById("btnBack")?.addEventListener("click", () => {
+      selectedProjectId = null;
+      renderOverview();
+    });
   }
 
   function render() {
-    const s = summary();
-    menubarPill.hidden = dockOnly;
-    menubarHiddenNote.hidden = !dockOnly;
-    btnDockOnly.textContent = dockOnly ? t("simDockOnlyOn") : t("simDockOnlyOff");
-    btnDockOnly.classList.toggle("is-on", dockOnly);
-    menubarPill.className = "beacon-pill " + (s.active > 0 ? "active" : s.failed > 0 ? "failed" : "clear");
-    menubarCount.textContent = s.active > 0 ? String(s.active) : (s.failed > 0 ? "!" : "✓");
-
-    const needle = query.trim().toLowerCase();
-    const filtered = builds.filter(b => {
-      if (filter === "active" && !(b.state === "running" || b.state === "queued")) return false;
-      if (filter === "failed" && b.state !== "failed") return false;
-      if (needle) {
-        const hay = `${b.project} ${b.workflow} ${b.branch} ${b.sha} ${b.msg}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      return true;
-    });
-    const groups = groupBuilds(filtered);
-    const toneClass = s.active > 0 ? "" : (s.failed > 0 ? "failed" : "clear");
-
-    if (viewMode === "popover") {
-      stage.innerHTML = `
-        <div class="popover-shell">
-          <div class="pop-header">
-            <div>
-              <div class="pop-title">BuildBeacon</div>
-              <div class="pop-sub ${toneClass}">${headline(s)}</div>
-            </div>
-            <span class="mono">${s.projects} ${t("kpiProjects")}</span>
-          </div>
-          <div class="filter-row">
-            ${["all", "active", "failed"].map(key => `
-              <button class="filter-chip ${filter === key ? "active" : ""}" data-filter="${key}" type="button">
-                ${t("filter" + key.charAt(0).toUpperCase() + key.slice(1))}
-              </button>
-            `).join("")}
-          </div>
-          <div class="group-list">
-            ${groups.map(g => `
-              <div>
-                <div class="group-head">
-                  <span class="proj-head-left">${badgeHTML(g.project, true)}<span>${g.project}</span></span>
-                  ${g.activeCount > 0 ? `<span class="active-tag">${g.activeCount} ${t("activeSuffix")}</span>` : ""}
-                </div>
-                ${g.items.map(renderBuildRow).join("")}
-              </div>
-            `).join("") || `<div class="mono" style="text-align:center;padding:24px 0;">${t("noMatch")}</div>`}
-          </div>
-        </div>
-      `;
-      stage.querySelectorAll("[data-filter]").forEach(btn => {
-        btn.addEventListener("click", () => { filter = btn.dataset.filter; render(); });
-      });
-    } else {
-      stage.innerHTML = `
-        <div class="kpi-strip">
-          <div class="kpi-card"><div class="kpi-num" style="color:var(--running)">${s.running}</div><div class="kpi-label">${t("kpiRunning")}</div></div>
-          <div class="kpi-card"><div class="kpi-num" style="color:var(--queued)">${s.queued}</div><div class="kpi-label">${t("kpiQueued")}</div></div>
-          <div class="kpi-card"><div class="kpi-num" style="color:${s.failed ? "var(--failed)" : "var(--muted)"}">${s.failed}</div><div class="kpi-label">${t("kpiFailed")}</div></div>
-          <div class="kpi-card"><div class="kpi-num" style="color:var(--succeeded)">${s.projects}</div><div class="kpi-label">${t("kpiProjects")}</div></div>
-        </div>
-        <div class="wallboard-grid">
-          ${groups.map(g => `
-            <div class="project-card ${g.activeCount > 0 ? "active-card" : ""}">
-              <div class="group-head">
-                <span class="proj-head-left">${badgeHTML(g.project, false)}<span>${g.project}</span></span>
-                ${g.activeCount > 0 ? `<span class="active-tag">${g.activeCount} ${t("activeSuffix")}</span>` : ""}
-              </div>
-              ${g.items.map(renderBuildRow).join("")}
-            </div>
-          `).join("") || `<div class="mono" style="grid-column:1/-1;text-align:center;padding:28px 0;">${t("noMatch")}</div>`}
-        </div>
-      `;
-    }
+    if (selectedProjectId) renderDetail();
+    else renderOverview();
   }
 
-  async function renderCadenceChart() {
-    const mount = document.getElementById("cadenceChart");
-    if (!mount) return;
-    try {
-      const res = await fetch("changelog-activity.json");
-      if (!res.ok) return;
-      const data = await res.json();
-      const days = data.days || [];
-      if (!days.length) return;
-      const W = 840, H = 200, padL = 42, padR = 20, padT = 46, padB = 34;
-      const plotW = W - padL - padR, plotH = H - padT - padB;
-      const maxBar = Math.max(1, ...days.map(d => d.commits));
-      const maxCum = Math.max(1, ...days.map(d => d.cumulative));
-      const stepX = plotW / days.length;
-      const barW = Math.max(8, Math.min(26, stepX * 0.52));
-
-      const pts = days.map((d, i) => {
-        const cx = padL + stepX * (i + 0.5);
-        const cy = padT + plotH * (1 - d.cumulative / maxCum);
-        return `${cx.toFixed(1)},${cy.toFixed(1)}`;
-      }).join(" ");
-
-      const bars = days.map((d, i) => {
-        const cx = padL + stepX * (i + 0.5);
-        const x = cx - barW / 2;
-        const h = d.commits > 0 ? Math.max(6, (d.commits / maxBar) * plotH) : 2;
-        const y = padT + plotH - h;
-        const fill = d.commits > 0 ? "var(--running)" : "var(--border)";
-        const showDate = i === 0 || i === days.length - 1 || d.commits > 0 || i % 3 === 0;
-        return `
-          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" opacity="${d.commits > 0 ? 0.9 : 0.45}">
-            <title>${d.date}: ${d.commits} commit(s) · total ${d.cumulative}${d.milestone ? ` (${d.milestone})` : ""}</title>
-          </rect>
-          ${d.commits > 0 ? `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">${d.commits}</text>` : ""}
-          ${showDate ? `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="ui-monospace,Menlo,monospace">${d.date.slice(5)}</text>` : ""}
-        `;
-      }).join("");
-
-      mount.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Update cadence: ${data.totalCommits} commits across ${data.activeDays} active days">
-          <text x="6" y="20" fill="var(--text)" font-size="13.5" font-weight="700">Repository Activity (${data.startDate} → ${data.latestDate})</text>
-          <text x="${W - 6}" y="20" text-anchor="end" fill="var(--running)" font-size="12" font-weight="700" font-family="ui-monospace,Menlo,monospace">${data.totalCommits} commits · ${data.activeDays} active day${data.activeDays > 1 ? "s" : ""}</text>
-          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1"/>
-          <polyline fill="none" stroke="var(--succeeded)" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
-          ${bars}
-        </svg>
-      `;
-    } catch (_) {}
-  }
-
-  function applyI18n() {
-    document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
-    document.querySelectorAll("[data-i18n]").forEach(el => {
-      el.textContent = t(el.dataset.i18n);
-    });
-    if (searchInput) searchInput.placeholder = t("searchPlaceholder");
-    langToggle.textContent = lang === "en" ? "中文" : "EN";
-    render();
-  }
-
-  document.getElementById("modePopover").addEventListener("click", (e) => {
-    viewMode = "popover";
-    e.target.classList.add("active");
-    document.getElementById("modeWallboard").classList.remove("active");
-    render();
-  });
-
-  document.getElementById("modeWallboard").addEventListener("click", (e) => {
-    viewMode = "wallboard";
-    e.target.classList.add("active");
-    document.getElementById("modePopover").classList.remove("active");
-    render();
-  });
-
-  btnDockOnly.addEventListener("click", () => {
-    dockOnly = !dockOnly;
-    if (dockOnly && viewMode === "popover") {
-      viewMode = "wallboard";
-      document.getElementById("modeWallboard").classList.add("active");
-      document.getElementById("modePopover").classList.remove("active");
-    }
-    render();
-  });
-
-  searchInput.addEventListener("input", (e) => {
-    query = e.target.value;
-    render();
-  });
-
-  document.getElementById("btnTrigger").addEventListener("click", () => {
-    const pool = ["Kestrel Notes", "Harbor Weather", "Drift Audio", "Pebble Timer"];
-    const project = pool[nextNum % pool.length];
-    builds.unshift({
-      id: "sim-" + nextNum,
-      project,
-      workflow: "Archive - iOS & TestFlight",
-      num: nextNum++,
+  // Simulation controls
+  document.getElementById("btnTrigger")?.addEventListener("click", () => {
+    const target = projects[2]; // Kestrel Notes
+    target.runs.unshift({
+      id: `k-${triggerCounter}`,
+      workflow: "Archive - macOS",
+      num: triggerCounter++,
       state: "running",
-      branch: "main",
-      sha: Math.random().toString(16).slice(2, 9),
-      msg: "Triggered from interactive simulator",
-      elapsed: 1
+      msg: "Triggered Xcode Cloud archive from main",
+      dur: "12s",
+      time: "Just now"
     });
     render();
   });
 
-  document.getElementById("btnFinish").addEventListener("click", () => {
-    const active = builds.find(b => b.state === "running" || b.state === "queued");
-    if (active) active.state = "succeeded";
-    render();
-  });
-
-  document.getElementById("btnFail").addEventListener("click", () => {
-    const active = builds.find(b => b.state === "running" || b.state === "queued");
-    if (active) active.state = "failed";
-    render();
-  });
-
-  document.getElementById("btnReset").addEventListener("click", () => {
-    builds = initialBuilds();
-    filter = "all";
-    query = "";
-    dockOnly = false;
-    searchInput.value = "";
-    render();
-  });
-
-  langToggle.addEventListener("click", () => {
-    lang = lang === "en" ? "zh" : "en";
-    applyI18n();
-  });
-
-  themeToggle.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    themeToggle.textContent = next === "dark" ? "☀︎" : "☾";
-  });
-
-  setInterval(() => {
-    let changed = false;
-    for (const b of builds) {
-      if (b.state === "running" || b.state === "queued") {
-        b.elapsed += 1;
-        changed = true;
+  document.getElementById("btnFinish")?.addEventListener("click", () => {
+    for (const p of projects) {
+      const active = p.runs.find((r) => r.state === "running" || r.state === "queued");
+      if (active) {
+        active.state = "succeeded";
+        active.dur = "4m 18s";
+        break;
       }
     }
-    if (changed) render();
-  }, 1000);
+    render();
+  });
 
-  applyI18n();
-  renderCadenceChart();
+  document.getElementById("btnFail")?.addEventListener("click", () => {
+    for (const p of projects) {
+      const active = p.runs.find((r) => r.state === "running" || r.state === "queued");
+      if (active) {
+        active.state = "failed";
+        active.dur = "2m 54s";
+        break;
+      }
+    }
+    render();
+  });
+
+  document.getElementById("btnReset")?.addEventListener("click", () => {
+    projects = structuredClone(INITIAL_PROJECTS);
+    activeFilter = "all";
+    selectedProjectId = null;
+    searchOpen = false;
+    searchQuery = "";
+    render();
+  });
+
+  // Theme & Language persistence
+  const $langBtn = document.getElementById("langToggle");
+  const $themeBtn = document.getElementById("themeToggle");
+
+  function applyLang(lang) {
+    const dict = I18N[lang] || I18N.en;
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.dataset.i18n;
+      if (dict[key]) el.textContent = dict[key];
+    });
+    if ($langBtn) $langBtn.textContent = lang === "zh" ? "EN" : "中文";
+    localStorage.setItem("bb_lang", lang);
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    if ($themeBtn) $themeBtn.textContent = theme === "dark" ? "☀︎" : "☾";
+    localStorage.setItem("bb_theme", theme);
+  }
+
+  $langBtn?.addEventListener("click", () => {
+    const next = localStorage.getItem("bb_lang") === "zh" ? "en" : "zh";
+    applyLang(next);
+  });
+
+  $themeBtn?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+
+  applyTheme(localStorage.getItem("bb_theme") || "dark");
+  applyLang(localStorage.getItem("bb_lang") || "en");
+
+  // Render Update Cadence Chart from docs/changelog-activity.json
+  fetch("changelog-activity.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const el = document.getElementById("cadenceChart");
+      if (!el || !data || !Array.isArray(data.weeks)) return;
+      const weeks = data.weeks.slice(-16);
+      const maxCount = Math.max(1, ...weeks.map((w) => w.commits || 0));
+      const barW = 28;
+      const gap = 10;
+      const chartH = 72;
+      const totalW = weeks.length * (barW + gap);
+      const bars = weeks
+        .map((w, i) => {
+          const c = w.commits || 0;
+          const h = Math.max(4, Math.round((c / maxCount) * (chartH - 12)));
+          const x = i * (barW + gap);
+          const y = chartH - h;
+          const fill = c > 0 ? "var(--running)" : "var(--border-strong)";
+          return `<g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${fill}" opacity="${c > 0 ? 0.85 : 0.45}">
+              <title>${w.week || w.label}: ${c} commits</title>
+            </rect>
+            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="ui-monospace, monospace">${c}</text>
+          </g>`;
+        })
+        .join("");
+
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
+          <span style="font-size:12px;font-weight:600;">Commit &amp; Release Activity</span>
+          <span class="mono" style="font-size:11px;color:var(--text-3);">${data.totalCommits || ""} commits · ${data.totalReleases || ""} releases</span>
+        </div>
+        <svg viewBox="0 0 ${Math.max(totalW, 120)} ${chartH + 22}" width="100%" height="${chartH + 22}" role="img" aria-label="Weekly commit activity">
+          ${bars}
+        </svg>`;
+    })
+    .catch(() => {});
+
+  render();
 })();
