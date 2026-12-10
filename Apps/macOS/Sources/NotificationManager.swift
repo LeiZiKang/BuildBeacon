@@ -12,7 +12,11 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         guard Bundle.main.bundleURL.pathExtension == "app" else { return }
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        // Use async/await instead of the ObjC completion handler so Swift 6 does not
+        // infer @MainActor isolation on a closure invoked on UNUserNotificationCenter's background XPC queue.
+        Task {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        }
     }
 
     func post(events: [BuildCompletionEvent]) {
@@ -42,7 +46,9 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 content: content,
                 trigger: nil
             )
-            center.add(request)
+            Task {
+                try? await center.add(request)
+            }
         }
     }
 
