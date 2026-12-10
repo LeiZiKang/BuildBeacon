@@ -51,7 +51,7 @@ public final class BuildMonitorStore {
     public static func savedDisplayMode(defaults: UserDefaults = .standard) -> AppDisplayMode {
         guard let data = defaults.data(forKey: preferencesKey),
               let decoded = try? JSONDecoder().decode(MonitorPreferences.self, from: data) else {
-            return .dockAndMenuBar
+            return .dockOnly
         }
         return decoded.displayMode
     }

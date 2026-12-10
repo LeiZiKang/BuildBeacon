@@ -19,8 +19,8 @@ public enum BuildFilter: String, CaseIterable, Identifiable, Sendable {
 
 /// Controls where BuildBeacon appears on macOS so users can keep the menu bar uncluttered.
 public enum AppDisplayMode: String, Codable, CaseIterable, Identifiable, Sendable {
-    case dockAndMenuBar
     case dockOnly
+    case dockAndMenuBar
     case menuBarOnly
 
     public var id: String { rawValue }
@@ -84,7 +84,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         notifyOnCompletion: Bool = true,
         githubRepoLimit: Int = 15,
         agentHooks: AgentHooksConfig = AgentHooksConfig(),
-        displayMode: AppDisplayMode = .dockAndMenuBar
+        displayMode: AppDisplayMode = .dockOnly
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
@@ -109,6 +109,6 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         notifyOnCompletion = try container.decodeIfPresent(Bool.self, forKey: .notifyOnCompletion) ?? true
         githubRepoLimit = try container.decodeIfPresent(Int.self, forKey: .githubRepoLimit) ?? 15
         agentHooks = try container.decodeIfPresent(AgentHooksConfig.self, forKey: .agentHooks) ?? AgentHooksConfig()
-        displayMode = try container.decodeIfPresent(AppDisplayMode.self, forKey: .displayMode) ?? .dockAndMenuBar
+        displayMode = try container.decodeIfPresent(AppDisplayMode.self, forKey: .displayMode) ?? .dockOnly
     }
 }

@@ -287,8 +287,10 @@ final class BuildBeaconCoreTests: XCTestCase {
           "githubRepoLimit": 10
         }
         """
+        // Fresh preferences and legacy JSON without displayMode default to Dock Only.
+        XCTAssertEqual(MonitorPreferences().displayMode, .dockOnly)
         let decodedLegacy = try JSONDecoder().decode(MonitorPreferences.self, from: Data(legacyJSON.utf8))
-        XCTAssertEqual(decodedLegacy.displayMode, .dockAndMenuBar)
+        XCTAssertEqual(decodedLegacy.displayMode, .dockOnly)
         XCTAssertEqual(decodedLegacy.activePollSeconds, 20)
 
         // Round-trip dockOnly preference.
