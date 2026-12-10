@@ -7,6 +7,7 @@ struct BuildBeaconApp: App {
     @NSApplicationDelegateAdaptor(AppPresentationDelegate.self) private var appDelegate
     @State private var store: BuildMonitorStore
     @State private var updater: SparkleUpdater
+    @State private var launchAtLogin: LaunchAtLoginController
     @State private var mainSelection: MainWindowSelection = .overview
     private let notifications: NotificationManager
 
@@ -17,6 +18,9 @@ struct BuildBeaconApp: App {
         let isPreview = AppPresentationCoordinator.isRunningInPreview
         let monitor = isPreview ? BuildMonitorStore.previewActive() : BuildMonitorStore()
         let sparkle = SparkleUpdater(isPreview: isPreview)
+        let loginController = isPreview
+            ? LaunchAtLoginController.preview(status: .enabled)
+            : LaunchAtLoginController()
         let notifier = NotificationManager()
         if !isPreview && AppPresentationCoordinator.existingOtherInstance() == nil {
             notifier.configure()
@@ -27,6 +31,7 @@ struct BuildBeaconApp: App {
         }
         _store = State(initialValue: monitor)
         _updater = State(initialValue: sparkle)
+        _launchAtLogin = State(initialValue: loginController)
         self.notifications = notifier
     }
 
@@ -86,6 +91,10 @@ struct BuildBeaconApp: App {
                         Label(mode.title, systemImage: mode.symbolName).tag(mode)
                     }
                 }
+
+                Divider()
+
+                Toggle("Launch at Login", isOn: launchAtLoginBinding)
             }
         }
 
@@ -108,7 +117,7 @@ struct BuildBeaconApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(store: store, updater: updater)
+            SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
                 .syncAppPresentation(store: store, delegate: appDelegate)
         }
     }
@@ -120,6 +129,15 @@ struct BuildBeaconApp: App {
                 var updated = store.preferences
                 updated.displayMode = newMode
                 store.savePreferences(updated)
+            }
+        )
+    }
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { launchAtLogin.isEnabled },
+            set: { enabled in
+                launchAtLogin.setEnabled(enabled)
             }
         )
     }

@@ -79,6 +79,7 @@ private func previewUpdater() -> SparkleUpdater {
     SettingsView(
         store: previewStore(mode: .dockOnly),
         updater: previewUpdater(),
+        launchAtLogin: .preview(status: .enabled),
         initialTab: .updates
     )
 }
@@ -87,6 +88,16 @@ private func previewUpdater() -> SparkleUpdater {
     SettingsView(
         store: previewStore(mode: .dockOnly),
         updater: previewUpdater(),
+        launchAtLogin: .preview(status: .enabled),
+        initialTab: .general
+    )
+}
+
+#Preview("Settings · Launch at Login Approval") {
+    SettingsView(
+        store: previewStore(mode: .dockOnly),
+        updater: previewUpdater(),
+        launchAtLogin: .preview(status: .requiresApproval),
         initialTab: .general
     )
 }

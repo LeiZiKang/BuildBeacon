@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import Observation
 import ServiceManagement
@@ -78,7 +79,7 @@ final class LaunchAtLoginController {
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let service: any LaunchAtLoginServicing
-    @ObservationIgnored private var activationObserver: NSObjectProtocol?
+    @ObservationIgnored private var cancellables: Set<AnyCancellable>
 
     var isEnabled: Bool {
         status == .enabled || status == .requiresApproval
@@ -91,24 +92,15 @@ final class LaunchAtLoginController {
         self.service = service
         self.status = service.status
         self.errorMessage = nil
-        self.activationObserver = nil
+        self.cancellables = []
 
         if observeActivation {
-            self.activationObserver = NotificationCenter.default.addObserver(
-                forName: NSApplication.didBecomeActiveNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
+            NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in
                     self?.refresh()
                 }
-            }
-        }
-    }
-
-    deinit {
-        if let activationObserver {
-            NotificationCenter.default.removeObserver(activationObserver)
+                .store(in: &cancellables)
         }
     }
 

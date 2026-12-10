@@ -1,5 +1,4 @@
 import BuildBeaconCore
-import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,6 +6,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @Bindable var store: BuildMonitorStore
     @Bindable var updater: SparkleUpdater
+    @Bindable var launchAtLogin: LaunchAtLoginController
 
     enum SettingsTab: String, CaseIterable, Identifiable {
         case asc
@@ -35,15 +35,16 @@ struct SettingsView: View {
     @State private var connectionStatus: String?
     @State private var connectionIsError = false
     @State private var isTesting = false
-    @State private var launchAtLogin = false
 
     init(
         store: BuildMonitorStore,
         updater: SparkleUpdater,
+        launchAtLogin: LaunchAtLoginController,
         initialTab: SettingsTab = .asc
     ) {
         self.store = store
         self.updater = updater
+        self.launchAtLogin = launchAtLogin
         _selectedTab = State(initialValue: initialTab)
     }
 
@@ -77,10 +78,10 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 580, height: 490)
+        .frame(width: 580, height: 580)
         .onAppear {
             guard !isPreview else { return }
-            launchAtLogin = SMAppService.mainApp.status == .enabled
+            launchAtLogin.refresh()
             loadExistingCredentials()
         }
         .fileImporter(
@@ -224,20 +225,42 @@ struct SettingsView: View {
                 )
             }
 
-            Section("System") {
+            Section {
                 Toggle("Notify when a build succeeds or fails", isOn: binding(\.notifyOnCompletion))
-                Toggle("Launch BuildBeacon at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, enabled in
-                        do {
-                            if enabled {
-                                try SMAppService.mainApp.register()
-                            } else {
-                                try SMAppService.mainApp.unregister()
-                            }
-                        } catch {
-                            launchAtLogin = SMAppService.mainApp.status == .enabled
+                Toggle("Launch BuildBeacon at login", isOn: launchAtLoginBinding)
+
+                if launchAtLogin.status == .requiresApproval {
+                    HStack(alignment: .center, spacing: 10) {
+                        Label(
+                            "Approve BuildBeacon in System Settings › General › Login Items & Extensions.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(BuildState.queued.tint)
+                        Spacer(minLength: 8)
+                        Button("Open Login Items…") {
+                            launchAtLogin.openSystemSettings()
                         }
+                        .controlSize(.small)
                     }
+                } else if let error = launchAtLogin.errorMessage {
+                    HStack(alignment: .center, spacing: 10) {
+                        Label(error, systemImage: "xmark.octagon.fill")
+                            .font(.caption)
+                            .foregroundStyle(BuildState.failed.tint)
+                        Spacer(minLength: 8)
+                        Button("Open Login Items…") {
+                            launchAtLogin.openSystemSettings()
+                        }
+                        .controlSize(.small)
+                    }
+                }
+            } header: {
+                Text("System")
+            } footer: {
+                Text("Uses macOS Login Items to start BuildBeacon automatically when you sign in, respecting your chosen Display Mode.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -280,6 +303,15 @@ struct SettingsView: View {
             connectionStatus = error.localizedDescription
             connectionIsError = true
         }
+    }
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { launchAtLogin.isEnabled },
+            set: { enabled in
+                launchAtLogin.setEnabled(enabled)
+            }
+        )
     }
 
     private func binding<Value>(_ keyPath: WritableKeyPath<MonitorPreferences, Value>) -> Binding<Value> {
