@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.2</title>
+      <pubDate>Thu, 10 Dec 2026 13:59:32 GMT</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>0.5.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.2</link>
+      <description><![CDATA[<ul><li><strong>Editorial UI Micro-Details</strong>: Replaced high-saturation system-blue segmented pickers across <code>WallboardView</code>, <code>ProjectDetailView</code>, and <code>MenuBarPopoverView</code> with a restrained monochrome <code>EditorialSegmentedControl</code>; refined top-bar status precision (<code>2 running · 1 queued</code>), concentric queued marks, 2px left status accents, softer cool-indigo coding-agent badges, hoverable project headers, and aligned 40pt dividers.</li><li><strong>Unified Obsidian Beacon App Icon</strong>: Replaced the legacy static <code>AppIcon.appiconset</code>, website hero icon, and favicon with the minimalist obsidian squircle + smooth blue-to-cyan gradient beacon ring + white cloud glyph matching the live Dock icon.</li><li><strong>GitHub Pages Redesign & Dedicated Usage Guide</strong>: Rebuilt <code>docs/index.html</code> with an interactive Editorial Main Window, clickable Project Run History drill-down, and live Dock icon preview, plus added a bilingual Usage Guide page (<code>docs/guide.html</code>) and synced bilingual READMEs with real UI screenshots.</li><li><strong>GitHub Pages Deploy CI</strong>: Split <code>.github/workflows/pages.yml</code> into separate <code>build</code> and <code>deploy</code> jobs to fix the artifact-indexing race condition that failed Pages deployments on <code>v0.5.0</code> and <code>v0.5.1</code>.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.2/BuildBeacon-v0.5.2-macOS.zip"
+        sparkle:edSignature="J8aXtjf4iu2A/4LdUCzJu980bK+l+fs4jmtanSdrrYxdY9pVUduvrn6QafIwwp+RWPgaV8kv91u1J/2mO5HDDQ=="
+        length="3035140"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.1</title>
       <pubDate>Thu, 10 Dec 2026 13:37:20 GMT</pubDate>
       <sparkle:version>9</sparkle:version>
