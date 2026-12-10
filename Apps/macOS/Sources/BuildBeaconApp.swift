@@ -15,7 +15,7 @@ struct BuildBeaconApp: App {
         let isPreview = AppPresentationCoordinator.isRunningInPreview
         let monitor = isPreview ? BuildMonitorStore.previewActive() : BuildMonitorStore()
         let notifier = NotificationManager()
-        if !isPreview {
+        if !isPreview && AppPresentationCoordinator.existingOtherInstance() == nil {
             notifier.configure()
             monitor.onCompletions = { events in
                 notifier.post(events: events)

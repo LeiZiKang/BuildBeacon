@@ -9,6 +9,9 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppPresentationCoordinator.isRunningInPreview else { return }
+        if AppPresentationCoordinator.terminateIfDuplicateInstance() {
+            return
+        }
         AppPresentationCoordinator.applyActivationPolicy(for: BuildMonitorStore.savedDisplayMode())
     }
 
@@ -30,6 +33,34 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
 enum AppPresentationCoordinator {
     static var isRunningInPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
+
+    private static let knownBundleIDs = [
+        "io.github.leizikang.buildbeacon",
+        "io.github.leizikang.buildbeacon.debug"
+    ]
+
+    /// Returns any already-running BuildBeacon process (across Debug & Release bundle IDs)
+    /// so multiple instances never race to overwrite ~/.buildbeacon/state.json.
+    static func existingOtherInstance() -> NSRunningApplication? {
+        guard !isRunningInPreview else { return nil }
+        let selfPID = ProcessInfo.processInfo.processIdentifier
+        let candidateIDs = Set(knownBundleIDs + [Bundle.main.bundleIdentifier].compactMap { $0 })
+        for bundleID in candidateIDs {
+            let matches = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            if let other = matches.first(where: { $0.processIdentifier != selfPID && !$0.isTerminated }) {
+                return other
+            }
+        }
+        return nil
+    }
+
+    @discardableResult
+    static func terminateIfDuplicateInstance() -> Bool {
+        guard let existing = existingOtherInstance() else { return false }
+        existing.activate()
+        NSApp?.terminate(nil)
+        return true
     }
 
     static func applyActivationPolicy(for mode: AppDisplayMode) {

@@ -3,6 +3,13 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.1] — 2026-12-10
+
+### Fixed
+- **Xcode Cloud Queued `check-suites` Visibility**: `GitHubChecksProvider` now inspects `commits/<branch>/check-suites` alongside `check-runs` so newly queued Xcode Cloud builds appear immediately as `Queued` instead of disappearing from the dashboard, enriches check-runs with commit messages, and falls back to the previous 2 commits if HEAD has no Xcode Cloud checks.
+- **Single-Instance Guard**: Prevented multiple `BuildBeacon` instances (Debug + Release) from racing to poll and overwrite `~/.buildbeacon/state.json` by activating the existing instance and exiting cleanly on launch.
+- **Xcode 16.4 Strict Concurrency**: Transferred `Sendable` icon payloads (`Data` / bundle path) across actor boundaries in `ProjectIconResolver` so CI builds pass cleanly on both Xcode 16.4 and newer Xcode releases.
+
 ## [0.3.0] — 2026-12-10
 
 ### Added

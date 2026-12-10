@@ -29,8 +29,8 @@ final class ProjectIconStore {
         Task {
             let resolved = await ProjectIconLookup.resolve(candidates: candidates, remoteURL: remoteURL)
             self.inFlight.remove(key)
-            if let resolved {
-                self.icons[key] = resolved
+            if let image = resolved?.makeNSImage() {
+                self.icons[key] = image
             } else {
                 self.missed.insert(key)
             }
@@ -77,9 +77,25 @@ final class ProjectIconStore {
     }
 }
 
+/// Sendable icon payload transferred from background filesystem/network discovery to the main actor.
+private enum ResolvedIconPayload: Sendable {
+    case imageData(Data)
+    case appBundlePath(String)
+
+    @MainActor
+    func makeNSImage() -> NSImage? {
+        switch self {
+        case .imageData(let data):
+            return NSImage(data: data)
+        case .appBundlePath(let path):
+            return NSWorkspace.shared.icon(forFile: path)
+        }
+    }
+}
+
 /// Performs non-blocking local & remote icon discovery off the main actor.
 private enum ProjectIconLookup {
-    static func resolve(candidates: [String], remoteURL: URL?) async -> NSImage? {
+    static func resolve(candidates: [String], remoteURL: URL?) async -> ResolvedIconPayload? {
         if let local = await Task.detached(priority: .utility, operation: {
             findLocalIcon(candidates: candidates)
         }).value {
@@ -90,14 +106,14 @@ private enum ProjectIconLookup {
            let (data, response) = try? await URLSession.shared.data(from: remoteURL),
            let http = response as? HTTPURLResponse,
            (200..<300).contains(http.statusCode),
-           let image = NSImage(data: data) {
-            return image
+           !data.isEmpty {
+            return .imageData(data)
         }
 
         return nil
     }
 
-    private static func findLocalIcon(candidates: [String]) -> NSImage? {
+    private static func findLocalIcon(candidates: [String]) -> ResolvedIconPayload? {
         guard !candidates.isEmpty else { return nil }
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
@@ -135,7 +151,7 @@ private enum ProjectIconLookup {
         return nil
     }
 
-    private static func findMatchingAppIcon(in directory: URL, candidates: [String], fm: FileManager) -> NSImage? {
+    private static func findMatchingAppIcon(in directory: URL, candidates: [String], fm: FileManager) -> ResolvedIconPayload? {
         guard let entries = try? fm.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: nil,
@@ -152,7 +168,7 @@ private enum ProjectIconLookup {
         return nil
     }
 
-    private static func findIconInDerivedData(_ root: URL, candidates: [String], fm: FileManager) -> NSImage? {
+    private static func findIconInDerivedData(_ root: URL, candidates: [String], fm: FileManager) -> ResolvedIconPayload? {
         guard let folders = try? fm.contentsOfDirectory(
             at: root,
             includingPropertiesForKeys: [.contentModificationDateKey],
@@ -195,17 +211,17 @@ private enum ProjectIconLookup {
         return nil
     }
 
-    private static func extractIcon(fromAppBundle appURL: URL, fm: FileManager) -> NSImage? {
-        // macOS .app bundle: direct AppIcon.icns or Info.plist CFBundleIconFile.
+    private static func extractIcon(fromAppBundle appURL: URL, fm: FileManager) -> ResolvedIconPayload? {
+        // macOS .app bundle: direct AppIcon.icns or first .icns resource.
         let macResources = appURL.appending(path: "Contents/Resources")
         let directICNS = macResources.appending(path: "AppIcon.icns")
-        if fm.fileExists(atPath: directICNS.path), let image = NSImage(contentsOf: directICNS) {
-            return image
+        if fm.fileExists(atPath: directICNS.path), let data = try? Data(contentsOf: directICNS), !data.isEmpty {
+            return .imageData(data)
         }
         if let macEntries = try? fm.contentsOfDirectory(at: macResources, includingPropertiesForKeys: nil) {
             if let icns = macEntries.first(where: { $0.pathExtension == "icns" }),
-               let image = NSImage(contentsOf: icns) {
-                return image
+               let data = try? Data(contentsOf: icns), !data.isEmpty {
+                return .imageData(data)
             }
         }
 
@@ -223,21 +239,21 @@ private enum ProjectIconLookup {
                 return lSize > rSize
             }
             for png in pngs {
-                if let image = NSImage(contentsOf: png) {
-                    return image
+                if let data = try? Data(contentsOf: png), !data.isEmpty {
+                    return .imageData(data)
                 }
             }
         }
 
         // macOS app whose icon lives only in Assets.car.
         if fm.fileExists(atPath: macResources.appending(path: "Assets.car").path) {
-            return NSWorkspace.shared.icon(forFile: appURL.path)
+            return .appBundlePath(appURL.path)
         }
 
         return nil
     }
 
-    private static func findIconInDevRoot(_ root: URL, candidates: [String], fm: FileManager) -> NSImage? {
+    private static func findIconInDevRoot(_ root: URL, candidates: [String], fm: FileManager) -> ResolvedIconPayload? {
         guard let repos = try? fm.contentsOfDirectory(
             at: root,
             includingPropertiesForKeys: [.isDirectoryKey],
@@ -266,7 +282,7 @@ private enum ProjectIconLookup {
         return nil
     }
 
-    private static func findLargestAppIconPNG(in repoURL: URL, fm: FileManager) -> NSImage? {
+    private static func findLargestAppIconPNG(in repoURL: URL, fm: FileManager) -> ResolvedIconPayload? {
         let skippedDirs: Set<String> = [".git", ".build", ".claude", "DerivedData", "node_modules", "Pods", "build", "dist"]
         guard let enumerator = fm.enumerator(
             at: repoURL,
@@ -295,8 +311,8 @@ private enum ProjectIconLookup {
             }
         }
 
-        if let bestURL = bestPNG?.url {
-            return NSImage(contentsOf: bestURL)
+        if let bestURL = bestPNG?.url, let data = try? Data(contentsOf: bestURL), !data.isEmpty {
+            return .imageData(data)
         }
         return nil
     }
