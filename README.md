@@ -92,6 +92,19 @@ buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEA
 buildbeacon watch add --agent "Release Agent" --project "Kestrel Notes" --commit a91f4c2 --webhook "http://127.0.0.1:8787/build-done"
 ```
 
+### Bundled Agent Skill (`skills/buildbeacon/SKILL.md`)
+
+BuildBeacon ships a ready-to-use Agent Skill at [`skills/buildbeacon/SKILL.md`](skills/buildbeacon/SKILL.md) so coding agents (**Claude Code**, **Codex**, **Antigravity / Gemini**, etc.) automatically know how to check Xcode Cloud build status (`buildbeacon status --json`) and wait reactively (`buildbeacon wait`) after pushing code:
+
+```bash
+# Install via npx skills (recommended)
+npx skills add LeiZiKang/BuildBeacon --skill buildbeacon
+
+# Or symlink directly from a local clone
+ln -sfn "$(pwd)/skills/buildbeacon" ~/.claude/skills/buildbeacon
+ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
+```
+
 ---
 
 ## Changelog & Update Cadence

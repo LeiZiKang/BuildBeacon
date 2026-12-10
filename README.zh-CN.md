@@ -61,6 +61,21 @@ cd BuildBeacon
 
 ---
 
+## 内置 Agent Skill（`skills/buildbeacon/SKILL.md`）
+
+仓库内置开箱即用的跨 Agent Skill（[`skills/buildbeacon/SKILL.md`](skills/buildbeacon/SKILL.md)），让 **Claude Code、Codex、Antigravity / Gemini** 等编码 Agent 自动知道如何通过 `buildbeacon status --json` 查构建结果、或在推送代码后用后台 `buildbeacon wait` 零 token 等待 Xcode Cloud 构建成功/失败：
+
+```bash
+# 通过 npx skills 一键安装（推荐）
+npx skills add LeiZiKang/BuildBeacon --skill buildbeacon
+
+# 或从本地克隆软链到各 Agent 的 skills 目录
+ln -sfn "$(pwd)/skills/buildbeacon" ~/.claude/skills/buildbeacon
+ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
+```
+
+---
+
 ## 更新日志与节奏
 
 完整变更记录见 [CHANGELOG.md](CHANGELOG.md)。
