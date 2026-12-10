@@ -6,12 +6,14 @@ private let fixedPreviewNow = Date(timeIntervalSince1970: 1_765_000_000)
 @MainActor
 private func previewStore(
     mode: AppDisplayMode = .dockOnly,
-    allClear: Bool = false
+    allClear: Bool = false,
+    isPinned: Bool = false
 ) -> BuildMonitorStore {
     let store = allClear
         ? BuildMonitorStore.previewAllClear(now: fixedPreviewNow)
         : BuildMonitorStore.previewActive(now: fixedPreviewNow)
     store.preferences.displayMode = mode
+    store.preferences.isWindowPinned = isPinned
     store.lastUpdated = fixedPreviewNow.addingTimeInterval(-42)
     store.projectHistories["proj-kestrel"] = SampleBuildFixtures.projectHistory(now: fixedPreviewNow)
     return store
@@ -26,6 +28,19 @@ private func previewUpdater() -> SparkleUpdater {
     @Previewable @State var selection: MainWindowSelection = .overview
     WallboardView(
         store: previewStore(mode: .dockOnly, allClear: false),
+        selection: $selection,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {},
+        onCheckForUpdates: {}
+    )
+    .frame(width: 660, height: 600)
+}
+
+#Preview("Main Window · Pinned on Top") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    WallboardView(
+        store: previewStore(mode: .dockOnly, allClear: false, isPinned: true),
         selection: $selection,
         liveTick: false,
         fixedNow: fixedPreviewNow,

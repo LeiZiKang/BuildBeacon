@@ -48,6 +48,7 @@
       kb2: "Refresh build status now",
       kb3: "Open Main Window",
       kb4: "Open Settings",
+      kb5: "Pin Window on Top",
       s5Title: "Wake Up Your Coding Agent Automatically",
       s5Intro:
         "BuildBeacon writes live state to ~/.buildbeacon/state.json and ships a companion CLI (buildbeacon) so AI coding agents never waste tokens polling or touch your API keys.",
@@ -108,6 +109,7 @@
       kb2: "立即刷新构建状态",
       kb3: "打开主窗口",
       kb4: "打开设置",
+      kb5: "窗口置顶固定",
       s5Title: "自动唤醒你的 Coding Agent",
       s5Intro:
         "BuildBeacon 会把实时状态同步到 ~/.buildbeacon/state.json，并提供配套命令行工具 buildbeacon，让 AI Coding Agent 无需反复轮询，也无需接触你的 API 密钥。",

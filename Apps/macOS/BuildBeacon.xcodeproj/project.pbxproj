@@ -28,6 +28,7 @@
 		A790F6BD2C256C55395A33E8 /* UpdatesSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC67559D335BB15E39E3786 /* UpdatesSettingsTab.swift */; };
 		A9B40F473C75825A5FFA4730 /* HistoryRunRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF168A4B47DCDC181647FFA /* HistoryRunRow.swift */; };
 		B297A31ED079C730F79CF8B7 /* ToolbarRefreshControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA23688DCAF97D1DA620C4B8 /* ToolbarRefreshControl.swift */; };
+		BD6CD7B389811831E54EB4BE /* WindowPinAccessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0AC107B9D52D6773D31734 /* WindowPinAccessor.swift */; };
 		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
 		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
 		D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */; };
@@ -58,6 +59,7 @@
 		CF597E8F0D9BC929FB3510EA /* BeaconTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeaconTheme.swift; sourceTree = "<group>"; };
 		D7745526CE2D2832478D6E90 /* ProjectSectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSectionHeader.swift; sourceTree = "<group>"; };
 		EB364C68F2F5A094F35EFF52 /* EditorialSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorialSegmentedControl.swift; sourceTree = "<group>"; };
+		EC0AC107B9D52D6773D31734 /* WindowPinAccessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPinAccessor.swift; sourceTree = "<group>"; };
 		ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresentationController.swift; sourceTree = "<group>"; };
 		F3D946721DE3011D21102131 /* WallboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallboardView.swift; sourceTree = "<group>"; };
 		F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildBeaconApp.swift; sourceTree = "<group>"; };
@@ -127,6 +129,7 @@
 				CA23688DCAF97D1DA620C4B8 /* ToolbarRefreshControl.swift */,
 				2CC67559D335BB15E39E3786 /* UpdatesSettingsTab.swift */,
 				F3D946721DE3011D21102131 /* WallboardView.swift */,
+				EC0AC107B9D52D6773D31734 /* WindowPinAccessor.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -241,6 +244,7 @@
 				B297A31ED079C730F79CF8B7 /* ToolbarRefreshControl.swift in Sources */,
 				A790F6BD2C256C55395A33E8 /* UpdatesSettingsTab.swift in Sources */,
 				EE65BE58D809F52C8BDC9FB5 /* WallboardView.swift in Sources */,
+				BD6CD7B389811831E54EB4BE /* WindowPinAccessor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

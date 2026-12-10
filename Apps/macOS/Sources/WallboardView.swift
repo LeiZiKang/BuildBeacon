@@ -96,6 +96,7 @@ struct WallboardView: View {
         }
         .frame(minWidth: 540, minHeight: 460)
         .background(BeaconTheme.canvasBackground(for: colorScheme))
+        .pinnedWindowLevel(store.preferences.isWindowPinned)
     }
 
     private var editorialOverview: some View {
@@ -149,19 +150,21 @@ struct WallboardView: View {
     }
 
     private var topControlBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             statusSummaryLabel
+                .fixedSize(horizontal: true, vertical: false)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
             EditorialSegmentedControl(
                 items: filterSegments,
                 selection: activeTabBinding
             )
+            .fixedSize(horizontal: true, vertical: false)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ToolbarRefreshControl(
                     lastUpdated: store.lastUpdated,
                     isRefreshing: store.isRefreshing,
@@ -189,6 +192,16 @@ struct WallboardView: View {
                 .keyboardShortcut("f", modifiers: .command)
 
                 EditorialIconButton(
+                    systemName: store.preferences.isWindowPinned ? "pin.fill" : "pin",
+                    isActive: store.preferences.isWindowPinned,
+                    activeTint: BeaconTheme.running,
+                    helpText: store.preferences.isWindowPinned
+                        ? "Unpin Window (⇧⌘P)"
+                        : "Pin Window on Top (⇧⌘P)",
+                    action: togglePinWindow
+                )
+
+                EditorialIconButton(
                     systemName: "gearshape",
                     helpText: "Open Settings (⌘,)",
                     action: onOpenSettings
@@ -197,6 +210,12 @@ struct WallboardView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 12)
+    }
+
+    private func togglePinWindow() {
+        var updated = store.preferences
+        updated.isWindowPinned.toggle()
+        store.savePreferences(updated)
     }
 
     private var statusSummaryLabel: some View {

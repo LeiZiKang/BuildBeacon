@@ -81,6 +81,19 @@ struct ProjectDetailView: View {
                 .buttonStyle(.plain)
                 .disabled(store.isLoadingHistory(for: group.projectID))
 
+                EditorialIconButton(
+                    systemName: store.preferences.isWindowPinned ? "pin.fill" : "pin",
+                    isActive: store.preferences.isWindowPinned,
+                    activeTint: BeaconTheme.running,
+                    helpText: store.preferences.isWindowPinned
+                        ? "Unpin Window (⇧⌘P)"
+                        : "Pin Window on Top (⇧⌘P)"
+                ) {
+                    var updated = store.preferences
+                    updated.isWindowPinned.toggle()
+                    store.savePreferences(updated)
+                }
+
                 if let latestURL = allRuns.first?.webURL {
                     Button {
                         openURL(latestURL)

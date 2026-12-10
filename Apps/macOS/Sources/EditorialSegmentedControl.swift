@@ -55,16 +55,20 @@ struct EditorialSegmentedControl<Value: Hashable>: View {
 
                 Text(item.title)
                     .font(.system(size: compact ? 11 : 11.5, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(isSelected ? Color.primary : (isHovered ? Color.primary.opacity(0.82) : Color.secondary))
 
                 if let count = item.count, count > 0 {
                     Text("\(count)")
                         .font(.system(size: compact ? 10 : 10.5, weight: .semibold, design: .rounded))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(isSelected ? Color.primary.opacity(0.75) : Color.secondary.opacity(0.75))
                 }
             }
-            .padding(.horizontal, compact ? 8.5 : 10)
+            .padding(.horizontal, compact ? 7.5 : 8.5)
             .padding(.vertical, compact ? 3.5 : 4.5)
             .background(
                 RoundedRectangle(cornerRadius: compact ? 5 : 6, style: .continuous)
@@ -95,6 +99,7 @@ struct EditorialSegmentedControl<Value: Hashable>: View {
 struct EditorialIconButton: View {
     let systemName: String
     var isActive: Bool = false
+    var activeTint: Color? = nil
     let helpText: String
     let action: () -> Void
 
@@ -104,16 +109,30 @@ struct EditorialIconButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isActive || isHovering ? .primary : .secondary)
+                .foregroundStyle(foregroundColor)
                 .frame(width: 26, height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isActive || isHovering ? Color.primary.opacity(0.065) : .clear)
+                        .fill(backgroundColor)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .help(helpText)
+    }
+
+    private var foregroundColor: Color {
+        if isActive, let activeTint {
+            return activeTint
+        }
+        return isActive || isHovering ? .primary : .secondary
+    }
+
+    private var backgroundColor: Color {
+        if isActive, let activeTint {
+            return activeTint.opacity(0.14)
+        }
+        return isActive || isHovering ? Color.primary.opacity(0.065) : .clear
     }
 }
