@@ -3,6 +3,16 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.2] — 2026-12-10
+
+### Changed & Polished
+- **Editorial UI Micro-Details**: Replaced high-saturation system-blue segmented pickers across `WallboardView`, `ProjectDetailView`, and `MenuBarPopoverView` with a restrained monochrome `EditorialSegmentedControl`; refined top-bar status precision (`2 running · 1 queued`), concentric queued marks, 2px left status accents, softer cool-indigo coding-agent badges, hoverable project headers, and aligned 40pt dividers.
+- **Unified Obsidian Beacon App Icon**: Replaced the legacy static `AppIcon.appiconset`, website hero icon, and favicon with the minimalist obsidian squircle + smooth blue-to-cyan gradient beacon ring + white cloud glyph matching the live Dock icon.
+- **GitHub Pages Redesign & Dedicated Usage Guide**: Rebuilt `docs/index.html` with an interactive Editorial Main Window, clickable Project Run History drill-down, and live Dock icon preview, plus added a bilingual Usage Guide page (`docs/guide.html`) and synced bilingual READMEs with real UI screenshots.
+
+### Fixed
+- **GitHub Pages Deploy CI**: Split `.github/workflows/pages.yml` into separate `build` and `deploy` jobs to fix the artifact-indexing race condition that failed Pages deployments on `v0.5.0` and `v0.5.1`.
+
 ## [0.5.1] — 2026-12-10
 
 ### Added
