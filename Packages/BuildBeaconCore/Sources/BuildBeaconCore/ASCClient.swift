@@ -49,11 +49,21 @@ public final class ASCClient: Sendable {
         }
     }
 
+    /// Fetches all Xcode Cloud products visible to the API key, sorted alphabetically by name.
+    public func fetchDiscoveredProducts(
+        credentials: ASCCredentials,
+        now: Date = Date()
+    ) async throws -> [ASCProduct] {
+        let token = try ASCJWTGenerator.makeToken(credentials: credentials, now: now)
+        let products = try await fetchProducts(token: token)
+        return products.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+    }
+
     /// Verifies credentials and returns the count of discovered Xcode Cloud products.
     public func testConnection(credentials: ASCCredentials) async throws -> Int {
-        let token = try ASCJWTGenerator.makeToken(credentials: credentials)
-        let products = try await fetchProducts(token: token)
-        return products.count
+        try await fetchDiscoveredProducts(credentials: credentials).count
     }
 
     /// Fetches deeper chronological build run history for a single Xcode Cloud product.

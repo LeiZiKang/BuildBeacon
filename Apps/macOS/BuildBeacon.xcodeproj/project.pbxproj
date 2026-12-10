@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		005EA2B17E88D98B30EEFD82 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9157DA0DFBE13611F8840C50 /* Assets.xcassets */; };
 		0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */ = {isa = PBXBuildFile; productRef = 453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */; };
+		2963A6DC3C9D2885A8774617 /* ASCProjectsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */; };
 		2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */; };
 		4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */; };
 		4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */; };
@@ -41,6 +42,7 @@
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIconImageRenderer.swift; sourceTree = "<group>"; };
 		77494862C2CF06A43860CE5B /* SparkleUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdater.swift; sourceTree = "<group>"; };
+		7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASCProjectsSection.swift; sourceTree = "<group>"; };
 		80666E042EB6CF77308898F8 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
 		812D33015E109879334227D3 /* LiveDockIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDockIcon.swift; sourceTree = "<group>"; };
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 			children = (
 				855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */,
 				ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */,
+				7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */,
 				CF597E8F0D9BC929FB3510EA /* BeaconTheme.swift */,
 				F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */,
 				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
@@ -209,6 +212,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2963A6DC3C9D2885A8774617 /* ASCProjectsSection.swift in Sources */,
 				2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */,
 				98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */,
 				572674EA9488D8688B336D8E /* BeaconTheme.swift in Sources */,
