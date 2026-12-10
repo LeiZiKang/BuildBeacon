@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.7</title>
+      <pubDate>Thu, 10 Dec 2026 18:14:14 GMT</pubDate>
+      <sparkle:version>15</sparkle:version>
+      <sparkle:shortVersionString>0.5.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.7</link>
+      <description><![CDATA[<ul><li><strong>Native AppKit Menu Bar (<code>NSStatusItem</code> + <code>NSPopover</code>)</strong>: Replaced SwiftUI <code>MenuBarExtra(isInserted:)</code> with <code>StatusBarController</code> and dispatched AppKit presentation updates asynchronously off SwiftUI view transactions, fixing a macOS 27 <code>AppKitWindowController.updateRootHost</code> ↔ <code>AppGraph.graphDidChange</code> stack-overflow crash when launching macOS 15 SDK-linked CI builds in the foreground.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.7/BuildBeacon-v0.5.7-macOS.zip"
+        sparkle:edSignature="esgNSTdQITXr5O+2VhaeQcaYS/y0h0NEjRvJ4DxacfWotDi3VRD0aDzLa01It/MaKwF0XF+aRv7EOflY6p19Dw=="
+        length="4013697"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.6</title>
       <pubDate>Thu, 10 Dec 2026 17:29:58 GMT</pubDate>
       <sparkle:version>14</sparkle:version>
