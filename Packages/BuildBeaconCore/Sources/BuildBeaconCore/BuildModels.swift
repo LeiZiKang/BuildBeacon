@@ -130,8 +130,26 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
         return String(commitSHA.prefix(7))
     }
 
+    /// Canonical start timestamp for the build action (falls back to creation time while queued).
+    public var effectiveStartDate: Date {
+        startedAt ?? createdAt
+    }
+
+    /// Formats the build start timestamp in 24-hour English style, e.g. "Dec 10, 2026, 19:35".
+    public func formattedStartTime(
+        timeZone: TimeZone = .current,
+        locale: Locale = Locale(identifier: "en_US_POSIX")
+    ) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "MMM d, yyyy, HH:mm"
+        return formatter.string(from: effectiveStartDate)
+    }
+
     public func duration(now: Date = Date()) -> TimeInterval? {
-        let anchor = startedAt ?? createdAt
+        let anchor = effectiveStartDate
         let end = state.isActive ? now : (finishedAt ?? now)
         let delta = end.timeIntervalSince(anchor)
         return delta >= 0 ? delta : nil

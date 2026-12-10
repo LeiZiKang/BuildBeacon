@@ -349,6 +349,43 @@ final class BuildBeaconCoreTests: XCTestCase {
         )
     }
 
+    func testBuildStartTimeAndDurationFormatting() throws {
+        let iso = ISO8601DateFormatter()
+        let created = try XCTUnwrap(iso.date(from: "2026-12-10T11:34:00Z"))
+        let started = try XCTUnwrap(iso.date(from: "2026-12-10T11:35:00Z"))
+        let finished = try XCTUnwrap(iso.date(from: "2026-12-10T11:39:12Z"))
+        let shanghai = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+
+        let completed = CloudBuildRun(
+            id: "run-1",
+            projectID: "p1",
+            projectName: "Kestrel Notes",
+            workflowName: "Archive - iOS",
+            state: .succeeded,
+            startedAt: started,
+            finishedAt: finished,
+            createdAt: created,
+            source: .appStoreConnect
+        )
+        XCTAssertEqual(completed.effectiveStartDate, started)
+        XCTAssertEqual(completed.formattedStartTime(timeZone: shanghai), "Dec 10, 2026, 19:35")
+        XCTAssertEqual(completed.formattedDuration(), "4m 12s")
+
+        let queued = CloudBuildRun(
+            id: "run-2",
+            projectID: "p1",
+            projectName: "Kestrel Notes",
+            workflowName: "Nightly Beta",
+            state: .queued,
+            startedAt: nil,
+            finishedAt: nil,
+            createdAt: created,
+            source: .appStoreConnect
+        )
+        XCTAssertEqual(queued.effectiveStartDate, created)
+        XCTAssertEqual(queued.formattedStartTime(timeZone: shanghai), "Dec 10, 2026, 19:34")
+    }
+
     private func decodeBase64URL(_ input: String) -> Data? {
         var base64 = input
             .replacingOccurrences(of: "-", with: "+")

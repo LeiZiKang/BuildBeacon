@@ -78,6 +78,44 @@ struct LiveDurationText: View {
     }
 }
 
+/// Paired build start timestamp ("Dec 10, 2026, 19:35") and elapsed/total build duration.
+struct BuildTimingLabel: View {
+    let build: CloudBuildRun
+    var liveTick: Bool = true
+    var fixedNow: Date? = nil
+    var compact: Bool = true
+
+    var body: some View {
+        let fontSize: CGFloat = compact ? 10.5 : 11.5
+        let iconSize: CGFloat = compact ? 9.5 : 10.5
+
+        HStack(spacing: 5) {
+            HStack(spacing: 3) {
+                Image(systemName: "clock")
+                    .font(.system(size: iconSize, weight: .medium))
+                Text(build.formattedStartTime())
+                    .font(.system(size: fontSize, weight: .medium))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+
+            Text("·")
+                .font(.system(size: fontSize))
+                .foregroundStyle(.quaternary)
+
+            HStack(spacing: 3) {
+                Image(systemName: "timer")
+                    .font(.system(size: iconSize, weight: .medium))
+                LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
+                    .font(.system(size: fontSize, weight: .semibold, design: .monospaced))
+            }
+            .foregroundStyle(build.state.isActive ? build.state.tint : (compact ? .secondary : .primary))
+            .lineLimit(1)
+        }
+    }
+}
+
 /// Tactile vertical health-bar strip visualizing recent run outcomes from oldest to newest.
 struct BuildHealthStrip: View {
     let runs: [CloudBuildRun]
@@ -99,7 +137,7 @@ struct BuildHealthStrip: View {
 
     private func tooltip(for run: CloudBuildRun) -> String {
         let number = run.buildNumber.map { "#\($0) · " } ?? ""
-        return "\(number)\(run.workflowName) · \(run.state.label) · \(run.formattedDuration())"
+        return "\(number)\(run.workflowName) · \(run.formattedStartTime()) · \(run.formattedDuration()) · \(run.state.label)"
     }
 }
 
@@ -136,32 +174,37 @@ struct BuildRowView: View {
                                 .foregroundStyle(.tertiary)
                         }
                         Spacer(minLength: 4)
-                        LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(build.state.isActive ? build.state.tint : .secondary)
+                        BuildStateBadge(state: build.state, compact: true)
                     }
 
-                    HStack(spacing: 6) {
-                        if let branch = build.branch {
-                            Label(branch, systemImage: "arrow.triangle.branch")
-                                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                    BuildTimingLabel(
+                        build: build,
+                        liveTick: liveTick,
+                        fixedNow: fixedNow,
+                        compact: true
+                    )
+
+                    if build.branch != nil || build.shortSHA != nil {
+                        HStack(spacing: 6) {
+                            if let branch = build.branch {
+                                Label(branch, systemImage: "arrow.triangle.branch")
+                                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            if let sha = build.shortSHA {
+                                Text(sha)
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            if showTimestamp {
+                                Text("·")
+                                    .foregroundStyle(.quaternary)
+                                Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.tertiary)
+                            }
                         }
-                        if let sha = build.shortSHA {
-                            Text(sha)
-                                .font(.system(size: 10.5, design: .monospaced))
-                                .foregroundStyle(.tertiary)
-                        }
-                        if showTimestamp {
-                            Text("·")
-                                .foregroundStyle(.quaternary)
-                            Text(RelativeBuildTime.string(for: build.createdAt, now: fixedNow ?? Date()))
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.tertiary)
-                        }
-                        Spacer(minLength: 4)
-                        BuildStateBadge(state: build.state, compact: true)
                     }
 
                     if let message = build.commitMessage, !message.isEmpty {
