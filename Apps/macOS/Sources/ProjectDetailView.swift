@@ -330,6 +330,7 @@ private struct HistoryRunRow: View {
                         if let firstAgent = watchedBy.first {
                             Label(firstAgent, systemImage: "cpu")
                                 .font(.system(size: 10, weight: .semibold))
+                                .lineLimit(1)
                                 .foregroundStyle(.purple)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -363,14 +364,17 @@ private struct HistoryRunRow: View {
 
                 Spacer(minLength: 10)
 
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 8) {
-                        LiveDurationText(build: build, liveTick: liveTick, fixedNow: fixedNow)
-                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(build.state.isActive ? build.state.tint : .primary)
+                        BuildTimingLabel(
+                            build: build,
+                            liveTick: liveTick,
+                            fixedNow: fixedNow,
+                            compact: false
+                        )
                         BuildStateBadge(state: build.state, compact: true)
                     }
-                    Text(RelativeBuildTime.string(for: build.createdAt, now: fixedNow ?? Date()))
+                    Text(RelativeBuildTime.string(for: build.effectiveStartDate, now: fixedNow ?? Date()))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                 }
