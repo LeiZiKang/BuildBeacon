@@ -43,6 +43,8 @@
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
+      cl056:
+        "Isolated BuildBeaconApp.body and BuildBeaconCommands from background polling state to eliminate a SwiftUI AppGraph stack-overflow crash on launch in notarized Release builds.",
       cl055:
         "Fixed a Swift 6 MainActor isolation crash on launch in Release builds when requesting macOS notification authorization.",
       cl054:
@@ -103,6 +105,8 @@
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
+      cl056:
+        "将 BuildBeaconApp.body 与菜单栏 Commands 从后台轮询状态隔离，根治公证 Release 包在 macOS 27 上启动时的 SwiftUI AppGraph 递归栈溢出闪退。",
       cl055:
         "修复 Release 版本在 Swift 6 下请求通知权限时因后台 XPC 回调触发 @MainActor 隔离断言导致的启动闪退。",
       cl054:

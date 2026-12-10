@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.6] — 2026-12-11
+
+### Fixed
+- **SwiftUI `AppGraph` Launch Recursion on macOS 27**: Extracted menu commands into `BuildBeaconCommands`, captured initial launch behavior once, moved `store.summary` observation inside `MenuBarStatusLabel.body`, and tracked `MenuBarExtra` insertion with local `@State` so `BuildBeaconApp.body` never invalidates the root `AppGraph` scene hierarchy during polling.
+
 ## [0.5.5] — 2026-12-11
 
 ### Fixed
