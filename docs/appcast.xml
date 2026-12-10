@@ -7,7 +7,7 @@
     <language>en</language>
     <item>
       <title>Version 0.5.8</title>
-      <pubDate>Thu, 10 Dec 2026 19:01:38 GMT</pubDate>
+      <pubDate>Thu, 10 Dec 2026 19:18:05 GMT</pubDate>
       <sparkle:version>16</sparkle:version>
       <sparkle:shortVersionString>0.5.8</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
@@ -15,8 +15,8 @@
       <description><![CDATA[<ul><li><strong>App Store Connect Partial-404 Resilience</strong>: <code>ASCClient.fetchAllBuildRuns</code> now skips individual orphaned or deleted <code>ciProducts</code> entries that return <code>HTTP 404</code> on <code>/buildRuns</code> instead of canceling the task group and hiding builds from every healthy Xcode Cloud project.</li></ul>]]></description>
       <enclosure
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.8/BuildBeacon-v0.5.8-macOS.zip"
-        sparkle:edSignature="Aw5v76EHAER56IL2pQ5zc8Ut//pq37FHH0XKj0ciZgmlCrC5I3Gi6nYT5Tm0/y/g7EMTIVZ9rkr2Hf2c1jzLAA=="
-        length="4095122"
+        sparkle:edSignature="rvru4TrAWLw/ag55GEQUFFd9ESmBwiyxo0ytZA2UtP+Jdovme5dxH6dkZt/ZRx6oIldAF1lGNxRxMHo/9q5oDQ=="
+        length="4017105"
         type="application/octet-stream"
       />
     </item>
