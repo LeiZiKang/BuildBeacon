@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.1] — 2026-12-10
+
+### Added
+- **Discovered ASC Projects List**: **Settings → ASC API** now displays a live **Discovered Projects** section listing every Xcode Cloud product accessible to your App Store Connect API key (with app icons, primary branch, recent run counts, live status marks, and a manual refresh button).
+
 ## [0.5.0] — 2026-12-10
 
 ### Added
