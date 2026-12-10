@@ -181,9 +181,14 @@ struct ProjectDetailView: View {
             )
             dividerLine
             VStack(alignment: .leading, spacing: 6) {
-                Text("Recent Timeline (Oldest → Latest)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text("Recent Runs")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Text("Oldest → Latest")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                }
                 BuildHealthStrip(runs: allRuns, maxBars: 14, barWidth: 6, barHeight: 20)
             }
             .padding(.horizontal, 16)
@@ -191,12 +196,12 @@ struct ProjectDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(BeaconTheme.cardSurface(for: colorScheme))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 0.75)
         )
     }
 
@@ -223,14 +228,15 @@ struct ProjectDetailView: View {
 
     private var filterControls: some View {
         HStack(spacing: 10) {
-            Picker("Status", selection: $stateFilter) {
-                ForEach(HistoryStateFilter.allCases) { item in
-                    Text(item.rawValue).tag(item)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 300)
+            EditorialSegmentedControl(
+                items: [
+                    EditorialSegmentItem(value: HistoryStateFilter.all, title: "All"),
+                    EditorialSegmentItem(value: HistoryStateFilter.active, title: "Active"),
+                    EditorialSegmentItem(value: HistoryStateFilter.failed, title: "Failed"),
+                    EditorialSegmentItem(value: HistoryStateFilter.succeeded, title: "Succeeded")
+                ],
+                selection: $stateFilter
+            )
 
             if workflowOptions.count > 2 {
                 Picker("Workflow", selection: $selectedWorkflow) {
@@ -239,7 +245,8 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(maxWidth: 240)
+                .controlSize(.small)
+                .frame(maxWidth: 230)
             }
 
             Spacer()
@@ -294,9 +301,9 @@ struct ProjectDetailView: View {
                 }
             }
         }
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(BeaconTheme.cardSurface(for: colorScheme)))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(BeaconTheme.cardSurface(for: colorScheme)))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 0.75))
     }
 
     private func rateTint(_ rate: Double?) -> Color {

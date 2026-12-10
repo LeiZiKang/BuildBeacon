@@ -2,7 +2,7 @@ import AppKit
 import BuildBeaconCore
 import SwiftUI
 
-/// Compact macOS menu bar popover listing live and recent Xcode Cloud builds across all projects.
+/// Compact Editorial macOS menu bar popover sharing the Main Window's restrained visual language.
 struct MenuBarPopoverView: View {
     @Bindable var store: BuildMonitorStore
     var liveTick: Bool = true
@@ -13,24 +13,28 @@ struct MenuBarPopoverView: View {
     var onCheckForUpdates: (() -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            Divider().opacity(0.5)
-            filterBar
-            searchBar
+            Rectangle()
+                .fill(BeaconTheme.hairline(for: colorScheme))
+                .frame(height: 1)
+
+            controlsArea
 
             if store.projectGroups.isEmpty {
                 emptyState
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 12) {
+                    LazyVStack(spacing: 16) {
                         ForEach(store.projectGroups) { group in
                             projectSection(group)
                         }
                     }
-                    .padding(12)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
                 }
                 .frame(maxHeight: 420)
             }
@@ -39,124 +43,122 @@ struct MenuBarPopoverView: View {
                 errorBanner(error)
             }
 
-            Divider().opacity(0.5)
+            Rectangle()
+                .fill(BeaconTheme.hairline(for: colorScheme))
+                .frame(height: 1)
             footerBar
         }
-        .frame(width: 392)
+        .frame(width: 396)
+        .background(BeaconTheme.canvasBackground(for: colorScheme))
     }
 
     private var headerBar: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(headerTint.opacity(0.16))
-                    .frame(width: 32, height: 32)
-                Image(systemName: store.summary.activeCount > 0 ? "dot.radiowaves.left.and.right" : "checkmark.icloud.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(headerTint)
-            }
+        HStack(spacing: 8) {
+            MinimalStatusMark(
+                state: headerStatusState,
+                isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
+            )
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("BuildBeacon")
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(.system(size: 13, weight: .semibold))
                 Text(store.summary.headline)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(store.summary.activeCount > 0 ? headerTint : .secondary)
+                    .monospacedDigit()
             }
 
             Spacer(minLength: 6)
 
-            Button {
-                Task { await store.refresh() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .buttonStyle(.borderless)
-            .disabled(store.isRefreshing)
-            .help("Refresh now")
+            HStack(spacing: 4) {
+                EditorialIconButton(
+                    systemName: "arrow.clockwise",
+                    helpText: "Refresh now"
+                ) {
+                    Task { await store.refresh() }
+                }
+                .disabled(store.isRefreshing)
 
-            Button(action: onOpenMainWindow) {
-                Image(systemName: "macwindow")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .buttonStyle(.borderless)
-            .help("Open Main Window")
+                EditorialIconButton(
+                    systemName: "macwindow",
+                    helpText: "Open Main Window",
+                    action: onOpenMainWindow
+                )
 
-            Button(action: onOpenSettings) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 12, weight: .semibold))
+                EditorialIconButton(
+                    systemName: "gearshape",
+                    helpText: "Settings",
+                    action: onOpenSettings
+                )
             }
-            .buttonStyle(.borderless)
-            .help("Settings")
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
     }
 
-    private var filterBar: some View {
-        HStack(spacing: 6) {
-            ForEach(BuildFilter.allCases) { item in
-                let count = count(for: item)
-                let selected = store.filter == item
-                Button {
-                    withAnimation(.easeOut(duration: 0.15)) {
-                        store.filter = item
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(item.title)
-                        if count > 0 {
-                            Text("\(count)")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(selected ? Color.white.opacity(0.22) : Color.primary.opacity(0.08), in: Capsule())
-                        }
-                    }
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(selected ? .white : .primary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(selected ? headerTint : Color.primary.opacity(0.05), in: Capsule())
-                }
-                .buttonStyle(.plain)
+    private var controlsArea: some View {
+        VStack(spacing: 8) {
+            HStack {
+                EditorialSegmentedControl(
+                    items: [
+                        EditorialSegmentItem(value: BuildFilter.all, title: "All", count: store.builds.count),
+                        EditorialSegmentItem(
+                            value: BuildFilter.active,
+                            title: "Active",
+                            count: store.summary.activeCount,
+                            dotTint: BeaconTheme.running
+                        ),
+                        EditorialSegmentItem(
+                            value: BuildFilter.failed,
+                            title: "Failed",
+                            count: store.builds.filter { $0.state == .failed }.count,
+                            dotTint: BeaconTheme.failed
+                        )
+                    ],
+                    selection: $store.filter,
+                    compact: true
+                )
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
 
-    private var searchBar: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-            TextField("Search projects…", text: $store.searchQuery)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12))
-            if store.isSearching {
-                Button {
-                    store.searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.tertiary)
+                TextField("Filter projects or workflows…", text: $store.searchQuery)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                if store.isSearching {
+                    Button {
+                        store.searchQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear search")
                 }
-                .buttonStyle(.plain)
-                .help("Clear search")
             }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(BeaconTheme.cardSurface(for: colorScheme))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 0.75)
+            )
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
     }
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let items = Array(group.builds.prefix(3))
+        return VStack(alignment: .leading, spacing: 6) {
             Button {
                 if let onSelectProject {
                     onSelectProject(group.projectID)
@@ -165,52 +167,66 @@ struct MenuBarPopoverView: View {
                 }
             } label: {
                 HStack(spacing: 7) {
-                    ProjectIconView(group: group, size: 20)
+                    ProjectIconView(group: group, size: 17)
                     Text(group.projectName)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.primary)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.primary.opacity(0.92))
                         .lineLimit(1)
-                    if group.activeCount > 0 {
-                        Text("\(group.activeCount) active")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(BuildState.running.tint)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1.5)
-                            .background(BuildState.running.tint.opacity(0.14), in: Capsule())
-                    }
+                    Text(group.primaryBranch)
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.tertiary)
                 }
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Inspect \(group.projectName) run history")
 
-            ForEach(group.builds.prefix(3)) { build in
-                BuildRowView(
-                    build: build,
-                    watchedBy: store.matchingWatches(for: build).map(\.agentLabel),
-                    liveTick: liveTick,
-                    fixedNow: fixedNow
-                ) { url in
-                    openURL(url)
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { idx, build in
+                    BuildRowView(
+                        build: build,
+                        projectName: group.projectName,
+                        watchedBy: store.matchingWatches(for: build).map(\.agentLabel),
+                        liveTick: liveTick,
+                        fixedNow: fixedNow
+                    ) { url in
+                        openURL(url)
+                    }
+                    if idx < items.count - 1 {
+                        Rectangle()
+                            .fill(BeaconTheme.hairline(for: colorScheme))
+                            .frame(height: 1)
+                            .padding(.leading, 40)
+                    }
                 }
             }
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(BeaconTheme.cardSurface(for: colorScheme))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 0.75)
+            )
         }
     }
 
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: store.isSearching ? "magnifyingglass" : (store.builds.isEmpty ? "cloud.fill" : "checkmark.circle.fill"))
-                .font(.system(size: 28))
+                .font(.system(size: 26))
                 .foregroundStyle(store.isSearching || store.builds.isEmpty ? Color.secondary : BuildState.succeeded.tint)
             Text(
                 store.isSearching
                     ? "No matching projects"
-                    : (store.builds.isEmpty ? "No Xcode Cloud builds discovered" : "Nothing matches this filter")
+                    : (store.builds.isEmpty ? "No Xcode Cloud builds discovered" : "All clear")
             )
             .font(.system(size: 13, weight: .semibold))
             Text(
@@ -218,7 +234,7 @@ struct MenuBarPopoverView: View {
                     ? "No project blocks match \"\(store.searchQuery)\"."
                     : (store.builds.isEmpty
                         ? "Connect a read-only App Store Connect API key or enable GitHub CLI mode in Settings."
-                        : "Switch back to All to inspect recent completed runs.")
+                        : "Nothing currently matches this filter.")
             )
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
@@ -226,12 +242,10 @@ struct MenuBarPopoverView: View {
             .frame(maxWidth: 280)
 
             if store.isSearching {
-                Button("Clear Search") {
-                    store.searchQuery = ""
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .padding(.top, 2)
+                Button("Clear Search") { store.searchQuery = "" }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .padding(.top, 2)
             } else if store.builds.isEmpty {
                 Button("Open Settings", action: onOpenSettings)
                     .buttonStyle(.borderedProminent)
@@ -240,7 +254,7 @@ struct MenuBarPopoverView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 34)
+        .padding(.vertical, 32)
         .padding(.horizontal, 20)
     }
 
@@ -254,7 +268,7 @@ struct MenuBarPopoverView: View {
                 .lineLimit(2)
             Spacer()
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 7)
         .background(BuildState.queued.tint.opacity(0.09))
     }
@@ -262,9 +276,10 @@ struct MenuBarPopoverView: View {
     private var footerBar: some View {
         HStack {
             if let updated = store.lastUpdated {
-                Text("Updated \(updated.formatted(date: .omitted, time: .shortened))")
+                Text("Updated \(RelativeBuildTime.string(for: updated, now: fixedNow ?? Date()))")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.tertiary)
+                    .monospacedDigit()
             } else {
                 Text("Not synced yet")
                     .font(.system(size: 10.5))
@@ -291,18 +306,14 @@ struct MenuBarPopoverView: View {
         .padding(.vertical, 8)
     }
 
-    private var headerTint: Color {
-        if store.summary.runningCount > 0 { return BuildState.running.tint }
-        if store.summary.queuedCount > 0 { return BuildState.queued.tint }
-        if store.summary.failedLatestProjects > 0 { return BuildState.failed.tint }
-        return BuildState.succeeded.tint
+    private var headerStatusState: BuildState {
+        if store.summary.runningCount > 0 { return .running }
+        if store.summary.queuedCount > 0 { return .queued }
+        if store.summary.failedLatestProjects > 0 { return .failed }
+        return .succeeded
     }
 
-    private func count(for filter: BuildFilter) -> Int {
-        switch filter {
-        case .all: return store.builds.count
-        case .active: return store.summary.activeCount
-        case .failed: return store.builds.filter { $0.state == .failed }.count
-        }
+    private var headerTint: Color {
+        headerStatusState.tint
     }
 }

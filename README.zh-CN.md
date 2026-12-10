@@ -1,26 +1,43 @@
 <p align="left">
-  <img src="docs/assets/app-icon.png" width="84" height="84" alt="BuildBeacon App Icon" />
+  <img src="docs/assets/app-icon.png" width="76" height="76" alt="BuildBeacon App Icon" />
 </p>
 
 # BuildBeacon
 
-[English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [更新日志](CHANGELOG.md)
+[English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [使用指南](https://leizikang.github.io/BuildBeacon/guide.html) · [更新日志](CHANGELOG.md)
 
-**原生、100% 本机运行的 macOS Xcode Cloud 多项目主窗口与菜单栏监控仪。**
+**克制、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
 
-> **在线交互演示与官网：** https://leizikang.github.io/BuildBeacon/
+> **在线交互预览：** https://leizikang.github.io/BuildBeacon/ · **完整上手指南：** https://leizikang.github.io/BuildBeacon/guide.html
+
+<p align="center">
+  <img src="./assets/preview-wallboard.png" width="680" alt="BuildBeacon Editorial 主窗口" />
+</p>
 
 ---
 
 ## 核心特性
 
-- **原生双栏主窗口与仅 Dock 模式**：采用 macOS 原生 `NavigationSplitView` 侧边栏 + 概览大屏架构，支持 **仅 Dock（Dock Only）** 彻底释放菜单栏空间（Dock 图标显示实时角标），随时可切换 **Dock & 菜单栏** 或 **仅菜单栏**。
-- **点击项目卡片查看完整 Run History**：点进任意项目块（或在侧边栏选择）即可查看该项目的完整 Xcode Cloud 历史运行记录——包含构建成功率、平均耗时、14 次历史健康条、Workflow/状态筛选与直达日志链接。
-- **项目专属 App Icon + 实时搜索（`⌘F`）**：自动从本地已安装 App、Xcode DerivedData、工程资源或 App Store Connect 解析每个项目的真实图标，并支持主窗口与菜单栏弹窗实时筛选。
-- **Sparkle 2 自动更新**：内置 Sparkle 2 自动检查（每 6 小时静默检查 `https://leizikang.github.io/BuildBeacon/appcast.xml`）与 Ed25519 签名校验，支持菜单栏「Check for Updates…」与 **Settings → Updates** 管理。
-- **ASC 只读 Key 或零配置 `gh` CLI**：一把只读 Key 覆盖全团队项目，也支持直接复用本机已登录的 `gh` CLI 开箱即用。
-- **精准唤醒 AI Agent（`buildbeacon` CLI + Hooks）**：构建完成或失败瞬间自动唤醒负责该 commit 的对应 Agent，0 Token 轮询消耗，且 Agent 全程接触不到 `.p8` 私钥。
-- **本地 + 公开仓库一体化 CI/CD**：一条命令同步更新本机 `/Applications/BuildBeacon.app`、`~/.local/bin/buildbeacon`、GitHub Releases 与 GitHub Pages 官网。
+- **实时动态 Dock 图标与默认仅 Dock 模式**：默认仅驻留 Dock，彻底释放顶部菜单栏空间；构建运行中 Dock 图标显示旋转蓝环与并发数，完成后切为绿色 `✓` 或红色 `✕`（空闲零定时器开销）。随时可在设置中切换 **仅 Dock / Dock + 菜单栏 / 仅菜单栏**。
+- **Editorial 单栏极简主窗口**：参考 Linear / Things 3 的克制排版——黑白低饱和分段筛选、精准 `running · queued` 状态头、2px 左侧状态细条、自动解析各项目真实 App Icon 与 `⌘F` 秒级搜索。
+- **点击钻取完整 Run History**：点击任意项目标题行即可查看该项目的完整 Xcode Cloud 历史记录——包含成功率、平均耗时、14 次历史健康柱状条、工作流与状态筛选以及直达日志链接。
+- **单把 ASC 只读密钥（自动发现项目）或零配置 `gh` CLI**：在 **Settings › ASC API** 导入只读 `.p8` 密钥即可自动列出团队下所有 Xcode Cloud 项目，也可直接复用本机已登录的 `gh` CLI 开箱即用。
+- **Sparkle 2 自动更新与开机自启动**：内置 Ed25519 签名的 Sparkle 2 自动检查（`appcast.xml`）与原生 `SMAppService` 开机自启动。
+- **精准唤醒 AI Coding Agent（`buildbeacon` CLI + Skill）**：构建完成或失败瞬间自动唤醒负责该 commit 的 Agent，零 Token 轮询消耗，且 Agent 全程接触不到 `.p8` 私钥。
+- **100% 本地可审计**：ES256 JWT 通过 Apple CryptoKit 本地签发、私钥仅存 macOS Keychain，无任何埋点或中转服务器。
+
+<table>
+  <tr>
+    <td align="center" width="54%">
+      <img src="./assets/preview-history.png" alt="项目构建历史" />
+      <br /><sub><b>项目构建历史</b> · 成功率、14 次健康柱状条与工作流筛选</sub>
+    </td>
+    <td align="center" width="46%">
+      <img src="./assets/preview-popover.png" alt="可选菜单栏弹窗" />
+      <br /><sub><b>可选菜单栏弹窗</b> · 统一 Editorial 视觉风格</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -30,7 +47,7 @@
 flowchart LR
     ASC["App Store Connect API<br/>(Keychain .p8 · ES256)"] --> Core["BuildBeaconCore<br/>(轮询 · 搜索 · EventBus)"]
     GH["本机 gh CLI<br/>(零配置 Check Runs)"] --> Core
-    Icons["本地 App / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>主窗口 · Dock 角标 · 可选菜单栏"]
+    Icons["本地 App / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>Editorial 主窗口 · 动态 Dock 图标 · 可选菜单栏"]
     Core --> UI
     Core --> Bus["~/.buildbeacon/<br/>state.json · events.jsonl · watches.json"]
     Bus --> CLI["buildbeacon wait / watch<br/>(零 Token 唤醒 Agent)"]
@@ -39,6 +56,8 @@ flowchart LR
 ---
 
 ## 快速开始
+
+完整安装、App Store Connect `.p8` 密钥配置、快捷键与常见问题请查看 **[在线使用指南](https://leizikang.github.io/BuildBeacon/guide.html)**。
 
 ### 下载或本地一键安装
 直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载预编译版本，或本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
@@ -51,12 +70,12 @@ cd BuildBeacon
 
 ### 一键同步更新本地 + Public（CI/CD）
 ```bash
-./scripts/ship.sh 0.3.0          # 升版本号 + 单测 + 重编安装本机 App 与 CLI + 刷新节奏图 + 推送 main 与 v0.3.0 tag
+./scripts/ship.sh 0.5.2          # 升版本号 + 单测 + 重编安装本机 App 与 CLI + 刷新节奏图 + 推送 main 与 tag
 ./scripts/ship.sh --local-only   # 仅更新本机 App 与 CLI
 ```
 推送 `main` 与 `v*` tag 后，GitHub Actions 会自动执行：
 1. **CI**（`.github/workflows/ci.yml`）：`swift test` + Release CLI + XcodeGen + macOS App 构建验证；
-2. **Release**（`.github/workflows/release.yml`）：自动打包上传 `BuildBeacon-vX.Y.Z-macOS.zip` 与 `SHA256SUMS.txt`；
+2. **Release**（`.github/workflows/release.yml`）：自动打包上传 App / CLI 压缩包、`SHA256SUMS.txt` 与 Ed25519 签名的 `docs/appcast.xml`；
 3. **Pages**（`.github/workflows/pages.yml`）：自动更新 `https://leizikang.github.io/BuildBeacon/`。
 
 ---

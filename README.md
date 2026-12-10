@@ -1,14 +1,18 @@
 <p align="left">
-  <img src="docs/assets/app-icon.png" width="84" height="84" alt="BuildBeacon App Icon" />
+  <img src="docs/assets/app-icon.png" width="76" height="76" alt="BuildBeacon App Icon" />
 </p>
 
 # BuildBeacon
 
-[English](README.md) | [简体中文](README.zh-CN.md) · [Website](https://leizikang.github.io/BuildBeacon/) · [Changelog](CHANGELOG.md)
+[English](README.md) | [简体中文](README.zh-CN.md) · [Website](https://leizikang.github.io/BuildBeacon/) · [Usage Guide](https://leizikang.github.io/BuildBeacon/guide.html) · [Changelog](CHANGELOG.md)
 
-**A native, 100% local macOS Main Window & Menu Bar monitor for Xcode Cloud across every app in your team.**
+**A restrained, 100% local macOS monitor for Xcode Cloud across every app in your team.**
 
-> **Interactive Web Demo & Docs:** https://leizikang.github.io/BuildBeacon/
+> **Interactive Web Preview:** https://leizikang.github.io/BuildBeacon/ · **Step-by-Step Guide:** https://leizikang.github.io/BuildBeacon/guide.html
+
+<p align="center">
+  <img src="./assets/preview-wallboard.png" width="680" alt="BuildBeacon Editorial Main Window" />
+</p>
 
 ---
 
@@ -18,14 +22,27 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 - App Store Connect web requires switching apps one by one and expires sessions frequently.
 - Xcode's Report Navigator only shows builds for the currently open workspace.
 
-**BuildBeacon** solves this in one lightweight SwiftUI macOS app:
-- **Main Window & Dock-Only Mode**: Native 2-column `NavigationSplitView` Main Window with **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only**.
-- **Clickable Project Run History**: Click any project card (or select a project in the sidebar) to inspect its chronological Xcode Cloud Run History — with success rate, average duration, 14-run health timeline strip, workflow/state filters, and 1-click log links.
-- **Per-Project App Icons & Instant Search (`⌘F`)**: Every project card automatically resolves its real macOS/iOS App Icon and filters instantly by project name, workflow, branch, commit SHA, or watching agent.
-- **Sparkle 2 Auto-Updates**: Built-in Sparkle 2 updater checking `https://leizikang.github.io/BuildBeacon/appcast.xml` every 6 hours with Ed25519 signature verification (`Settings → Updates` & `Check for Updates…`).
-- **One Read-Only Key or Zero-Config `gh` CLI**: Connects directly to Apple's `/v1/ciProducts` and `/buildRuns` APIs via a local Keychain `.p8` key, or discovers Xcode Cloud check-runs automatically through your local authenticated `gh` CLI.
-- **Agent-Native Build Wakeup (`buildbeacon` CLI + Hooks)**: Wake up the exact coding agent owning a commit when its Xcode Cloud build completes — with zero token polling and zero `.p8` key exposure.
-- **Zero Dependencies, Zero Backend**: ES256 JWTs are signed locally via Apple CryptoKit. No telemetry, no relay servers.
+**BuildBeacon** solves this in one quiet, native SwiftUI macOS app:
+- **Live Animated Dock Icon & Dock-Only Mode**: Runs in **Dock Only** mode by default so your menu bar stays clean. The Dock icon animates a spinning progress ring with your active build count, then settles to a crisp emerald `✓` or coral `✕` (0 timer overhead when idle). Switch to **Dock & Menu Bar** or **Menu Bar Only** anytime in Settings.
+- **Single-Column Editorial Main Window**: Inspired by Linear and Things 3 — monochrome segmented filters, accurate `running · queued` status header, 2px left status accents, real per-project App Icons, and instant `⌘F` search.
+- **Clickable Project Run History**: Click any project header to drill into its chronological Xcode Cloud Run History — success rate, average duration, 14-run health timeline, workflow/status filters, and 1-click browser log links.
+- **One Read-Only ASC Key (with Auto-Discovery) or Zero-Config `gh` CLI**: Drop a read-only App Store Connect `.p8` key into **Settings › ASC API** to automatically list every discovered Xcode Cloud product in your team, or start zero-config with your local authenticated `gh` CLI.
+- **Sparkle 2 Auto-Updates & Launch at Login**: Built-in Ed25519-signed Sparkle 2 updates via GitHub Pages `appcast.xml` and native `SMAppService` Launch at Login.
+- **Agent-Native Build Wakeup (`buildbeacon` CLI + Skill)**: Wake up the exact coding agent owning a commit when its Xcode Cloud build settles — zero token polling and zero `.p8` key exposure.
+- **100% Local & Auditable**: ES256 JWTs are signed locally via Apple CryptoKit from macOS Keychain. No telemetry, no relay servers.
+
+<table>
+  <tr>
+    <td align="center" width="54%">
+      <img src="./assets/preview-history.png" alt="Project Run History" />
+      <br /><sub><b>Project Run History</b> · Success rate, 14-run health strip &amp; workflow filters</sub>
+    </td>
+    <td align="center" width="46%">
+      <img src="./assets/preview-popover.png" alt="Menu Bar Popover" />
+      <br /><sub><b>Optional Menu Bar Popover</b> · Unified Editorial styling</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -35,7 +52,7 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 flowchart LR
     ASC["App Store Connect API<br/>(Keychain .p8 · ES256)"] --> Core["BuildBeaconCore<br/>(Poller · Search · EventBus)"]
     GH["Local gh CLI<br/>(Zero-Config Check Runs)"] --> Core
-    Icons["Local Apps / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>Main Window · Dock Badge · Optional Menu Bar"]
+    Icons["Local Apps / DerivedData<br/>/ ASC Icon Token"] --> UI["BuildBeacon.app (macOS 15+)<br/>Editorial Window · Live Dock Icon · Optional Menu Bar"]
     Core --> UI
     Core --> Bus["~/.buildbeacon/<br/>state.json · events.jsonl · watches.json"]
     Bus --> CLI["buildbeacon wait / watch<br/>(Zero-Token Agent Wakeup)"]
@@ -44,6 +61,8 @@ flowchart LR
 ---
 
 ## Quick Start
+
+See the full **[Usage Guide](https://leizikang.github.io/BuildBeacon/guide.html)** for step-by-step App Store Connect API setup, shortcuts, and FAQ.
 
 ### Requirements
 - macOS 15.0+
@@ -60,8 +79,7 @@ Or open `BuildBeacon.xcworkspace` in Xcode, select the **`BuildBeacon`** scheme,
 
 ### Run Core Unit Tests
 ```bash
-cd Packages/BuildBeaconCore
-swift test
+swift test --package-path Packages/BuildBeaconCore
 ```
 
 ---
@@ -70,11 +88,11 @@ swift test
 
 BuildBeacon ships with a synchronized local + public release pipeline:
 - **`.github/workflows/ci.yml`**: Runs `swift test`, release CLI build, XcodeGen, and macOS app build verification on every push & PR.
-- **`.github/workflows/release.yml`**: Triggered on version tags (`v*`) to package and publish `BuildBeacon-vX.Y.Z-macOS.zip` + `SHA256SUMS.txt` on GitHub Releases.
+- **`.github/workflows/release.yml`**: Triggered on version tags (`v*`) to package and publish `BuildBeacon-vX.Y.Z-macOS.zip`, `buildbeacon-cli-vX.Y.Z-macOS.zip`, `SHA256SUMS.txt`, and Ed25519-signed Sparkle `docs/appcast.xml`.
 - **`.github/workflows/pages.yml`**: Auto-deploys `docs/` to `https://leizikang.github.io/BuildBeacon/`.
 - **`scripts/ship.sh`**: Updates local + public together in one command:
   ```bash
-  ./scripts/ship.sh 0.3.0          # Bump version, test, rebuild local /Applications/BuildBeacon.app & CLI, refresh charts, push main + tag v0.3.0
+  ./scripts/ship.sh 0.5.2          # Bump version, test, rebuild local /Applications/BuildBeacon.app & CLI, refresh charts, push main + tag
   ./scripts/ship.sh --local-only   # Rebuild & reinstall local App + CLI only
   ```
 

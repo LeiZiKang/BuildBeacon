@@ -130,27 +130,38 @@ struct WallboardView: View {
         }
     }
 
+    private var filterSegments: [EditorialSegmentItem<FilterTab>] {
+        [
+            EditorialSegmentItem(value: .all, title: "All"),
+            EditorialSegmentItem(
+                value: .active,
+                title: "Active",
+                count: store.summary.activeCount,
+                dotTint: BeaconTheme.running
+            ),
+            EditorialSegmentItem(
+                value: .failed,
+                title: "Failed",
+                count: store.summary.failedLatestProjects,
+                dotTint: BeaconTheme.failed
+            )
+        ]
+    }
+
     private var topControlBar: some View {
         HStack(spacing: 12) {
             statusSummaryLabel
 
             Spacer(minLength: 8)
 
-            Picker("Filter", selection: activeTabBinding) {
-                Text("All").tag(FilterTab.all)
-                Text(store.summary.activeCount > 0 ? "Active (\(store.summary.activeCount))" : "Active")
-                    .tag(FilterTab.active)
-                Text(store.summary.failedLatestProjects > 0 ? "Failed (\(store.summary.failedLatestProjects))" : "Failed")
-                    .tag(FilterTab.failed)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-            .frame(maxWidth: 215)
+            EditorialSegmentedControl(
+                items: filterSegments,
+                selection: activeTabBinding
+            )
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ToolbarRefreshControl(
                     lastUpdated: store.lastUpdated,
                     isRefreshing: store.isRefreshing,
@@ -161,7 +172,11 @@ struct WallboardView: View {
                     }
                 )
 
-                Button {
+                EditorialIconButton(
+                    systemName: "magnifyingglass",
+                    isActive: isSearchVisible || store.isSearching,
+                    helpText: "Search projects and workflows (⌘F)"
+                ) {
                     withAnimation(.easeOut(duration: 0.15)) {
                         isSearchVisible.toggle()
                         if isSearchVisible {
@@ -170,28 +185,18 @@ struct WallboardView: View {
                             store.searchQuery = ""
                         }
                     }
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(isSearchVisible || store.isSearching ? .primary : .secondary)
-                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.plain)
                 .keyboardShortcut("f", modifiers: .command)
-                .help("Search projects and workflows (⌘F)")
 
-                Button(action: onOpenSettings) {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24, height: 24)
-                }
-                .buttonStyle(.plain)
-                .help("Open Settings (⌘,)")
+                EditorialIconButton(
+                    systemName: "gearshape",
+                    helpText: "Open Settings (⌘,)",
+                    action: onOpenSettings
+                )
             }
         }
         .padding(.horizontal, 22)
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
     }
 
     private var statusSummaryLabel: some View {
@@ -200,10 +205,22 @@ struct WallboardView: View {
                 state: headerStatusState,
                 isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
             )
-            Text(headerStatusTitle)
-                .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(.primary)
-                .monospacedDigit()
+            HStack(spacing: 5) {
+                Text(headerStatusTitle)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+
+                if let subtitle = headerStatusSubtitle {
+                    Text("·")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.quaternary)
+                    Text(subtitle)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(BeaconTheme.queued)
+                        .monospacedDigit()
+                }
+            }
         }
     }
 
@@ -215,13 +232,23 @@ struct WallboardView: View {
     }
 
     private var headerStatusTitle: String {
-        if store.summary.activeCount > 0 {
-            return "\(store.summary.activeCount) running"
+        if store.summary.runningCount > 0 {
+            return "\(store.summary.runningCount) running"
+        }
+        if store.summary.queuedCount > 0 {
+            return "\(store.summary.queuedCount) queued"
         }
         if store.summary.failedLatestProjects > 0 {
             return "\(store.summary.failedLatestProjects) failed"
         }
         return store.summary.totalProjects > 0 ? "All clear" : "Idle"
+    }
+
+    private var headerStatusSubtitle: String? {
+        if store.summary.runningCount > 0 && store.summary.queuedCount > 0 {
+            return "\(store.summary.queuedCount) queued"
+        }
+        return nil
     }
 
     private var inlineSearchBar: some View {
@@ -260,33 +287,12 @@ struct WallboardView: View {
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
         let items = Array(group.builds.prefix(3))
-        return VStack(alignment: .leading, spacing: 8) {
-            Button {
+        return VStack(alignment: .leading, spacing: 7) {
+            ProjectSectionHeader(group: group) {
                 withAnimation(.easeOut(duration: 0.15)) {
                     selection = .project(group.projectID)
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    ProjectIconView(group: group, size: 18)
-                    Text(group.projectName)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.primary.opacity(0.92))
-                    Text(group.primaryBranch)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.tertiary)
-                    Spacer()
-                    Text("History")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.tertiary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.quaternary)
-                }
-                .padding(.horizontal, 4)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help("Inspect Xcode Cloud run history for \(group.projectName)")
 
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { idx, build in
@@ -303,7 +309,7 @@ struct WallboardView: View {
                         Rectangle()
                             .fill(BeaconTheme.hairline(for: colorScheme))
                             .frame(height: 1)
-                            .padding(.leading, 38)
+                            .padding(.leading, 40)
                     }
                 }
             }
