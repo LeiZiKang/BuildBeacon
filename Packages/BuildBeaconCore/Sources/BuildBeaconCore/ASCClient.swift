@@ -24,6 +24,8 @@ public final class ASCClient: Sendable {
     }
 
     /// Fetches all Xcode Cloud products visible to the API key and their latest build runs concurrently.
+    /// Per-product 404 responses (orphaned or deleted Xcode Cloud products still returned by `/v1/ciProducts`)
+    /// are skipped so one stale product never hides healthy projects.
     public func fetchAllBuildRuns(
         credentials: ASCCredentials,
         runsPerProduct: Int = 5,
@@ -33,20 +35,53 @@ public final class ASCClient: Sendable {
         let products = try await fetchProducts(token: token)
         guard !products.isEmpty else { return [] }
 
-        return try await withThrowingTaskGroup(of: [CloudBuildRun].self) { group in
+        enum ProductFetchOutcome: Sendable {
+            case success([CloudBuildRun])
+            case notFound
+            case failure(Error)
+        }
+
+        let outcomes = await withTaskGroup(of: ProductFetchOutcome.self) { group in
             for product in products {
                 group.addTask { [self] in
                     let iconURL = await self.fetchAppIconURL(appID: product.appID, token: token)
                     let enriched = ASCProduct(id: product.id, name: product.name, appID: product.appID, appIconURL: iconURL)
-                    return try await self.fetchBuildRuns(for: enriched, limit: runsPerProduct, token: token)
+                    do {
+                        let runs = try await self.fetchBuildRuns(for: enriched, limit: runsPerProduct, token: token)
+                        return .success(runs)
+                    } catch ASCClientError.httpError(404, _) {
+                        return .notFound
+                    } catch {
+                        return .failure(error)
+                    }
                 }
             }
-            var allRuns: [CloudBuildRun] = []
-            for try await runs in group {
-                allRuns.append(contentsOf: runs)
+            var collected: [ProductFetchOutcome] = []
+            for await outcome in group {
+                collected.append(outcome)
             }
-            return allRuns
+            return collected
         }
+
+        var allRuns: [CloudBuildRun] = []
+        var succeededCount = 0
+        var firstError: Error?
+        for outcome in outcomes {
+            switch outcome {
+            case .success(let runs):
+                succeededCount += 1
+                allRuns.append(contentsOf: runs)
+            case .notFound:
+                continue
+            case .failure(let error):
+                if firstError == nil { firstError = error }
+            }
+        }
+
+        if succeededCount == 0, let firstError {
+            throw firstError
+        }
+        return allRuns
     }
 
     /// Fetches all Xcode Cloud products visible to the API key, sorted alphabetically by name.
