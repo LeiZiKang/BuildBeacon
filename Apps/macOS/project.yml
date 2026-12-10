@@ -1,0 +1,48 @@
+name: BuildBeacon
+options:
+  bundleIdPrefix: io.github.leizikang
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "16.0"
+
+packages:
+  BuildBeaconCore:
+    path: ../../Packages/BuildBeaconCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_PREVIEWS: YES
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  BuildBeacon:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+    info:
+      path: Resources/Info.plist
+    dependencies:
+      - package: BuildBeaconCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.leizikang.buildbeacon
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.leizikang.buildbeacon.debug
+          ONLY_ACTIVE_ARCH: YES
+
+schemes:
+  BuildBeacon:
+    build:
+      targets:
+        BuildBeacon: all
+    run:
+      config: Debug
+    archive:
+      config: Release

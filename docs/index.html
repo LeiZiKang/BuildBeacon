@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildBeacon — Open-Source macOS Menu Bar & Wallboard for Xcode Cloud</title>
+  <meta name="description" content="See every running, queued, and failed Xcode Cloud build across all your Apple projects from one native macOS menu bar app and Wallboard. 100% local, MIT open source." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>BuildBeacon</span>
+        <span class="tag-pill">MIT</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demo" data-i18n="navDemo">Live Demo</a>
+        <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#setup" data-i18n="navSetup">Setup</a>
+        <a href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="langToggle" class="ghost-btn" type="button" aria-label="Switch language">中文</button>
+        <button id="themeToggle" class="ghost-btn" type="button" aria-label="Toggle theme">☀︎</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="eyebrow" data-i18n="eyebrow">OPEN-SOURCE MACOS MONITOR FOR XCODE CLOUD</div>
+      <h1 data-i18n="heroTitle">Know how many Xcode Cloud builds are running — at a glance.</h1>
+      <p class="hero-sub" data-i18n="heroSub">
+        One native macOS menu bar badge and secondary-screen Wallboard covering every app in your Apple Developer team. 100% local, read-only Keychain key, zero backend, MIT licensed.
+      </p>
+      <div class="hero-cta">
+        <a class="primary-btn" href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener" data-i18n="ctaGithub">View on GitHub</a>
+        <a class="secondary-btn" href="#setup" data-i18n="ctaSetup">2-Minute Setup</a>
+      </div>
+      <div class="trust-row">
+        <span data-i18n="trustSwift">Pure SwiftUI · macOS 15+</span>
+        <span>·</span>
+        <span data-i18n="trustLocal">Keychain-Only Credentials</span>
+        <span>·</span>
+        <span data-i18n="trustZero">Zero Telemetry or Backend</span>
+      </div>
+    </section>
+
+    <section id="demo" class="demo-section container">
+      <div class="demo-toolbar">
+        <div class="segmented" role="tablist" aria-label="View mode">
+          <button id="modePopover" class="seg-btn active" type="button" data-i18n="modePopover">Menu Bar Popover</button>
+          <button id="modeWallboard" class="seg-btn" type="button" data-i18n="modeWallboard">Wallboard Window</button>
+        </div>
+        <div class="sim-actions">
+          <button id="btnTrigger" class="sim-btn" type="button" data-i18n="simTrigger">+ Trigger Build</button>
+          <button id="btnFinish" class="sim-btn" type="button" data-i18n="simFinish">✓ Finish Next</button>
+          <button id="btnFail" class="sim-btn danger" type="button" data-i18n="simFail">! Simulate Fail</button>
+          <button id="btnReset" class="sim-btn subtle" type="button" data-i18n="simReset">Reset</button>
+        </div>
+      </div>
+
+      <!-- Simulated macOS menu bar -->
+      <div class="mac-menubar" aria-label="Simulated macOS menu bar">
+        <div class="mac-menubar-left">
+          <span class="apple-mark"></span>
+          <strong>Xcode</strong>
+          <span>File</span>
+          <span>Edit</span>
+          <span>Product</span>
+        </div>
+        <div class="mac-menubar-right">
+          <span id="menubarPill" class="beacon-pill active" title="BuildBeacon Menu Bar Item">
+            <span class="pulse-dot"></span>
+            <span id="menubarCount">3</span>
+          </span>
+          <span id="menubarClock">12:36</span>
+        </div>
+      </div>
+
+      <div id="demoStage" class="demo-stage"></div>
+    </section>
+
+    <section id="features" class="features container">
+      <h2 data-i18n="featuresHeading">Built for multi-project Apple developers</h2>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feat-icon">◉</div>
+          <h3 data-i18n="feat1Title">One Badge, Every Project</h3>
+          <p data-i18n="feat1Body">Stop clicking between apps in App Store Connect. A single read-only API key automatically discovers every Xcode Cloud product in your team.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon">⊞</div>
+          <h3 data-i18n="feat2Title">Menu Bar + Side-Screen Wallboard</h3>
+          <p data-i18n="feat2Body">Keep the live counter in your menu bar during focus time, or pop out the multi-column Wallboard onto a secondary monitor.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon">⚡</div>
+          <h3 data-i18n="feat3Title">Zero-Config GitHub CLI Mode</h3>
+          <p data-i18n="feat3Body">Don't want to create an API key right away? BuildBeacon can read Xcode Cloud check-runs directly through your local authenticated <code>gh</code> CLI.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feat-icon">🔒</div>
+          <h3 data-i18n="feat4Title">100% Local & Auditable</h3>
+          <p data-i18n="feat4Body">ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. No analytics, no relay server, no third-party packages.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="setup" class="setup container">
+      <h2 data-i18n="setupHeading">Quick Start</h2>
+      <div class="setup-grid">
+        <div class="setup-card">
+          <span class="step-num">01</span>
+          <h3 data-i18n="step1Title">Build & Run Locally</h3>
+          <pre><code>git clone https://github.com/LeiZiKang/BuildBeacon.git
+cd BuildBeacon
+open BuildBeacon.xcworkspace</code></pre>
+          <p data-i18n="step1Note">Press ⌘R on the <code>BuildBeacon</code> macOS scheme (macOS 15+, Xcode 16+).</p>
+        </div>
+        <div class="setup-card">
+          <span class="step-num">02</span>
+          <h3 data-i18n="step2Title">Connect Your Builds</h3>
+          <p data-i18n="step2Body">
+            <strong>Option A (Recommended):</strong> Create a read-only <em>Developer</em> API key in App Store Connect › Users and Access › Integrations, then drop the <code>.p8</code> file into BuildBeacon Settings.
+          </p>
+          <p data-i18n="step2Alt">
+            <strong>Option B (Instant):</strong> Leave GitHub CLI fallback enabled if you are signed into <code>gh auth status</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <span>BuildBeacon · MIT License</span>
+    <span class="footer-note" data-i18n="footerNote">Independent open-source project. Not affiliated with Apple Inc.</span>
+    <a href="https://github.com/LeiZiKang/BuildBeacon" target="_blank" rel="noopener">github.com/LeiZiKang/BuildBeacon</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

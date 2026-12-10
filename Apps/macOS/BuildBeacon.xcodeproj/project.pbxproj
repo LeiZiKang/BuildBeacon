@@ -1,0 +1,357 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */ = {isa = PBXBuildFile; productRef = 453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */; };
+		4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */; };
+		4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */; };
+		4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8355D5629C100AD1776E1C02 /* SettingsView.swift */; };
+		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
+		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
+		D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */; };
+		EE65BE58D809F52C8BDC9FB5 /* WallboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D946721DE3011D21102131 /* WallboardView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BuildBeaconCore; path = ../../Packages/BuildBeaconCore; sourceTree = SOURCE_ROOT; };
+		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
+		A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildVisuals.swift; sourceTree = "<group>"; };
+		AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewScenarios.swift; sourceTree = "<group>"; };
+		F3D946721DE3011D21102131 /* WallboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallboardView.swift; sourceTree = "<group>"; };
+		F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildBeaconApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4C26FDB3D0A45F15289EAD98 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0AABA64D8C277F58B28265AE /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		ABA364790724A5A23F792AD1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5C5F325D39B9B795627DC8FD /* BuildBeacon.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D774A3CE2C7B55A306EB2EF2 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */,
+				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
+				9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */,
+				AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */,
+				BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */,
+				8355D5629C100AD1776E1C02 /* SettingsView.swift */,
+				F3D946721DE3011D21102131 /* WallboardView.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		F9FAE01C5B6939C26AB6DDD8 = {
+			isa = PBXGroup;
+			children = (
+				0AABA64D8C277F58B28265AE /* Packages */,
+				D774A3CE2C7B55A306EB2EF2 /* Sources */,
+				ABA364790724A5A23F792AD1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		785922D60145A79388207312 /* BuildBeacon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 091BB1FB103A053979EBAB59 /* Build configuration list for PBXNativeTarget "BuildBeacon" */;
+			buildPhases = (
+				594395A6AC30E5F0001EECB4 /* Sources */,
+				4C26FDB3D0A45F15289EAD98 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BuildBeacon;
+			packageProductDependencies = (
+				453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */,
+			);
+			productName = BuildBeacon;
+			productReference = 5C5F325D39B9B795627DC8FD /* BuildBeacon.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		736C73855BECB9718773260C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					785922D60145A79388207312 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 6281DAB38B11B1EDABE41716 /* Build configuration list for PBXProject "BuildBeacon" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F9FAE01C5B6939C26AB6DDD8;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				25099C49F9318CF87DE4AEC6 /* XCLocalSwiftPackageReference "../../Packages/BuildBeaconCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = ABA364790724A5A23F792AD1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				785922D60145A79388207312 /* BuildBeacon */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		594395A6AC30E5F0001EECB4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */,
+				4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */,
+				C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */,
+				D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */,
+				4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */,
+				4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */,
+				EE65BE58D809F52C8BDC9FB5 /* WallboardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		06B0EF7D3DFAC033C7E9F431 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.leizikang.buildbeacon;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		8B872FFDF18B407C9DDBFC89 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		F01B0BC58AB1280E613EA4F8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F95FAB9B66A20ACE8C7CA91E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.leizikang.buildbeacon.debug;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		091BB1FB103A053979EBAB59 /* Build configuration list for PBXNativeTarget "BuildBeacon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F95FAB9B66A20ACE8C7CA91E /* Debug */,
+				06B0EF7D3DFAC033C7E9F431 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6281DAB38B11B1EDABE41716 /* Build configuration list for PBXProject "BuildBeacon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F01B0BC58AB1280E613EA4F8 /* Debug */,
+				8B872FFDF18B407C9DDBFC89 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		25099C49F9318CF87DE4AEC6 /* XCLocalSwiftPackageReference "../../Packages/BuildBeaconCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/BuildBeaconCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BuildBeaconCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 736C73855BECB9718773260C /* Project object */;
+}

@@ -1,0 +1,157 @@
+import BuildBeaconCore
+import SwiftUI
+
+/// Multi-project CI Wallboard designed to stay open on a secondary monitor.
+struct WallboardView: View {
+    @Bindable var store: BuildMonitorStore
+    var liveTick: Bool = true
+    var fixedNow: Date? = nil
+    var onOpenSettings: () -> Void
+
+    @Environment(\.openURL) private var openURL
+
+    private let columns = [
+        GridItem(.adaptive(minimum: 320, maximum: 520), spacing: 14, alignment: .top)
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            kpiHeader
+            Divider().opacity(0.5)
+
+            if store.projectGroups.isEmpty {
+                ContentUnavailableView {
+                    Label("No Builds Tracked", systemImage: "cloud")
+                } description: {
+                    Text("Connect a read-only App Store Connect key or enable GitHub CLI mode in Settings to monitor all Xcode Cloud projects.")
+                } actions: {
+                    Button("Open Settings", action: onOpenSettings)
+                        .buttonStyle(.borderedProminent)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 14) {
+                        ForEach(store.projectGroups) { group in
+                            projectCard(group)
+                        }
+                    }
+                    .padding(18)
+                }
+            }
+        }
+        .frame(minWidth: 720, minHeight: 460)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Picker("Filter", selection: $store.filter) {
+                    ForEach(BuildFilter.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Button {
+                    Task { await store.refresh() }
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .disabled(store.isRefreshing)
+
+                Button(action: onOpenSettings) {
+                    Label("Settings", systemImage: "gearshape")
+                }
+            }
+        }
+    }
+
+    private var kpiHeader: some View {
+        HStack(spacing: 12) {
+            kpiTile(
+                title: "Running",
+                value: "\(store.summary.runningCount)",
+                symbol: "bolt.circle.fill",
+                tint: BuildState.running.tint
+            )
+            kpiTile(
+                title: "Queued",
+                value: "\(store.summary.queuedCount)",
+                symbol: "clock.fill",
+                tint: BuildState.queued.tint
+            )
+            kpiTile(
+                title: "Needs Attention",
+                value: "\(store.summary.failedLatestProjects)",
+                symbol: "exclamationmark.octagon.fill",
+                tint: store.summary.failedLatestProjects > 0 ? BuildState.failed.tint : .secondary
+            )
+            kpiTile(
+                title: "Projects",
+                value: "\(store.summary.totalProjects)",
+                symbol: "square.stack.3d.up.fill",
+                tint: BuildState.succeeded.tint
+            )
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+    }
+
+    private func kpiTile(title: String, value: String, symbol: String, tint: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 38, height: 38)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value)
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Text(title)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func projectCard(_ group: ProjectBuildGroup) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(group.projectName)
+                    .font(.system(size: 15, weight: .bold))
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(group.builds.prefix(5)) { run in
+                        Circle()
+                            .fill(run.state.tint)
+                            .frame(width: 7, height: 7)
+                    }
+                }
+            }
+
+            VStack(spacing: 8) {
+                ForEach(group.builds.prefix(3)) { build in
+                    BuildRowView(build: build, liveTick: liveTick, fixedNow: fixedNow) { url in
+                        openURL(url)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(.background)
+                .shadow(color: .black.opacity(0.06), radius: 8, y: 2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(
+                    group.activeCount > 0 ? BuildState.running.tint.opacity(0.35) : Color.primary.opacity(0.08),
+                    lineWidth: 1
+                )
+        )
+    }
+}

@@ -1,0 +1,27 @@
+# macOS & Xcode
+.DS_Store
+*.swp
+*~
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+Build/
+
+# Local secrets & signing overrides
+*.p8
+*.p12
+*.mobileprovision
+*.env
+.env*
+Local.xcconfig
+
+# Local-only notes & agent handoff (never commit to public repo)
+.agent-memory/
+notes/
+PLAN.md
+ROADMAP.md
+idea.md
