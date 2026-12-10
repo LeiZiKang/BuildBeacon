@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.8] — 2026-12-11
+
+### Fixed
+- **App Store Connect Partial-404 Resilience**: `ASCClient.fetchAllBuildRuns` now skips individual orphaned or deleted `ciProducts` entries that return `HTTP 404` on `/buildRuns` instead of canceling the task group and hiding builds from every healthy Xcode Cloud project.
+
 ## [0.5.7] — 2026-12-11
 
 ### Fixed

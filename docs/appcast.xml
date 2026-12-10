@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.8</title>
+      <pubDate>Thu, 10 Dec 2026 19:01:38 GMT</pubDate>
+      <sparkle:version>16</sparkle:version>
+      <sparkle:shortVersionString>0.5.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.8</link>
+      <description><![CDATA[<ul><li><strong>App Store Connect Partial-404 Resilience</strong>: <code>ASCClient.fetchAllBuildRuns</code> now skips individual orphaned or deleted <code>ciProducts</code> entries that return <code>HTTP 404</code> on <code>/buildRuns</code> instead of canceling the task group and hiding builds from every healthy Xcode Cloud project.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.8/BuildBeacon-v0.5.8-macOS.zip"
+        sparkle:edSignature="Aw5v76EHAER56IL2pQ5zc8Ut//pq37FHH0XKj0ciZgmlCrC5I3Gi6nYT5Tm0/y/g7EMTIVZ9rkr2Hf2c1jzLAA=="
+        length="4095122"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.7</title>
       <pubDate>Thu, 10 Dec 2026 18:14:14 GMT</pubDate>
       <sparkle:version>15</sparkle:version>
@@ -137,21 +152,6 @@
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.4.2/BuildBeacon-v0.4.2-macOS.zip"
         sparkle:edSignature="AS+SbqBjpw0x+cb3bPytb1hVG2IMGYQEustjQ2w9XlSjk8hP2kQROmiQMtYajRPmFOclscMO1k4uXlkirHgVBw=="
         length="5262953"
-        type="application/octet-stream"
-      />
-    </item>
-    <item>
-      <title>Version 0.4.1</title>
-      <pubDate>Thu, 10 Dec 2026 11:40:16 GMT</pubDate>
-      <sparkle:version>6</sparkle:version>
-      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.4.1</link>
-      <description><![CDATA[<ul><li><strong>Default Display Mode</strong>: Default new installs to <strong>Dock Only</strong> mode so BuildBeacon never crowds the macOS menu bar unless enabled.</li><li><strong>Release CI Fix</strong>: Fixed case-insensitive macOS glob duplication in <code>.github/workflows/release.yml</code> so Sparkle Ed25519-signed <code>docs/appcast.xml</code> publishes cleanly to GitHub Pages.</li></ul>]]></description>
-      <enclosure
-        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.4.1/BuildBeacon-v0.4.1-macOS.zip"
-        sparkle:edSignature="+o6fProrNyiuO/7et3pMIRhXHCVNMFqB8C23jMVN77BTtr1y6t9GI76dyVElxKIJik3L8y3hvAaZ3Hd7SiTVCg=="
-        length="5258415"
         type="application/octet-stream"
       />
     </item>
