@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.5.5</title>
+      <pubDate>Thu, 10 Dec 2026 17:03:50 GMT</pubDate>
+      <sparkle:version>13</sparkle:version>
+      <sparkle:shortVersionString>0.5.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.5</link>
+      <description><![CDATA[<ul><li><strong>Release Launch Crash (<code>UNUserNotificationCenter</code> Swift 6 Isolation)</strong>: Switched <code>NotificationManager.configure()</code> and <code>post(events:)</code> from ObjC completion handlers to <code>async/await</code> inside <code>Task</code>, eliminating a Swift 6 <code>@MainActor</code> isolation trap (<code>SIGTRAP</code>) that crashed Release builds when <code>UNUserNotificationCenter</code> invoked its callback on a background XPC queue.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.5/BuildBeacon-v0.5.5-macOS.zip"
+        sparkle:edSignature="mtysVMXh4YqR3CCZnPNNHZ8toIgla8fByUPBfQDrzyeF+elaYyG32ILsgluW2oRq8oxE9iK9ug205uliyG0oBg=="
+        length="4012255"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.4</title>
       <pubDate>Thu, 10 Dec 2026 16:38:23 GMT</pubDate>
       <sparkle:version>12</sparkle:version>
