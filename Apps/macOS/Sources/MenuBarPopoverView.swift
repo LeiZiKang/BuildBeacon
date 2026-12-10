@@ -7,7 +7,7 @@ struct MenuBarPopoverView: View {
     @Bindable var store: BuildMonitorStore
     var liveTick: Bool = true
     var fixedNow: Date? = nil
-    var onOpenWallboard: () -> Void
+    var onOpenMainWindow: () -> Void
     var onOpenSettings: () -> Void
 
     @Environment(\.openURL) private var openURL
@@ -73,12 +73,12 @@ struct MenuBarPopoverView: View {
             .disabled(store.isRefreshing)
             .help("Refresh now")
 
-            Button(action: onOpenWallboard) {
-                Image(systemName: "rectangle.grid.2x2")
+            Button(action: onOpenMainWindow) {
+                Image(systemName: "macwindow")
                     .font(.system(size: 12, weight: .semibold))
             }
             .buttonStyle(.borderless)
-            .help("Open Wallboard window")
+            .help("Open Main Window")
 
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")

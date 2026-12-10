@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="docs/assets/app-icon.png" width="84" height="84" alt="BuildBeacon App Icon" />
+</p>
+
 # BuildBeacon
 
 [English](README.md) | [简体中文](README.zh-CN.md)
@@ -16,9 +20,10 @@
 - App Store Connect 网页端只能一次看一个 App，且经常掉登录；
 - Xcode 的 Report Navigator 只显示当前打开的那一个工程。
 
-**BuildBeacon** 用一个极简原生 SwiftUI 工具解决这个问题：
-- **菜单栏实时角标**：随时抬头就能看到当前正在跑 / 排队中的总构建数。
-- **副屏 Wallboard 监控大屏**：一键弹出自适应多列仪表盘窗口，适合常驻在副屏上。
+**BuildBeacon** 用一个极简原生 SwiftUI 应用解决这个问题：
+- **完整 Main Window 与三种显示模式**：支持 **仅 Dock（Dock Only）** 模式完全隐藏菜单栏图标、给拥挤的 macOS 菜单栏留出空间（同时在 Dock 图标角标显示实时构建数），也可随时在工具栏或 **设置 → General** 切换 **Dock & 菜单栏** 或 **仅菜单栏**。
+- **菜单栏实时角标（可选）**：开启后随时抬头即可看到当前正在跑 / 排队中的总构建数。
+- **主窗口 / 副屏 Wallboard 大屏**：自适应多列仪表盘窗口可直接作为主窗口使用或常驻副屏，关闭窗口后后台轮询与通知不中断，点击 Dock 图标或 `⌘1` 随时唤回。
 - **一把只读 Key 自动覆盖全团队项目**：直连官方 `/v1/ciProducts` 与 `/buildRuns` 接口，私钥仅存本机 macOS Keychain。
 - **零配置 GitHub CLI 模式**：不想马上建 API Key 也可以直接利用本机已登录的 `gh` CLI 扫描近期仓库的 Xcode Cloud Check Runs。
 - **系统原生完成通知**：任意项目构建成功或失败立即弹窗通知，点一下直达构建日志。

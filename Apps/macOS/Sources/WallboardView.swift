@@ -1,7 +1,7 @@
 import BuildBeaconCore
 import SwiftUI
 
-/// Multi-project CI Wallboard designed to stay open on a secondary monitor.
+/// Main Window & multi-project CI Wallboard supporting Dock-only or menu-bar presentation.
 struct WallboardView: View {
     @Bindable var store: BuildMonitorStore
     var liveTick: Bool = true
@@ -39,6 +39,13 @@ struct WallboardView: View {
                     .padding(18)
                 }
             }
+
+            if let error = store.lastError {
+                errorBar(error)
+            }
+
+            Divider().opacity(0.5)
+            statusFooter
         }
         .frame(minWidth: 720, minHeight: 460)
         .toolbar {
@@ -49,6 +56,17 @@ struct WallboardView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+
+                Menu {
+                    Picker("Display Mode", selection: displayModeBinding) {
+                        ForEach(AppDisplayMode.allCases) { mode in
+                            Label(mode.title, systemImage: mode.symbolName).tag(mode)
+                        }
+                    }
+                } label: {
+                    Label(store.preferences.displayMode.title, systemImage: store.preferences.displayMode.symbolName)
+                }
+                .help("Choose whether BuildBeacon appears in the Dock, the menu bar, or both")
 
                 Button {
                     Task { await store.refresh() }
@@ -62,6 +80,60 @@ struct WallboardView: View {
                 }
             }
         }
+    }
+
+    private var displayModeBinding: Binding<AppDisplayMode> {
+        Binding(
+            get: { store.preferences.displayMode },
+            set: { newMode in
+                var updated = store.preferences
+                updated.displayMode = newMode
+                store.savePreferences(updated)
+            }
+        )
+    }
+
+    private func errorBar(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(BuildState.queued.tint)
+            Text(text)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer()
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .background(BuildState.queued.tint.opacity(0.09))
+    }
+
+    private var statusFooter: some View {
+        HStack(spacing: 12) {
+            Label(store.preferences.displayMode.title, systemImage: store.preferences.displayMode.symbolName)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+
+            if store.preferences.displayMode == .dockOnly {
+                Text("Menu bar icon hidden")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.tertiary)
+            }
+
+            Spacer()
+
+            if let updated = store.lastUpdated {
+                Text("Updated \(updated.formatted(date: .omitted, time: .shortened))")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+            } else {
+                Text("Not synced yet")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
     }
 
     private var kpiHeader: some View {

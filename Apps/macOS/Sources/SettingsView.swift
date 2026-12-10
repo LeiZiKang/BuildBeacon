@@ -185,6 +185,21 @@ struct SettingsView: View {
 
     private var generalTab: some View {
         Form {
+            Section {
+                Picker("Display Mode", selection: binding(\.displayMode)) {
+                    ForEach(AppDisplayMode.allCases) { mode in
+                        Label(mode.title, systemImage: mode.symbolName).tag(mode)
+                    }
+                }
+                .pickerStyle(.inline)
+            } header: {
+                Text("App Presentation")
+            } footer: {
+                Text(store.preferences.displayMode.summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Polling Interval") {
                 Stepper(
                     "While builds are active: every \(store.preferences.activePollSeconds)s",

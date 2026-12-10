@@ -7,11 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		005EA2B17E88D98B30EEFD82 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9157DA0DFBE13611F8840C50 /* Assets.xcassets */; };
 		0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */ = {isa = PBXBuildFile; productRef = 453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */; };
 		2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */; };
 		4A19F244841BBA212BE03ED4 /* PreviewScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */; };
 		4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */; };
 		4FFEE8188165A60D75755D4A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8355D5629C100AD1776E1C02 /* SettingsView.swift */; };
+		98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */; };
 		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
 		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
 		D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */; };
@@ -23,10 +25,12 @@
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksSettingsTab.swift; sourceTree = "<group>"; };
+		9157DA0DFBE13611F8840C50 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
 		A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildVisuals.swift; sourceTree = "<group>"; };
 		AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewScenarios.swift; sourceTree = "<group>"; };
+		ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresentationController.swift; sourceTree = "<group>"; };
 		F3D946721DE3011D21102131 /* WallboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallboardView.swift; sourceTree = "<group>"; };
 		F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildBeaconApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -51,6 +55,14 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		374609A96340F3311A2169CA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				9157DA0DFBE13611F8840C50 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		ABA364790724A5A23F792AD1 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -63,6 +75,7 @@
 			isa = PBXGroup;
 			children = (
 				855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */,
+				ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */,
 				F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */,
 				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
 				9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */,
@@ -78,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				0AABA64D8C277F58B28265AE /* Packages */,
+				374609A96340F3311A2169CA /* Resources */,
 				D774A3CE2C7B55A306EB2EF2 /* Sources */,
 				ABA364790724A5A23F792AD1 /* Products */,
 			);
@@ -91,6 +105,7 @@
 			buildConfigurationList = 091BB1FB103A053979EBAB59 /* Build configuration list for PBXNativeTarget "BuildBeacon" */;
 			buildPhases = (
 				594395A6AC30E5F0001EECB4 /* Sources */,
+				10395D8D9F2BED8C21575F10 /* Resources */,
 				4C26FDB3D0A45F15289EAD98 /* Frameworks */,
 			);
 			buildRules = (
@@ -141,12 +156,24 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		10395D8D9F2BED8C21575F10 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				005EA2B17E88D98B30EEFD82 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		594395A6AC30E5F0001EECB4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */,
+				98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */,
 				C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */,
 				4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */,
 				C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */,
@@ -211,7 +238,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_PREVIEWS = YES;
@@ -225,7 +252,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -270,7 +297,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -290,7 +317,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

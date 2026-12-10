@@ -1,0 +1,113 @@
+import AppKit
+import BuildBeaconCore
+import SwiftUI
+
+/// Handles Dock icon clicks and keeps background build monitoring alive after the Main Window is closed.
+@MainActor
+final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
+    var onReopenMainWindow: (() -> Void)?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !AppPresentationCoordinator.isRunningInPreview else { return }
+        AppPresentationCoordinator.applyActivationPolicy(for: BuildMonitorStore.savedDisplayMode())
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            onReopenMainWindow?()
+        }
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Keep polling and agent wakeup active in the background until the user explicitly quits.
+        false
+    }
+}
+
+/// Applies macOS activation policy (Dock visibility) and Dock badge state at runtime.
+@MainActor
+enum AppPresentationCoordinator {
+    static var isRunningInPreview: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
+
+    static func applyActivationPolicy(for mode: AppDisplayMode) {
+        guard !isRunningInPreview, let app = NSApp else { return }
+        let target: NSApplication.ActivationPolicy = mode.showsDockIcon ? .regular : .accessory
+        if app.activationPolicy() != target {
+            app.setActivationPolicy(target)
+        }
+    }
+
+    static func apply(
+        mode: AppDisplayMode,
+        badgeText: String?,
+        ensureMainWindowVisible: Bool = false,
+        openMainWindow: (() -> Void)? = nil
+    ) {
+        guard !isRunningInPreview, let app = NSApp else { return }
+        applyActivationPolicy(for: mode)
+        app.dockTile.badgeLabel = mode.showsDockIcon ? badgeText : nil
+
+        if ensureMainWindowVisible {
+            openMainWindow?()
+            app.activate(ignoringOtherApps: true)
+        }
+    }
+
+    static func updateDockBadge(mode: AppDisplayMode, badgeText: String?) {
+        guard !isRunningInPreview, let app = NSApp else { return }
+        app.dockTile.badgeLabel = mode.showsDockIcon ? badgeText : nil
+    }
+}
+
+/// Keeps Dock visibility, Dock reopen behavior, and live Dock badge in sync with store state.
+private struct AppPresentationSyncModifier: ViewModifier {
+    let store: BuildMonitorStore
+    let delegate: AppPresentationDelegate
+
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard !AppPresentationCoordinator.isRunningInPreview else { return }
+                delegate.onReopenMainWindow = {
+                    openWindow(id: BuildBeaconWindowID.main)
+                    NSApp?.activate(ignoringOtherApps: true)
+                }
+                AppPresentationCoordinator.apply(
+                    mode: store.preferences.displayMode,
+                    badgeText: store.summary.menuBarBadgeText
+                )
+            }
+            .onChange(of: store.preferences.displayMode) { _, newMode in
+                AppPresentationCoordinator.apply(
+                    mode: newMode,
+                    badgeText: store.summary.menuBarBadgeText,
+                    ensureMainWindowVisible: newMode == .dockOnly,
+                    openMainWindow: { openWindow(id: BuildBeaconWindowID.main) }
+                )
+            }
+            .onChange(of: store.summary.menuBarBadgeText) { _, newBadge in
+                AppPresentationCoordinator.updateDockBadge(
+                    mode: store.preferences.displayMode,
+                    badgeText: newBadge
+                )
+            }
+    }
+}
+
+enum BuildBeaconWindowID {
+    static let main = "main"
+}
+
+extension View {
+    func syncAppPresentation(
+        store: BuildMonitorStore,
+        delegate: AppPresentationDelegate
+    ) -> some View {
+        modifier(AppPresentationSyncModifier(store: store, delegate: delegate))
+    }
+}

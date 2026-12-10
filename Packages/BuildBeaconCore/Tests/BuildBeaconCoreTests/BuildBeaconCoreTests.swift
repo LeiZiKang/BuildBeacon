@@ -248,6 +248,46 @@ final class BuildBeaconCoreTests: XCTestCase {
         XCTAssertEqual(hookText, "Kestrel Notes|succeeded|Auth Feature Agent")
     }
 
+    func testAppDisplayModeCapabilitiesAndPreferencesBackwardCompatibility() throws {
+        XCTAssertTrue(AppDisplayMode.dockAndMenuBar.showsDockIcon)
+        XCTAssertTrue(AppDisplayMode.dockAndMenuBar.showsMenuBarItem)
+        XCTAssertTrue(AppDisplayMode.dockAndMenuBar.opensMainWindowOnLaunch)
+
+        XCTAssertTrue(AppDisplayMode.dockOnly.showsDockIcon)
+        XCTAssertFalse(AppDisplayMode.dockOnly.showsMenuBarItem)
+        XCTAssertTrue(AppDisplayMode.dockOnly.opensMainWindowOnLaunch)
+
+        XCTAssertFalse(AppDisplayMode.menuBarOnly.showsDockIcon)
+        XCTAssertTrue(AppDisplayMode.menuBarOnly.showsMenuBarItem)
+        XCTAssertFalse(AppDisplayMode.menuBarOnly.opensMainWindowOnLaunch)
+
+        // Legacy saved preferences JSON without displayMode must default safely.
+        let legacyJSON = """
+        {
+          "useAppStoreConnect": true,
+          "useGitHubFallback": false,
+          "activePollSeconds": 20,
+          "idlePollSeconds": 90,
+          "notifyOnCompletion": true,
+          "githubRepoLimit": 10
+        }
+        """
+        let decodedLegacy = try JSONDecoder().decode(MonitorPreferences.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decodedLegacy.displayMode, .dockAndMenuBar)
+        XCTAssertEqual(decodedLegacy.activePollSeconds, 20)
+
+        // Round-trip dockOnly preference.
+        var prefs = MonitorPreferences(displayMode: .dockOnly)
+        let encoded = try JSONEncoder().encode(prefs)
+        let decoded = try JSONDecoder().decode(MonitorPreferences.self, from: encoded)
+        XCTAssertEqual(decoded.displayMode, .dockOnly)
+
+        prefs.displayMode = .menuBarOnly
+        let encodedMenuOnly = try JSONEncoder().encode(prefs)
+        let decodedMenuOnly = try JSONDecoder().decode(MonitorPreferences.self, from: encodedMenuOnly)
+        XCTAssertEqual(decodedMenuOnly.displayMode, .menuBarOnly)
+    }
+
     private func decodeBase64URL(_ input: String) -> Data? {
         var base64 = input
             .replacingOccurrences(of: "-", with: "+")

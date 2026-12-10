@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="docs/assets/app-icon.png" width="84" height="84" alt="BuildBeacon App Icon" />
+</p>
+
 # BuildBeacon
 
 [English](README.md) | [简体中文](README.zh-CN.md)
@@ -16,9 +20,10 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 - App Store Connect web requires switching apps one by one and expires sessions frequently.
 - Xcode's Report Navigator only shows builds for the currently open workspace.
 
-**BuildBeacon** solves this in one lightweight SwiftUI menu bar utility:
-- **Menu Bar Active Badge**: Always shows how many builds are currently running or queued across all projects.
-- **Secondary-Monitor Wallboard**: Pop out a responsive multi-column dashboard window onto a side display.
+**BuildBeacon** solves this in one lightweight SwiftUI macOS app:
+- **Main Window & Flexible Display Modes**: Run as a full Main Window app in **Dock Only** mode (keeping your macOS menu bar completely uncluttered, with a live active-build badge on the Dock icon), **Dock & Menu Bar**, or **Menu Bar Only** — switch anytime from the toolbar or **Settings → General**.
+- **Menu Bar Active Badge**: Optional glanceable counter showing how many builds are currently running or queued across all projects.
+- **Secondary-Monitor Wallboard**: Keep the responsive multi-column Main Window open on a side display, or close it while background polling stays active and reopen with a Dock click or `⌘1`.
 - **One Read-Only Key Covers Everything**: Connects directly to Apple's official `/v1/ciProducts` and `/v1/ciProducts/{id}/buildRuns` APIs using a single read-only `.p8` key stored in your local macOS Keychain.
 - **Zero-Config GitHub CLI Mode**: Works immediately with your local authenticated `gh` CLI (`gh auth status`) by scanning recent repositories for Xcode Cloud check-runs.
 - **Native Completion Alerts**: Posts macOS notifications when any active build succeeds or fails — click to jump straight to the build log.
