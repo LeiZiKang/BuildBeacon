@@ -4,7 +4,72 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuildBeacon Guide — Setup, Workflow &amp; Coding-Agent Integration</title>
-  <meta name="description" content="Step-by-step guide to installing BuildBeacon, connecting an App Store Connect API key or GitHub CLI, reading the live Dock icon, and waking up coding agents." />
+  <meta name="description" content="Step-by-step guide to installing BuildBeacon (free, MIT open-source), connecting an App Store Connect API key or GitHub CLI, reading the live Dock icon, and waking up AI coding agents." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="canonical" href="https://leizikang.github.io/BuildBeacon/guide.html" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://leizikang.github.io/BuildBeacon/llms.txt" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="BuildBeacon" />
+  <meta property="og:title" content="BuildBeacon Usage Guide — Xcode Cloud Monitor & Coding-Agent CLI" />
+  <meta property="og:description" content="Go from download to live Xcode Cloud monitoring and zero-token coding-agent wakeup in under two minutes." />
+  <meta property="og:url" content="https://leizikang.github.io/BuildBeacon/guide.html" />
+  <meta property="og:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@LeviLeiDev" />
+  <meta name="twitter:creator" content="@LeviLeiDev" />
+  <meta name="twitter:title" content="BuildBeacon Usage Guide — Xcode Cloud Monitor & Coding-Agent CLI" />
+  <meta name="twitter:description" content="Install BuildBeacon, connect an App Store Connect .p8 key or gh CLI, and wake up Claude Code, Codex, or Antigravity when Xcode Cloud finishes." />
+  <meta name="twitter:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
+
+  <!-- Structured Data (FAQPage & HowTo for SEO & AI Search / GSO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is BuildBeacon free and open-source?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. BuildBeacon is 100% free and open-source under the MIT License, with zero telemetry, zero subscriptions, and zero backend servers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does BuildBeacon send any analytics or use a proxy server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Your App Store Connect .p8 private key stays inside macOS Keychain. BuildBeacon signs short-lived ES256 JWTs locally with Apple CryptoKit and talks directly to Apple or GitHub."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I open BuildBeacon on first launch if macOS Gatekeeper warns me?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Prebuilt GitHub Releases are currently ad-hoc signed for Apple Silicon (with Ed25519-signed Sparkle 2 updates). On first launch after downloading from a browser, Right-Click BuildBeacon.app and choose Open (or run xattr -cr /Applications/BuildBeacon.app)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can AI coding agents wait for an Xcode Cloud build without wasting tokens?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run buildbeacon wait --commit <sha> as a background command. It watches the local non-secret event bus written by BuildBeacon.app (~/.buildbeacon/state.json and events.jsonl), emits JSON when the build settles, and exits 0 on success or 1 on failure."
+        }
+      }
+    ]
+  }
+  </script>
+
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="assets/app-icon.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -57,10 +122,10 @@
           <span class="guide-step-tag mono">STEP 01</span>
           <h2 data-i18n="s1Title">Install &amp; Choose Your Display Mode</h2>
           <p data-i18n="s1Intro">
-            Download the prebuilt macOS archive from GitHub Releases (macOS 15+ Apple Silicon &amp; Intel), unzip it, and move <code>BuildBeacon.app</code> into <code>/Applications</code>.
+            Download the prebuilt macOS archive from GitHub Releases (macOS 15+, Apple Silicon <code>arm64</code> prebuilt; Intel Macs can build from source below), unzip it, and move <code>BuildBeacon.app</code> into <code>/Applications</code>.
           </p>
           <ol>
-            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. By default it launches in <strong>Dock Only</strong> mode with a calm Main Window so your menu bar stays uncluttered.</li>
+            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. Prebuilt open-source releases are ad-hoc signed (not Apple notarized yet), so on first launch after a browser download, Right-Click → <strong>Open</strong> (or run <code>xattr -cr /Applications/BuildBeacon.app</code>). By default it runs in <strong>Dock Only</strong> mode with a calm Main Window.</li>
             <li data-i18n="s1L2">Open <strong>Settings (⌘,) › General</strong> anytime to switch between <strong>Dock Only</strong>, <strong>Dock &amp; Menu Bar</strong>, or <strong>Menu Bar Only</strong>, and enable <strong>Launch at Login</strong>.</li>
             <li data-i18n="s1L3">Future releases are delivered automatically via Ed25519-signed Sparkle 2 updates (<strong>BuildBeacon › Check for Updates…</strong>).</li>
           </ol>
@@ -157,7 +222,7 @@ buildbeacon wait --commit $(git rev-parse HEAD) --agent "Codex"</code></pre>
           <h2 data-i18n="s6Title">Privacy, Security &amp; FAQ</h2>
           <ul>
             <li data-i18n="s6L1"><strong>Does BuildBeacon send any analytics or use a proxy server?</strong> No. Every request goes straight from your Mac to Apple or GitHub. Zero telemetry.</li>
-            <li data-i18n="s6L2"><strong>Why does macOS ask for Keychain access after an update?</strong> When you install a locally rebuilt unsigned binary, macOS may prompt once to trust the new binary's Keychain access. Signed Release builds preserve Keychain trust smoothly.</li>
+            <li data-i18n="s6L2"><strong>Why does macOS Gatekeeper warn on first launch or ask for Keychain access after an update?</strong> Open-source GitHub Releases are currently ad-hoc signed (not Developer ID notarized; Sparkle updates are verified with Ed25519). On first launch after downloading via browser, Right-Click → Open or run <code>xattr -cr /Applications/BuildBeacon.app</code>. After replacing an ad-hoc binary, macOS may ask once to confirm Keychain access for the updated app.</li>
             <li data-i18n="s6L3"><strong>My project isn't showing up under ASC API.</strong> Open <strong>Settings › ASC API</strong> and check <strong>Discovered Projects</strong>. Ensure the API key has at least the <em>Developer</em> role and that the app has at least one Xcode Cloud workflow configured.</li>
           </ul>
         </section>

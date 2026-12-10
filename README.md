@@ -6,7 +6,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [Website](https://leizikang.github.io/BuildBeacon/) · [Usage Guide](https://leizikang.github.io/BuildBeacon/guide.html) · [Changelog](CHANGELOG.md)
 
-**A restrained, 100% local macOS monitor for Xcode Cloud across every app in your team.**
+**A free, MIT-licensed, 100% local macOS monitor for Xcode Cloud across every app in your team.**
 
 > **Interactive Web Preview:** https://leizikang.github.io/BuildBeacon/ · **Step-by-Step Guide:** https://leizikang.github.io/BuildBeacon/guide.html
 
@@ -65,7 +65,7 @@ flowchart LR
 See the full **[Usage Guide](https://leizikang.github.io/BuildBeacon/guide.html)** for step-by-step App Store Connect API setup, shortcuts, and FAQ.
 
 ### Requirements
-- macOS 15.0+
+- macOS 15.0+ (GitHub Releases ship prebuilt Apple Silicon `arm64` binaries; Intel Macs can build from source below)
 - Xcode 16+ (if building from source)
 
 ### Download or Build Locally
@@ -76,6 +76,8 @@ cd BuildBeacon
 ./scripts/ship.sh --local-only
 ```
 Or open `BuildBeacon.xcworkspace` in Xcode, select the **`BuildBeacon`** scheme, and press `⌘R`.
+
+> **First-Launch Gatekeeper Note:** Prebuilt open-source releases are currently ad-hoc signed (not Apple Developer ID notarized; Sparkle auto-updates are verified via Ed25519). If macOS warns on first launch after a browser download, Right-Click `BuildBeacon.app` → **Open**, or run `xattr -cr /Applications/BuildBeacon.app`.
 
 ### Run Core Unit Tests
 ```bash
@@ -122,6 +124,21 @@ npx skills add LeiZiKang/BuildBeacon --skill buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.claude/skills/buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
 ```
+
+---
+
+## Security & Known Limits
+
+### Security
+- **Keychain-only credentials**: Your App Store Connect `.p8` private key is stored exclusively in macOS Keychain and never written to `~/.buildbeacon/`.
+- **Local JWT signing & direct traffic**: Short-lived ES256 JWTs are signed locally via Apple CryptoKit. All API calls go directly from your Mac to `api.appstoreconnect.apple.com` (or through your local `gh` CLI). Zero telemetry, zero analytics, zero relay servers.
+- **Agent isolation**: Coding agents read only the non-secret snapshot (`~/.buildbeacon/state.json`) and event bus (`~/.buildbeacon/events.jsonl`), never your `.p8` key.
+- **Signed update metadata**: Sparkle 2 updates on GitHub Pages (`appcast.xml`) are verified with an Ed25519 signature before installing.
+
+### Known Limits
+- **Ad-hoc signing (not notarized yet)**: Prebuilt GitHub Releases are ad-hoc signed rather than Apple Developer ID notarized, so first launch after a browser download requires Gatekeeper confirmation (`Right-Click → Open` or `xattr -cr /Applications/BuildBeacon.app`), and replacing an ad-hoc binary on update may trigger a one-time macOS Keychain trust prompt.
+- **Prebuilt architecture**: GitHub Release archives currently target Apple Silicon (`arm64`) on macOS 15+. Intel Mac users can build locally via `./scripts/ship.sh --local-only`.
+- **Unsandboxed local access**: App Sandbox is intentionally disabled so BuildBeacon can inspect local workspace git remotes, invoke `gh`, resolve local app icons, and write `~/.buildbeacon/`.
 
 ---
 

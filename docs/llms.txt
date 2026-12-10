@@ -1,0 +1,31 @@
+# BuildBeacon
+
+> Free, MIT-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud builds across every app in an Apple Developer team — with a live animated Dock icon, single-column Editorial wallboard, project run history, and zero-token coding-agent wakeup CLI & Skill.
+
+## Key Facts
+- **License & Price**: Free & open-source under the MIT License (no subscriptions, no paid tiers, no telemetry, no relay servers).
+- **Platform**: macOS 15.0+ (prebuilt `arm64` Apple Silicon releases on GitHub Releases; Intel Macs can build from source).
+- **Tech Stack**: Pure Swift 6 + SwiftUI + AppKit (`BuildBeacon.app`), SwiftPM core (`BuildBeaconCore`), companion CLI (`buildbeacon`), Sparkle 2 + Ed25519 automatic updates via GitHub Pages `appcast.xml`.
+- **Official Links**:
+  - Website & Interactive Preview: https://leizikang.github.io/BuildBeacon/
+  - Bilingual Usage Guide (EN / 中文): https://leizikang.github.io/BuildBeacon/guide.html
+  - GitHub Repository: https://github.com/LeiZiKang/BuildBeacon
+  - Latest Download (GitHub Releases): https://github.com/LeiZiKang/BuildBeacon/releases/latest
+  - Sparkle 2 Appcast Feed: https://leizikang.github.io/BuildBeacon/appcast.xml
+
+## Problem Solved
+Multi-project Apple developers maintaining iOS, watchOS, and macOS apps in parallel face two friction points:
+1. App Store Connect web requires switching apps one by one and expires sessions frequently.
+2. Xcode's Report Navigator only shows builds for the currently open workspace.
+3. AI coding agents (Claude Code, Codex, Antigravity / Gemini) waste tokens polling build status or risk credential exposure if given API keys directly.
+
+## Core Capabilities
+- **Live Animated Dock Icon & Dock-Only Default**: Runs in Dock-Only mode by default to keep the macOS menu bar clean; animates a spinning progress ring + active build count while builds run, then settles to emerald ✓ or coral ✕ with zero idle timer overhead. Optional Dock + Menu Bar or Menu Bar Only modes in Settings.
+- **Editorial Single-Column Wallboard**: Monochrome segmented filters (`All / Active / Failed`), accurate `running · queued` summary, real per-project App Icons, subtle 2px status accents, and instant `⌘F` search.
+- **Clickable Project Run History**: Drill into any project for success rate, average duration, 14-run health strip, workflow/status filters, and 1-click links to Xcode Cloud build logs.
+- **One Read-Only ASC Key or Zero-Config `gh` CLI**: Import a single read-only App Store Connect `.p8` key (stored exclusively in macOS Keychain; ES256 JWT signed locally via Apple CryptoKit) to auto-discover every Xcode Cloud product in your team, or start zero-config with your local authenticated `gh` CLI.
+- **Agent-Native Wakeup (`buildbeacon` CLI + Bundled Skill)**: `BuildBeacon.app` writes non-secret snapshots to `~/.buildbeacon/state.json` and completion events to `~/.buildbeacon/events.jsonl`. Agents run `buildbeacon status --json` or `buildbeacon wait --commit <sha>` (exit `0` on success, `1` on failure) for zero-token reactive wakeup without ever touching `.p8` credentials. Install the bundled skill via `npx skills add LeiZiKang/BuildBeacon --skill buildbeacon`.
+
+## Security & Limits
+- **Privacy**: 100% local. Direct HTTPS connections to `api.appstoreconnect.apple.com` (or local `gh` CLI). Zero analytics, zero telemetry, zero third-party backend.
+- **Code Signing**: Prebuilt GitHub Release binaries are currently ad-hoc signed (`arm64`) with Ed25519-signed Sparkle 2 update verification. On first launch after browser download, macOS Gatekeeper may require Right-Click → Open or `xattr -cr /Applications/BuildBeacon.app`.

@@ -18,8 +18,8 @@
       toc6: "06 · Privacy & FAQ",
       s1Title: "Install & Choose Your Display Mode",
       s1Intro:
-        "Download the prebuilt macOS archive from GitHub Releases (macOS 15+ Apple Silicon & Intel), unzip it, and move BuildBeacon.app into /Applications.",
-      s1L1: "Open BuildBeacon. By default it launches in Dock Only mode with a calm Main Window so your menu bar stays uncluttered.",
+        "Download the prebuilt macOS archive from GitHub Releases (macOS 15+, Apple Silicon arm64 prebuilt; Intel Macs can build from source below), unzip it, and move BuildBeacon.app into /Applications.",
+      s1L1: "Open BuildBeacon. Prebuilt open-source releases are ad-hoc signed (not notarized yet), so on first launch after a browser download, Right-Click → Open (or run xattr -cr /Applications/BuildBeacon.app). By default it runs in Dock Only mode so your menu bar stays uncluttered.",
       s1L2: "Open Settings (⌘,) › General anytime to switch between Dock Only, Dock & Menu Bar, or Menu Bar Only, and enable Launch at Login.",
       s1L3: "Future releases are delivered automatically via Ed25519-signed Sparkle 2 updates (BuildBeacon › Check for Updates…).",
       s1BuildLocal: "Prefer building from source (macOS app + buildbeacon CLI)?",
@@ -55,7 +55,7 @@
         "While an agent is waiting, BuildBeacon tags that exact build row with a subtle ✦ Agent pill so you can see which agent is watching which commit.",
       s6Title: "Privacy, Security & FAQ",
       s6L1: "Does BuildBeacon send any analytics or use a proxy server? No. Every request goes straight from your Mac to Apple or GitHub. Zero telemetry.",
-      s6L2: "Why does macOS ask for Keychain access after an update? When you install a locally rebuilt unsigned binary, macOS may prompt once to trust the new binary's Keychain access. Signed Release builds preserve Keychain trust smoothly.",
+      s6L2: "Why does macOS Gatekeeper warn on first launch or ask for Keychain access after an update? Open-source GitHub Releases are currently ad-hoc signed (not Developer ID notarized; Sparkle updates are verified with Ed25519). On first launch after downloading via browser, Right-Click → Open or run xattr -cr /Applications/BuildBeacon.app. After replacing an ad-hoc binary, macOS may ask once to confirm Keychain access.",
       s6L3: "My project isn't showing up under ASC API. Open Settings › ASC API and check Discovered Projects. Ensure the API key has at least the Developer role and that the app has at least one Xcode Cloud workflow configured.",
       footerNote: "Independent open-source project. Not affiliated with Apple Inc.",
       footerHome: "← Back to Overview"
@@ -78,8 +78,8 @@
       toc6: "06 · 隐私与常见问题",
       s1Title: "安装与选择显示模式",
       s1Intro:
-        "前往 GitHub Releases 下载最新 macOS 压缩包（支持 macOS 15+ Apple Silicon / Intel），解压后将 BuildBeacon.app 拖入 /Applications。",
-      s1L1: "打开 BuildBeacon。默认采用「仅 Dock」模式并打开主窗口，不会占用宝贵的顶部菜单栏位置。",
+        "前往 GitHub Releases 下载最新 macOS 压缩包（macOS 15+，预编译版为 Apple Silicon arm64；Intel Mac 可按下方命令本地编译），解压后将 BuildBeacon.app 拖入 /Applications。",
+      s1L1: "打开 BuildBeacon。开源直发版本当前采用 ad-hoc 签名（暂未走 Apple 公证），首次从浏览器下载打开时可右键 → 打开（或执行 xattr -cr /Applications/BuildBeacon.app）。默认采用「仅 Dock」模式，不会占用菜单栏空间。",
       s1L2: "随时可在 设置 (⌘,) › General 中切换「仅 Dock」「Dock + 菜单栏」或「仅菜单栏」，并开启「开机自启动」。",
       s1L3: "后续版本通过 Ed25519 签名的 Sparkle 2 自动推送更新（菜单栏 BuildBeacon › Check for Updates…）。",
       s1BuildLocal: "如果你想从源码一键编译安装（同时安装 macOS App 与 buildbeacon CLI）：",
@@ -115,7 +115,7 @@
         "当某个 Agent 正在等待某个 commit 的构建时，BuildBeacon 会在对应构建行贴上柔和的 ✦ Agent 徽标，方便你一眼知道谁在盯哪个任务。",
       s6Title: "隐私、安全与常见问题",
       s6L1: "BuildBeacon 会收集统计数据或经过第三方中转服务器吗？完全不会。所有请求均由你的 Mac 直连 Apple 或 GitHub，零埋点。",
-      s6L2: "为什么本地重新编译后系统会弹钥匙串授权？未签名或重新签名的本地二进制首次读取 Keychain 时 macOS 会确认一次；官方 Releases 版本可平滑保留信任。",
+      s6L2: "为什么首次打开会提示 Gatekeeper，或更新后再次询问钥匙串授权？当前开源 Releases 采用 ad-hoc 签名（Sparkle 自动更新由 Ed25519 签名校验）。浏览器首次下载后可右键 → 打开或运行 xattr -cr /Applications/BuildBeacon.app；替换 ad-hoc 二进制后 macOS 可能会再次确认一次钥匙串访问授权。",
       s6L3: "ASC API 连上了但看不到某个项目？请在 设置 › ASC API 查看「Discovered Projects」列表，确认密钥具备 Developer 角色且该项目至少配置了一个 Xcode Cloud Workflow。",
       footerNote: "独立开源项目，与 Apple Inc. 无关。",
       footerHome: "← 返回首页"

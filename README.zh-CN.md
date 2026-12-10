@@ -6,7 +6,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [使用指南](https://leizikang.github.io/BuildBeacon/guide.html) · [更新日志](CHANGELOG.md)
 
-**克制、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
+**免费、MIT 开源、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
 
 > **在线交互预览：** https://leizikang.github.io/BuildBeacon/ · **完整上手指南：** https://leizikang.github.io/BuildBeacon/guide.html
 
@@ -60,13 +60,15 @@ flowchart LR
 完整安装、App Store Connect `.p8` 密钥配置、快捷键与常见问题请查看 **[在线使用指南](https://leizikang.github.io/BuildBeacon/guide.html)**。
 
 ### 下载或本地一键安装
-直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载预编译版本，或本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
+直接从 **[GitHub Releases](https://github.com/LeiZiKang/BuildBeacon/releases/latest)** 下载预编译版本（macOS 15+，预编译包为 Apple Silicon `arm64`；Intel Mac 可按下方命令本地编译），或本地克隆后一键编译安装到 `/Applications/BuildBeacon.app` 与 `~/.local/bin/buildbeacon`：
 ```bash
 git clone https://github.com/LeiZiKang/BuildBeacon.git
 cd BuildBeacon
 ./scripts/ship.sh --local-only
 ```
 也可以打开 `BuildBeacon.xcworkspace`，在 Xcode 中选中 **`BuildBeacon`** scheme 按 `⌘R` 运行（需要 macOS 15.0+）。
+
+> **首次打开 Gatekeeper 提示说明**：当前开源直发包采用 ad-hoc 签名（暂未做 Apple Developer ID 公证；Sparkle 自动更新由 Ed25519 签名校验）。首次从浏览器下载打开时，请右键 `BuildBeacon.app` → **打开**，或执行 `xattr -cr /Applications/BuildBeacon.app`。
 
 ### 一键同步更新本地 + Public（CI/CD）
 ```bash
@@ -92,6 +94,21 @@ npx skills add LeiZiKang/BuildBeacon --skill buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.claude/skills/buildbeacon
 ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
 ```
+
+---
+
+## 安全模型与已知限制
+
+### 安全与隐私
+- **私钥仅存钥匙串**：App Store Connect `.p8` 私钥仅存放在本机 macOS Keychain，绝不会写入 `~/.buildbeacon/`。
+- **本地签发、零中转**：ES256 JWT 由 Apple CryptoKit 在本机签发，所有请求直连 `api.appstoreconnect.apple.com` 或本机 `gh` CLI，无埋点、无统计、无第三方服务器。
+- **Agent 权限隔离**：Coding Agent 仅读取无密钥的 `~/.buildbeacon/state.json` 与 `events.jsonl`，全程接触不到 `.p8` 私钥。
+- **更新校验**：GitHub Pages 上的 `appcast.xml` 由 Ed25519 私钥签名，Sparkle 2 校验通过后才安装。
+
+### 已知限制
+- **当前为 ad-hoc 签名**：GitHub Releases 预编译包暂未做 Apple 公证，浏览器首次下载后需右键「打开」或运行 `xattr -cr /Applications/BuildBeacon.app`；更新替换 ad-hoc 二进制后，macOS 可能会再次询问一次钥匙串访问授权。
+- **预编译架构**：GitHub Releases 预编译产物当前为 Apple Silicon（`arm64`，macOS 15+）；Intel Mac 用户可通过 `./scripts/ship.sh --local-only` 本地编译。
+- **非沙盒本机工具**：有意关闭 App Sandbox，以便扫描本地 git 仓库、调用 `gh` CLI、解析本机应用图标并写入 `~/.buildbeacon/`。
 
 ---
 

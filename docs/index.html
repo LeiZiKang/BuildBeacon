@@ -3,8 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuildBeacon — Calm macOS Monitor for Xcode Cloud</title>
-  <meta name="description" content="A restrained, native macOS monitor for Xcode Cloud across every app in your Apple Developer team — with a live animated Dock icon, single-column editorial wallboard, run history, and coding-agent wakeup." />
+  <title>BuildBeacon — Free, MIT Open-Source macOS Monitor for Xcode Cloud</title>
+  <meta name="description" content="Free, MIT-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud across every app in your Apple Developer team — live animated Dock icon, calm editorial wallboard, run history, and zero-token coding-agent wakeup CLI." />
+  <meta name="keywords" content="Xcode Cloud monitor, macOS app, SwiftUI, App Store Connect API, TestFlight CI, coding agent CLI, Claude Code, Codex, open source, MIT license, BuildBeacon" />
+  <meta name="author" content="Levi (LeiZiKang)" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="canonical" href="https://leizikang.github.io/BuildBeacon/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://leizikang.github.io/BuildBeacon/llms.txt" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BuildBeacon" />
+  <meta property="og:title" content="BuildBeacon — Free, MIT Open-Source macOS Monitor for Xcode Cloud" />
+  <meta property="og:description" content="Track every Xcode Cloud build across your Apple apps in one quiet SwiftUI macOS window. Live Dock icon, run history, Keychain-only ASC key, and zero-token Coding Agent wakeup." />
+  <meta property="og:url" content="https://leizikang.github.io/BuildBeacon/" />
+  <meta property="og:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="BuildBeacon free MIT open-source macOS Xcode Cloud monitor preview" />
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@LeviLeiDev" />
+  <meta name="twitter:creator" content="@LeviLeiDev" />
+  <meta name="twitter:title" content="BuildBeacon — Free, MIT Open-Source macOS Monitor for Xcode Cloud" />
+  <meta name="twitter:description" content="Native SwiftUI macOS monitor for Xcode Cloud: live animated Dock icon, editorial wallboard, run history & zero-token coding-agent wakeup CLI. 100% local, free & MIT." />
+  <meta name="twitter:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
+  <meta name="twitter:image:alt" content="BuildBeacon macOS Editorial Wallboard preview" />
+
+  <!-- Structured Data (SEO & AI Search / GSO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "BuildBeacon",
+    "alternateName": "BuildBeacon for macOS",
+    "description": "Free, MIT-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud across every app in your Apple Developer team, featuring a live animated Dock icon, single-column editorial wallboard, project run history, and a reactive coding-agent wakeup CLI.",
+    "url": "https://leizikang.github.io/BuildBeacon/",
+    "downloadUrl": "https://github.com/LeiZiKang/BuildBeacon/releases/latest",
+    "installUrl": "https://leizikang.github.io/BuildBeacon/guide.html",
+    "codeRepository": "https://github.com/LeiZiKang/BuildBeacon",
+    "softwareVersion": "0.5.2",
+    "operatingSystem": "macOS 15.0+",
+    "applicationCategory": "DeveloperApplication",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "image": "https://leizikang.github.io/BuildBeacon/assets/og-card.png",
+    "screenshot": "https://leizikang.github.io/BuildBeacon/assets/og-card.png",
+    "author": {
+      "@type": "Person",
+      "name": "Levi",
+      "url": "https://github.com/LeiZiKang",
+      "sameAs": [
+        "https://github.com/LeiZiKang",
+        "https://x.com/LeviLeiDev"
+      ]
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "Live animated macOS Dock icon with active build count and Dock-Only default mode",
+      "Single-column Editorial SwiftUI wallboard with instant Cmd+F search",
+      "Project Run History with success rate, average duration, and 14-run health strip",
+      "Single read-only App Store Connect .p8 API key auto-discovery stored in macOS Keychain",
+      "Zero-config GitHub CLI fallback mode",
+      "Companion buildbeacon CLI and Agent Skill for zero-token coding-agent wakeup",
+      "Ed25519-signed Sparkle 2 automatic updates and native Launch at Login"
+    ]
+  }
+  </script>
+
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="assets/app-icon.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -49,6 +121,8 @@
         <a class="secondary-btn" href="guide.html" data-i18n="ctaGuide">Read the Guide →</a>
       </div>
       <div class="trust-row">
+        <span data-i18n="trustMit">Free &amp; MIT Open-Source</span>
+        <span>·</span>
         <span data-i18n="trustSwift">Pure SwiftUI · macOS 15+</span>
         <span>·</span>
         <span data-i18n="trustDock">Dock-Only by Default</span>
@@ -142,6 +216,13 @@
         <div class="changelog-list">
           <article class="cl-entry">
             <div class="cl-meta">
+              <span class="cl-ver mono">v0.5.2</span>
+              <span class="cl-date mono">2026-12-10</span>
+            </div>
+            <p data-i18n="cl052">Refined Editorial UI micro-details with monochrome segmented controls, unified obsidian beacon app icon, redesigned interactive GitHub Pages + dedicated Usage Guide, and hardened Pages CI.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
               <span class="cl-ver mono">v0.5.1</span>
               <span class="cl-date mono">2026-12-10</span>
             </div>
@@ -153,13 +234,6 @@
               <span class="cl-date mono">2026-12-10</span>
             </div>
             <p data-i18n="cl050">Live animated Dock icon with active build count, single-column Linear-inspired Editorial Main Window redesign, and inline relative sync time.</p>
-          </article>
-          <article class="cl-entry">
-            <div class="cl-meta">
-              <span class="cl-ver mono">v0.4.1</span>
-              <span class="cl-date mono">2026-12-10</span>
-            </div>
-            <p data-i18n="cl041">Native Launch at Login via SMAppService, Sparkle 2 Ed25519-signed automatic updates, and clickable Project Run History with 14-run health timeline.</p>
           </article>
         </div>
       </div>
