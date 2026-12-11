@@ -10,11 +10,26 @@ final class ProjectIconStore {
     static let shared = ProjectIconStore()
 
     private(set) var icons: [String: NSImage] = [:]
+    var customEmojis: [String: String] = [:]
     private var inFlight: Set<String> = []
     private var missed: Set<String> = []
 
     func icon(for projectID: String) -> NSImage? {
         icons[projectID]
+    }
+
+    func customEmoji(for projectID: String) -> String? {
+        guard let raw = customEmojis[projectID]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else {
+            return nil
+        }
+        return raw
+    }
+
+    func syncCustomEmojis(_ map: [String: String]) {
+        if customEmojis != map {
+            customEmojis = map
+        }
     }
 
     func resolveIfNeeded(for group: ProjectBuildGroup) {
@@ -24,10 +39,16 @@ final class ProjectIconStore {
         inFlight.insert(key)
 
         let candidates = Self.candidateNames(for: group)
-        let remoteURL = group.appIconURL
+        var remoteURLs: [URL] = []
+        if let remoteURL = group.appIconURL {
+            remoteURLs.append(remoteURL)
+        }
+        if group.primarySource == .githubActions {
+            remoteURLs.append(contentsOf: WebFaviconLookup.githubPagesFaviconCandidates(for: group.projectID))
+        }
 
         Task {
-            let resolved = await ProjectIconLookup.resolve(candidates: candidates, remoteURL: remoteURL)
+            let resolved = await ProjectIconLookup.resolve(candidates: candidates, remoteURLs: remoteURLs)
             self.inFlight.remove(key)
             if let image = resolved?.makeNSImage() {
                 self.icons[key] = image
@@ -95,18 +116,14 @@ private enum ResolvedIconPayload: Sendable {
 
 /// Performs non-blocking local & remote icon discovery off the main actor.
 private enum ProjectIconLookup {
-    static func resolve(candidates: [String], remoteURL: URL?) async -> ResolvedIconPayload? {
+    static func resolve(candidates: [String], remoteURLs: [URL]) async -> ResolvedIconPayload? {
         if let local = await Task.detached(priority: .utility, operation: {
             findLocalIcon(candidates: candidates)
         }).value {
             return local
         }
 
-        if let remoteURL,
-           let (data, response) = try? await URLSession.shared.data(from: remoteURL),
-           let http = response as? HTTPURLResponse,
-           (200..<300).contains(http.statusCode),
-           !data.isEmpty {
+        if let data = await WebFaviconLookup.fetchFirstValidImage(from: remoteURLs) {
             return .imageData(data)
         }
 
@@ -275,8 +292,13 @@ private enum ProjectIconLookup {
                 }
             }
 
-            if matched, let icon = findLargestAppIconPNG(in: repo, fm: fm) {
-                return icon
+            if matched {
+                if let icon = findLargestAppIconPNG(in: repo, fm: fm) {
+                    return icon
+                }
+                if let webData = WebFaviconLookup.findLocalWebIconData(in: repo, fm: fm) {
+                    return .imageData(webData)
+                }
             }
         }
         return nil

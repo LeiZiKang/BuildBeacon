@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 final class MenuBarIconAnimator {
     private var currentState: MenuBarIconState = .idle
+    private var currentGlyph: MenuBarSourceGlyph = .cloud
     private var lastDisplayCount: Int = 1
     private var budProgress: CGFloat = 0.0
     private var targetBudProgress: CGFloat = 0.0
@@ -37,6 +38,7 @@ final class MenuBarIconAnimator {
             lastDisplayCount = nextState.activeCount
         }
         currentState = nextState
+        currentGlyph = MenuBarSourceGlyph.from(summary: summary)
         targetBudProgress = nextState.hasRunningTasks ? 1.0 : 0.0
 
         renderNow()
@@ -47,6 +49,7 @@ final class MenuBarIconAnimator {
         guard isVisible, let host = statusBarHost else { return }
         let appearance = MenuBarIconRenderer.appearance(
             state: currentState,
+            glyph: currentGlyph,
             displayCount: lastDisplayCount,
             budProgress: budProgress,
             ringPhase: ringPhase,
@@ -110,25 +113,27 @@ final class MenuBarIconAnimator {
 // MARK: - Preview Lab Views (hosted by #Preview blocks in MenuBarIconRenderer.swift)
 
 struct MenuBarIconStatesPreview: View {
-    private let staticStates: [(String, MenuBarIconState)] = [
-        ("Idle (0)", .idle),
-        ("All Clear", .succeeded),
-        ("Failed", .failed(count: 2)),
-        ("1 Running", .active(count: 1)),
-        ("3 Running", .active(count: 3))
+    private let staticStates: [(String, MenuBarIconState, MenuBarSourceGlyph)] = [
+        ("Idle (0)", .idle, .cloud),
+        ("All Clear", .succeeded, .cloud),
+        ("XC Failed", .failed(count: 2), .cloud),
+        ("XC 1 Run", .active(count: 1), .cloud),
+        ("XC 3 Run", .active(count: 3), .cloud),
+        ("GH 1 Run", .active(count: 1), .github),
+        ("GH Failed", .failed(count: 1), .github)
     ]
     private let birthSteps: [CGFloat] = [0.0, 0.25, 0.50, 0.75, 1.0]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             menuBarRow("Dark Menu Bar · States", isDark: true) {
-                ForEach(staticStates, id: \.0) { label, state in
-                    menuBarIconTile(label: label, state: state, isDark: true)
+                ForEach(staticStates, id: \.0) { label, state, glyph in
+                    menuBarIconTile(label: label, state: state, glyph: glyph, isDark: true)
                 }
             }
             menuBarRow("Light Menu Bar · States", isDark: false) {
-                ForEach(staticStates, id: \.0) { label, state in
-                    menuBarIconTile(label: label, state: state, isDark: false)
+                ForEach(staticStates, id: \.0) { label, state, glyph in
+                    menuBarIconTile(label: label, state: state, glyph: glyph, isDark: false)
                 }
             }
             menuBarRow("Circle Birth Sequence (0% → 100%, 2× zoom)", isDark: true) {
@@ -172,8 +177,8 @@ struct MenuBarIconStatesPreview: View {
         }
     }
 
-    private func menuBarIconTile(label: String, state: MenuBarIconState, isDark: Bool) -> some View {
-        let img = MenuBarIconRenderer.renderPreviewImage(state: state, isDarkMenuBar: isDark)
+    private func menuBarIconTile(label: String, state: MenuBarIconState, glyph: MenuBarSourceGlyph, isDark: Bool) -> some View {
+        let img = MenuBarIconRenderer.renderPreviewImage(state: state, glyph: glyph, isDarkMenuBar: isDark)
         return VStack(spacing: 6) {
             Image(nsImage: img)
                 .interpolation(.high)

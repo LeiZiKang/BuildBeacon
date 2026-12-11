@@ -98,11 +98,13 @@ public struct BeaconStateSnapshot: Codable, Equatable, Sendable {
     public let totalProjects: Int
     public let builds: [CloudBuildRun]
     public let projectFreshness: [String: ProjectFreshness]?
+    public let computeBudget: ComputeBudgetSnapshot?
 
     public init(
         updatedAt: Date = Date(),
         builds: [CloudBuildRun],
-        projectFreshness: [String: ProjectFreshness]? = nil
+        projectFreshness: [String: ProjectFreshness]? = nil,
+        computeBudget: ComputeBudgetSnapshot? = nil
     ) {
         let summary = DashboardSummary.from(runs: builds, freshness: projectFreshness ?? [:])
         self.updatedAt = updatedAt
@@ -112,6 +114,7 @@ public struct BeaconStateSnapshot: Codable, Equatable, Sendable {
         self.totalProjects = summary.totalProjects
         self.builds = builds
         self.projectFreshness = projectFreshness
+        self.computeBudget = computeBudget
     }
 }
 
@@ -132,6 +135,7 @@ public struct AgentEventBus: Sendable {
     public var stateFileURL: URL { baseDirectory.appending(path: "state.json") }
     public var eventsFileURL: URL { baseDirectory.appending(path: "events.jsonl") }
     public var watchesFileURL: URL { baseDirectory.appending(path: "watches.json") }
+    public var usageCacheFileURL: URL { baseDirectory.appending(path: "usage-cache.json") }
     public var diagnosticsDirectoryURL: URL {
         baseDirectory.appending(path: "diagnostics", directoryHint: .isDirectory)
     }
@@ -150,13 +154,15 @@ public struct AgentEventBus: Sendable {
     public func writeSnapshot(
         builds: [CloudBuildRun],
         updatedAt: Date = Date(),
-        projectFreshness: [String: ProjectFreshness]? = nil
+        projectFreshness: [String: ProjectFreshness]? = nil,
+        computeBudget: ComputeBudgetSnapshot? = nil
     ) throws {
         try ensureDirectory()
         let snapshot = BeaconStateSnapshot(
             updatedAt: updatedAt,
             builds: builds,
-            projectFreshness: projectFreshness
+            projectFreshness: projectFreshness,
+            computeBudget: computeBudget
         )
         let data = try Self.makeEncoder(pretty: true).encode(snapshot)
         try data.write(to: stateFileURL, options: .atomic)
@@ -222,6 +228,17 @@ public struct AgentEventBus: Sendable {
         existing.removeAll { $0.id == id }
         try saveWatches(existing)
         return existing
+    }
+
+    public func readComputeUsageCache() -> [String: CachedRunComputeUsage] {
+        guard let data = try? Data(contentsOf: usageCacheFileURL) else { return [:] }
+        return (try? Self.makeDecoder().decode([String: CachedRunComputeUsage].self, from: data)) ?? [:]
+    }
+
+    public func writeComputeUsageCache(_ cache: [String: CachedRunComputeUsage]) throws {
+        try ensureDirectory()
+        let data = try Self.makeEncoder(pretty: true).encode(cache)
+        try data.write(to: usageCacheFileURL, options: .atomic)
     }
 
     // MARK: - Failure Diagnostics Cache

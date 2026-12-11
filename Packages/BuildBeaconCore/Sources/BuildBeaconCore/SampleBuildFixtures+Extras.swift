@@ -307,4 +307,28 @@ extension SampleBuildFixtures {
             ]
         )
     }
+
+    public static func computeBudgetSnapshot(
+        budgetHours: Int = 25,
+        resetDay: Int = 27,
+        now: Date = Date()
+    ) -> ComputeBudgetSnapshot {
+        let cycle = ComputeCycleWindow.current(resetDay: resetDay, now: now)
+        let breakdown = [
+            ProjectComputeUsage(projectID: "proj-kestrel", projectName: "Kestrel Notes", computeSeconds: 7_320, runCount: 28),
+            ProjectComputeUsage(projectID: "proj-loom", projectName: "Loom Camera", computeSeconds: 5_100, runCount: 19),
+            ProjectComputeUsage(projectID: "proj-pebble", projectName: "Pebble Timer", computeSeconds: 3_780, runCount: 14),
+            ProjectComputeUsage(projectID: "proj-harbor", projectName: "Harbor Weather", computeSeconds: 2_400, runCount: 11)
+        ]
+        return ComputeBudgetSnapshot(
+            updatedAt: now,
+            cycleStart: cycle.start,
+            nextReset: cycle.nextReset,
+            budgetHours: budgetHours,
+            usedSeconds: breakdown.reduce(0) { $0 + $1.computeSeconds },
+            totalRuns: breakdown.reduce(0) { $0 + $1.runCount },
+            projectBreakdown: breakdown,
+            isEstimated: true
+        )
+    }
 }

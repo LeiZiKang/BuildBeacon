@@ -172,9 +172,35 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            computeBudgetSection
+
             ASCProjectsSection(store: store, draftCredentials: draftCredentials)
         }
         .formStyle(.grouped)
+    }
+
+    private var computeBudgetSection: some View {
+        Section {
+            Toggle("Show monthly compute budget strip", isOn: binding(\.showComputeBudget))
+            if store.preferences.showComputeBudget {
+                Picker("Monthly Plan", selection: budgetHoursBinding) {
+                    ForEach(ComputeBudgetPlan.allCases) { plan in
+                        Text(plan.title).tag(plan.rawValue)
+                    }
+                }
+                Stepper(
+                    "Monthly reset day: Day \(store.preferences.computeBudgetResetDay)",
+                    value: resetDayBinding,
+                    in: 1...31
+                )
+            }
+        } header: {
+            Text("Xcode Cloud Monthly Budget (Estimated)")
+        } footer: {
+            Text("Apple's public ASC REST API does not expose billing quotas directly, so BuildBeacon estimates usage from per-action compute durations since your reset day and caches completed runs locally.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var generalTab: some View {
@@ -297,6 +323,31 @@ struct SettingsView: View {
             get: { launchAtLogin.isEnabled },
             set: { enabled in
                 launchAtLogin.setEnabled(enabled)
+            }
+        )
+    }
+
+    private var budgetHoursBinding: Binding<Int> {
+        Binding(
+            get: { store.preferences.computeBudgetHours },
+            set: { newValue in
+                var updated = store.preferences
+                updated.computeBudgetHours = newValue
+                store.savePreferences(updated)
+                store.recalculateComputeBudgetFromCache()
+            }
+        )
+    }
+
+    private var resetDayBinding: Binding<Int> {
+        Binding(
+            get: { store.preferences.computeBudgetResetDay },
+            set: { newValue in
+                var updated = store.preferences
+                updated.computeBudgetResetDay = newValue
+                store.savePreferences(updated)
+                store.recalculateComputeBudgetFromCache()
+                Task { await store.refreshComputeBudget(force: true) }
             }
         )
     }

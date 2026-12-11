@@ -101,6 +101,7 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
         let state = MenuBarIconState.from(summary: summary)
         let appearance = MenuBarIconRenderer.appearance(
             state: state,
+            glyph: MenuBarSourceGlyph.from(summary: summary),
             displayCount: max(1, state.activeCount),
             budProgress: state.hasRunningTasks ? 1.0 : 0.0,
             ringPhase: 0,
@@ -147,11 +148,13 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
 
     func schedulePresentationSync() {
         guard !AppPresentationCoordinator.isRunningInPreview, let store else { return }
+        ProjectIconStore.shared.syncCustomEmojis(store.preferences.customProjectIcons)
         let targetMode = store.preferences.displayMode.kitMode
         let summary = store.summary
         let state = MenuBarIconState.from(summary: summary)
         let appearance = MenuBarIconRenderer.appearance(
             state: state,
+            glyph: MenuBarSourceGlyph.from(summary: summary),
             displayCount: max(1, state.activeCount),
             budProgress: state.hasRunningTasks ? 1.0 : 0.0,
             ringPhase: 0,
