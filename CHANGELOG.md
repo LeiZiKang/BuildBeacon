@@ -3,6 +3,12 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.11] — 2026-12-11
+
+### Added
+- **Traffic-Light Colored Menu Bar Icon**: Replaced the monochrome cloud template icon with a crisp `@2x` colored traffic-light ring (`MenuBarIconRenderer`) mirroring the live Dock icon — **Blue** when idle or running active builds (with active count centered inside the ring), **Green** (`✓`) when all Xcode Cloud projects are healthy, and **Yellow / Amber** when builds fail (with failed count centered) or ASC auth is stale (`!`), legible on both Light and Dark macOS menu bars.
+- **Reusable `MacPresentationKit` (`0.1.0`) + `presentation-defaults.json`**: Extracted the three-mode macOS Dock/Menu Bar presentation engine into a standalone MIT Swift Package (`https://github.com/LeiZiKang/MacPresentationKit`) and embedded it in BuildBeacon via a bundled `Apps/macOS/Resources/presentation-defaults.json`.
+
 ## [0.5.10] — 2026-12-11
 
 ### Fixed
