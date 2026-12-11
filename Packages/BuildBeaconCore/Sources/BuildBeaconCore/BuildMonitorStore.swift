@@ -139,6 +139,7 @@ public final class BuildMonitorStore {
             self.projectFreshness = FreshnessTracker.seedFromSnapshot(persisted)
             self.diagnosticsByRunID = eventBus.readAllDiagnostics()
             self.computeBudget = persisted?.computeBudget
+            self.recalculateLegacyBudgetIfNeeded()
         }
     }
 
