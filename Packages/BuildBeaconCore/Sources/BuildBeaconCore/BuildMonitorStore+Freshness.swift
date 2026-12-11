@@ -20,6 +20,7 @@ extension BuildMonitorStore {
     func recordRefreshFailure(
         ascError: Error?,
         ghError: Error?,
+        ghaError: Error? = nil,
         errors: [String],
         checkedAt: Date
     ) {
@@ -42,6 +43,16 @@ extension BuildMonitorStore {
                 source: .githubChecks,
                 reason: FreshnessTracker.classify(error: ghError),
                 errorMessage: ghError.localizedDescription,
+                fallbackCheckedAt: fallbackTimestamp
+            )
+        }
+        if let ghaError {
+            updatedFreshness = FreshnessTracker.markingSourceStale(
+                existing: updatedFreshness,
+                builds: builds,
+                source: .githubActions,
+                reason: FreshnessTracker.classify(error: ghaError),
+                errorMessage: ghaError.localizedDescription,
                 fallbackCheckedAt: fallbackTimestamp
             )
         }

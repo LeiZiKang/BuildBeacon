@@ -11,6 +11,7 @@ struct HistoryRunRow: View {
     var isExpanded: Bool = false
     var liveTick: Bool = true
     var fixedNow: Date? = nil
+    var onInspect: (() -> Void)? = nil
     var onToggleExpand: (() -> Void)? = nil
     var onRefreshDiagnostics: (() -> Void)? = nil
     var onOpen: (URL) -> Void
@@ -24,7 +25,9 @@ struct HistoryRunRow: View {
     var body: some View {
         VStack(spacing: 0) {
             Button {
-                if canExpandFailure {
+                if let onInspect {
+                    onInspect()
+                } else if canExpandFailure {
                     onToggleExpand?()
                 } else if let url = build.webURL {
                     onOpen(url)
@@ -99,7 +102,7 @@ struct HistoryRunRow: View {
                             .foregroundStyle(.tertiary)
                     }
 
-                    Image(systemName: canExpandFailure ? (isExpanded ? "chevron.up" : "chevron.down") : "arrow.up.right")
+                    Image(systemName: onInspect != nil ? "chevron.right" : (canExpandFailure ? (isExpanded ? "chevron.up" : "chevron.down") : "arrow.up.right"))
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(canExpandFailure || isHovering ? Color.secondary : Color.clear)
                         .frame(width: 14)
@@ -122,7 +125,7 @@ struct HistoryRunRow: View {
                     isHovering = hovering
                 }
             }
-            .help(canExpandFailure ? "Inspect build errors and test failures" : (build.webURL?.absoluteString ?? "Open build logs"))
+            .help(onInspect != nil ? "Inspect build details" : (canExpandFailure ? "Inspect build errors and test failures" : (build.webURL?.absoluteString ?? "Open build logs")))
 
             if isExpanded && build.state == .failed {
                 FailureDiagnosticsPanel(

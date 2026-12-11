@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		005EA2B17E88D98B30EEFD82 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9157DA0DFBE13611F8840C50 /* Assets.xcassets */; };
+		0808B8D652BDE8A5F2E622C2 /* BuildDetailPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01C314784672CB69DBDCC3A /* BuildDetailPreviews.swift */; };
 		0D6E6056114DA37DD93B13B9 /* BuildBeaconCore in Frameworks */ = {isa = PBXBuildFile; productRef = 453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */; };
 		0FE6BFB43B27F392F9D6313B /* ProjectSectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7745526CE2D2832478D6E90 /* ProjectSectionHeader.swift */; };
 		2963A6DC3C9D2885A8774617 /* ASCProjectsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */; };
@@ -29,14 +30,17 @@
 		881200150DBAB3744D3C7974 /* EditorialSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB364C68F2F5A094F35EFF52 /* EditorialSegmentedControl.swift */; };
 		895A9F8177DE714EBD443E50 /* DockIconImageRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */; };
 		8B012A8267D23133A0464374 /* SparkleUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77494862C2CF06A43860CE5B /* SparkleUpdater.swift */; };
+		8E0E31776BBEA5C1612B7DAB /* BuildDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A991304B4C434C7A02C1F16 /* BuildDetailView.swift */; };
 		98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */; };
 		A790F6BD2C256C55395A33E8 /* UpdatesSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC67559D335BB15E39E3786 /* UpdatesSettingsTab.swift */; };
 		A9B40F473C75825A5FFA4730 /* HistoryRunRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF168A4B47DCDC181647FFA /* HistoryRunRow.swift */; };
 		B297A31ED079C730F79CF8B7 /* ToolbarRefreshControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA23688DCAF97D1DA620C4B8 /* ToolbarRefreshControl.swift */; };
+		B2D72EAEC897C3193BC3E436 /* GitHubSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941ED1B102F908ABDDCA9885 /* GitHubSettingsTab.swift */; };
 		BD6CD7B389811831E54EB4BE /* WindowPinAccessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0AC107B9D52D6773D31734 /* WindowPinAccessor.swift */; };
 		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
 		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
 		C812BEC26AC5DD4819C2D987 /* presentation-defaults.json in Resources */ = {isa = PBXBuildFile; fileRef = 028B0358964B1A68245D8D49 /* presentation-defaults.json */; };
+		CB0E9A12DBEE013062D4CC35 /* BuildActionTimelineCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10008DD877BA091C759DB601 /* BuildActionTimelineCard.swift */; };
 		CF847DDCB6FDF30EE7B0627F /* MenuBarIconAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA413C2C948A48BB3912BC /* MenuBarIconAnimator.swift */; };
 		D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */; };
 		DA0027CDA589AD94F04DCE4C /* LiveDockIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812D33015E109879334227D3 /* LiveDockIcon.swift */; };
@@ -45,6 +49,7 @@
 
 /* Begin PBXFileReference section */
 		028B0358964B1A68245D8D49 /* presentation-defaults.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "presentation-defaults.json"; sourceTree = "<group>"; };
+		10008DD877BA091C759DB601 /* BuildActionTimelineCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildActionTimelineCard.swift; sourceTree = "<group>"; };
 		12AA4A60081387EE1E4F4A4D /* FreshnessViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreshnessViews.swift; sourceTree = "<group>"; };
 		13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BuildBeaconCore; path = ../../Packages/BuildBeaconCore; sourceTree = SOURCE_ROOT; };
 		2CC67559D335BB15E39E3786 /* UpdatesSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesSettingsTab.swift; sourceTree = "<group>"; };
@@ -56,6 +61,7 @@
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIconImageRenderer.swift; sourceTree = "<group>"; };
 		77494862C2CF06A43860CE5B /* SparkleUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdater.swift; sourceTree = "<group>"; };
+		7A991304B4C434C7A02C1F16 /* BuildDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildDetailView.swift; sourceTree = "<group>"; };
 		7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASCProjectsSection.swift; sourceTree = "<group>"; };
 		7DBA413C2C948A48BB3912BC /* MenuBarIconAnimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconAnimator.swift; sourceTree = "<group>"; };
 		80666E042EB6CF77308898F8 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
@@ -63,9 +69,11 @@
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHooksSettingsTab.swift; sourceTree = "<group>"; };
 		9157DA0DFBE13611F8840C50 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		941ED1B102F908ABDDCA9885 /* GitHubSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubSettingsTab.swift; sourceTree = "<group>"; };
 		9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
 		A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildVisuals.swift; sourceTree = "<group>"; };
 		AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		B01C314784672CB69DBDCC3A /* BuildDetailPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildDetailPreviews.swift; sourceTree = "<group>"; };
 		BBA871C73B29C4D13E2886EC /* PreviewScenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewScenarios.swift; sourceTree = "<group>"; };
 		CA23688DCAF97D1DA620C4B8 /* ToolbarRefreshControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarRefreshControl.swift; sourceTree = "<group>"; };
 		CF597E8F0D9BC929FB3510EA /* BeaconTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeaconTheme.swift; sourceTree = "<group>"; };
@@ -125,13 +133,17 @@
 				ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */,
 				7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */,
 				CF597E8F0D9BC929FB3510EA /* BeaconTheme.swift */,
+				10008DD877BA091C759DB601 /* BuildActionTimelineCard.swift */,
 				F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */,
 				477A2945E2CC6DCD241CF286 /* BuildBeaconCommands.swift */,
+				B01C314784672CB69DBDCC3A /* BuildDetailPreviews.swift */,
+				7A991304B4C434C7A02C1F16 /* BuildDetailView.swift */,
 				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
 				7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */,
 				EB364C68F2F5A094F35EFF52 /* EditorialSegmentedControl.swift */,
 				F18281F9E98C2C03A0C89E94 /* FailureDiagnosticsPanel.swift */,
 				12AA4A60081387EE1E4F4A4D /* FreshnessViews.swift */,
+				941ED1B102F908ABDDCA9885 /* GitHubSettingsTab.swift */,
 				3CF168A4B47DCDC181647FFA /* HistoryRunRow.swift */,
 				325FCEECC005B4AF8946F420 /* LaunchAtLoginController.swift */,
 				812D33015E109879334227D3 /* LiveDockIcon.swift */,
@@ -248,13 +260,17 @@
 				2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */,
 				98E9967AEBBF8936B5F575C8 /* AppPresentationController.swift in Sources */,
 				572674EA9488D8688B336D8E /* BeaconTheme.swift in Sources */,
+				CB0E9A12DBEE013062D4CC35 /* BuildActionTimelineCard.swift in Sources */,
 				C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */,
 				345DA13CF901768EDCC7A753 /* BuildBeaconCommands.swift in Sources */,
+				0808B8D652BDE8A5F2E622C2 /* BuildDetailPreviews.swift in Sources */,
+				8E0E31776BBEA5C1612B7DAB /* BuildDetailView.swift in Sources */,
 				4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */,
 				895A9F8177DE714EBD443E50 /* DockIconImageRenderer.swift in Sources */,
 				881200150DBAB3744D3C7974 /* EditorialSegmentedControl.swift in Sources */,
 				2BDF3DE9976DF75769E1DFCD /* FailureDiagnosticsPanel.swift in Sources */,
 				38543F57F51252569D8308AD /* FreshnessViews.swift in Sources */,
+				B2D72EAEC897C3193BC3E436 /* GitHubSettingsTab.swift in Sources */,
 				A9B40F473C75825A5FFA4730 /* HistoryRunRow.swift in Sources */,
 				5B9D34C977B3D3B667AE2B22 /* LaunchAtLoginController.swift in Sources */,
 				DA0027CDA589AD94F04DCE4C /* LiveDockIcon.swift in Sources */,

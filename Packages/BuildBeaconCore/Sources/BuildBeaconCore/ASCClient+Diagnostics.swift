@@ -6,6 +6,56 @@ extension ASCClient {
     private static let maxWarningIssues = 10
     private static let maxTestFailures = 30
 
+    /// Fetches live or completed action progress, issues (errors + warnings), and test failures for any build run.
+    public func fetchBuildDetail(
+        credentials: ASCCredentials,
+        for run: CloudBuildRun,
+        now: Date = Date()
+    ) async throws -> BuildRunDetail {
+        let token = try ASCJWTGenerator.makeToken(credentials: credentials, now: now)
+        let actionsURL = baseURL
+            .appending(path: "ciBuildRuns/\(run.id)/actions")
+            .appending(queryItems: [URLQueryItem(name: "limit", value: "50")])
+        let actionsData = try await get(url: actionsURL, token: token)
+        let actionDetails = try Self.decodeBuildActionDetails(from: actionsData)
+
+        let inspectable = actionDetails.filter { action in
+            action.state == .failed || action.hasIssues || (run.state == .failed && !action.state.isActive)
+        }
+
+        let collected = await withTaskGroup(
+            of: (issues: [BuildIssueDiagnostic], tests: [BuildTestFailureDiagnostic]).self
+        ) { group in
+            for action in inspectable {
+                group.addTask { [self] in
+                    let issues = await self.fetchActionIssues(actionID: action.id, actionName: action.name, token: token)
+                    let shouldFetchTests = action.actionType.uppercased() == "TEST"
+                        && (action.state == .failed || action.testFailureCount > 0)
+                    let tests = shouldFetchTests
+                        ? await self.fetchActionTestFailures(actionID: action.id, actionName: action.name, token: token)
+                        : []
+                    return (issues, tests)
+                }
+            }
+            var allIssues: [BuildIssueDiagnostic] = []
+            var allTests: [BuildTestFailureDiagnostic] = []
+            for await item in group {
+                allIssues.append(contentsOf: item.issues)
+                allTests.append(contentsOf: item.tests)
+            }
+            return (allIssues, allTests)
+        }
+
+        return BuildRunDetail(
+            runID: run.id,
+            fetchedAt: now,
+            source: .appStoreConnect,
+            actions: actionDetails,
+            issues: Self.compactIssues(collected.0),
+            testFailures: Self.compactTestFailures(collected.1)
+        )
+    }
+
     /// Fetches failed actions, compiler/build issues, and failed test results for an Xcode Cloud build run.
     public func fetchFailureDiagnostics(
         credentials: ASCCredentials,
@@ -64,11 +114,15 @@ extension ASCClient {
     }
 
     private func fetchActionIssues(action: BuildActionDiagnostic, token: String) async -> [BuildIssueDiagnostic] {
+        await fetchActionIssues(actionID: action.id, actionName: action.name, token: token)
+    }
+
+    private func fetchActionIssues(actionID: String, actionName: String, token: String) async -> [BuildIssueDiagnostic] {
         let url = baseURL
-            .appending(path: "ciBuildActions/\(action.id)/issues")
+            .appending(path: "ciBuildActions/\(actionID)/issues")
             .appending(queryItems: [URLQueryItem(name: "limit", value: "50")])
         guard let data = try? await get(url: url, token: token),
-              let decoded = try? Self.decodeIssues(from: data, actionName: action.name) else {
+              let decoded = try? Self.decodeIssues(from: data, actionName: actionName) else {
             return []
         }
         return decoded
@@ -78,17 +132,57 @@ extension ASCClient {
         action: BuildActionDiagnostic,
         token: String
     ) async -> [BuildTestFailureDiagnostic] {
+        await fetchActionTestFailures(actionID: action.id, actionName: action.name, token: token)
+    }
+
+    private func fetchActionTestFailures(
+        actionID: String,
+        actionName: String,
+        token: String
+    ) async -> [BuildTestFailureDiagnostic] {
         let url = baseURL
-            .appending(path: "ciBuildActions/\(action.id)/testResults")
+            .appending(path: "ciBuildActions/\(actionID)/testResults")
             .appending(queryItems: [URLQueryItem(name: "limit", value: "50")])
         guard let data = try? await get(url: url, token: token),
-              let decoded = try? Self.decodeTestFailures(from: data, actionName: action.name) else {
+              let decoded = try? Self.decodeTestFailures(from: data, actionName: actionName) else {
             return []
         }
         return decoded
     }
 
     // MARK: - Testable Decoders
+
+    public static func decodeBuildActionDetails(from data: Data) throws -> [BuildActionDetail] {
+        let envelope: ASCBuildActionsResponse
+        do {
+            envelope = try JSONDecoder().decode(ASCBuildActionsResponse.self, from: data)
+        } catch {
+            throw ASCClientError.decodingFailed(error.localizedDescription)
+        }
+
+        return envelope.data.map { raw in
+            let typeLabel = raw.attributes.actionType ?? "BUILD"
+            let name = raw.attributes.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedName = (name?.isEmpty == false ? name! : typeLabel.capitalized)
+            let state = mapState(
+                progress: raw.attributes.executionProgress,
+                completion: raw.attributes.completionStatus
+            )
+            let counts = raw.attributes.issueCounts
+            return BuildActionDetail(
+                id: raw.id,
+                name: resolvedName,
+                actionType: typeLabel,
+                state: state,
+                startedAt: parseISO8601(raw.attributes.startedDate),
+                finishedAt: parseISO8601(raw.attributes.finishedDate),
+                errorCount: counts?.errors ?? 0,
+                warningCount: counts?.warnings ?? 0,
+                testFailureCount: counts?.testFailures ?? 0,
+                analyzerWarningCount: counts?.analyzerWarnings ?? 0
+            )
+        }
+    }
 
     public static func decodeBuildActions(from data: Data) throws -> [BuildActionDiagnostic] {
         let envelope: ASCBuildActionsResponse
@@ -217,6 +311,8 @@ private struct ASCBuildActionsResponse: Decodable {
             let actionType: String?
             let executionProgress: String?
             let completionStatus: String?
+            let startedDate: String?
+            let finishedDate: String?
             let issueCounts: IssueCounts?
 
             struct IssueCounts: Decodable {

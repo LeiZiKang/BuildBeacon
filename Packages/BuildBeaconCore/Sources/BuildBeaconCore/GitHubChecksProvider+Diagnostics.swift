@@ -1,6 +1,20 @@
 import Foundation
 
 extension GitHubChecksProvider {
+    /// Fetches detailed check-run output for any GitHub Checks build run.
+    public func fetchBuildDetail(
+        for run: CloudBuildRun,
+        now: Date = Date()
+    ) async throws -> BuildRunDetail {
+        let diag = try await fetchFailureDiagnostics(for: run, now: now)
+        return BuildRunDetail(
+            runID: run.id,
+            fetchedAt: now,
+            source: .githubChecks,
+            rawSummary: diag.rawSummary
+        )
+    }
+
     /// Fetches detailed check-run output (`title`, `summary`, `text`) for a failed GitHub Checks build.
     public func fetchFailureDiagnostics(
         for run: CloudBuildRun,

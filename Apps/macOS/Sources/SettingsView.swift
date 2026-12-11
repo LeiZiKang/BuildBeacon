@@ -19,7 +19,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .asc: return "ASC API"
-            case .github: return "GitHub CLI"
+            case .github: return "GitHub"
             case .agents: return "Agent Hooks"
             case .updates: return "Updates"
             case .general: return "General"
@@ -70,7 +70,7 @@ struct SettingsView: View {
             Group {
                 switch selectedTab {
                 case .asc: ascTab
-                case .github: githubTab
+                case .github: GitHubSettingsTab(store: store)
                 case .agents: AgentHooksSettingsTab(store: store)
                 case .updates: UpdatesSettingsTab(updater: updater)
                 case .general: generalTab
@@ -173,27 +173,6 @@ struct SettingsView: View {
             }
 
             ASCProjectsSection(store: store, draftCredentials: draftCredentials)
-        }
-        .formStyle(.grouped)
-    }
-
-    private var githubTab: some View {
-        Form {
-            Section {
-                Toggle("Enable Zero-Config GitHub CLI (`gh`) Mode", isOn: binding(\.useGitHubFallback))
-                Stepper(
-                    "Scan up to \(store.preferences.githubRepoLimit) recent repositories",
-                    value: binding(\.githubRepoLimit),
-                    in: 5...40,
-                    step: 5
-                )
-            } header: {
-                Text("GitHub Check Runs Fallback")
-            } footer: {
-                Text("Uses your local authenticated `gh` CLI to discover Xcode Cloud check-runs without creating an App Store Connect API key. When App Store Connect API is also configured, projects already tracked via ASC are automatically deduplicated.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
     }

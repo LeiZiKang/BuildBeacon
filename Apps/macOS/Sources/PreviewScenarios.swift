@@ -166,3 +166,35 @@ private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool
         initialTab: .general
     )
 }
+
+#Preview("Settings · GitHub Actions Repositories") {
+    let store = previewStore(mode: .dockOnly)
+    store.preferences.githubActionsRepos = ["kestrel-lab/atelier-web", "kestrel-lab/docs-site"]
+    return SettingsView(
+        store: store,
+        updater: previewUpdater(),
+        launchAtLogin: .preview(status: .enabled),
+        initialTab: .github
+    )
+}
+
+#Preview("Main Window · Xcode Cloud + GitHub Actions") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    let store = previewStore(mode: .dockOnly, allClear: false)
+    let ghaRun = SampleBuildFixtures.githubActionsDemoRun(now: fixedPreviewNow)
+    store.builds.insert(ghaRun, at: 0)
+    store.projectFreshness[ghaRun.projectID] = ProjectFreshness(
+        projectID: ghaRun.projectID,
+        lastCheckedAt: fixedPreviewNow.addingTimeInterval(-12),
+        source: .githubActions
+    )
+    return WallboardView(
+        store: store,
+        selection: $selection,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {},
+        onCheckForUpdates: {}
+    )
+    .frame(width: 660, height: 620)
+}

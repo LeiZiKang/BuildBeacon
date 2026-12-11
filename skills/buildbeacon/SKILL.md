@@ -1,6 +1,6 @@
 ---
 name: buildbeacon
-description: Query live Xcode Cloud build status, inspect exact failure reasons/compiler errors/test failures without opening a browser, wait reactively for a build to succeed or fail (exit 0/1 + JSON with diagnostics), or register completion watches via the local BuildBeacon CLI (~/.local/bin/buildbeacon) and ~/.buildbeacon/. Use whenever checking whether an Xcode Cloud / TestFlight build passed or failed after pushing code, diagnosing why a cloud build failed, or monitoring active builds across Apple projects.
+description: Query live Xcode Cloud and GitHub Actions build status, inspect exact failure reasons/compiler errors/failed jobs without opening a browser, wait reactively for a build to succeed or fail (exit 0/1 + JSON with diagnostics), or register completion watches via the local BuildBeacon CLI (~/.local/bin/buildbeacon) and ~/.buildbeacon/. Use whenever checking whether an Xcode Cloud / TestFlight or GitHub Actions CI/CD workflow passed or failed after pushing code, diagnosing why a cloud build failed, or monitoring active builds across projects.
 ---
 
 # BuildBeacon · Agent Xcode Cloud Build Monitor
@@ -31,7 +31,7 @@ buildbeacon status --active --json
 
 ### 2. Inspect exact build failure reasons (no browser, low token cost)
 
-When an Xcode Cloud build fails, `BuildBeacon.app` automatically fetches the failed actions, compiler/build errors (`file:line` + message), and failed unit/UI tests via its local read-only ASC key (or `gh` check-run output) and caches them as non-secret JSON in `~/.buildbeacon/diagnostics/`.
+When an Xcode Cloud or GitHub Actions build fails, `BuildBeacon.app` automatically fetches the failed actions/jobs, compiler/step errors, failed tests, or failed log excerpts via its local read-only ASC key or `gh` CLI and caches them as non-secret JSON in `~/.buildbeacon/diagnostics/`.
 
 ```bash
 # Compact plain-text diagnostics for the latest failed build

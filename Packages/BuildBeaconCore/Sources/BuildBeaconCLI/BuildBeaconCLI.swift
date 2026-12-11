@@ -69,7 +69,8 @@ struct BuildBeaconCLI {
             let staleTag = projectMeta?.isStale == true
                 ? "[STALE:\(projectMeta?.staleReason?.badgeLabel ?? "Stale")] "
                 : ""
-            print("  \(staleTag)[\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
+            let sourceTag = run.source == .githubActions ? "[Actions] " : ""
+            print("  \(staleTag)\(sourceTag)[\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
             if run.state == .failed,
                let summary = run.failureSummary ?? bus.readDiagnostics(forRunID: run.id)?.oneLineSummary,
                !summary.isEmpty {
@@ -341,8 +342,8 @@ struct BuildBeaconCLI {
               (Alias: logs)
 
           wait [--project <name>] [--commit <sha>] [--branch <branch>] [--agent <label>] [--timeout <sec>] [--dir <path>]
-              Block until a matching Xcode Cloud build finishes, print JSON (including failure
-              diagnostics when failed), and exit 0 (succeeded) or 1 (failed/canceled).
+              Block until a matching Xcode Cloud or GitHub Actions build finishes, print JSON
+              (including failure diagnostics when failed), and exit 0 (succeeded) or 1 (failed/canceled).
               Run as a background task from any coding agent for zero-token reactive wakeup.
 
           watch add --agent <label> [--project <name>] [--commit <sha>] [--branch <branch>] [--webhook <url>] [--cmd <shell>] [--persistent]

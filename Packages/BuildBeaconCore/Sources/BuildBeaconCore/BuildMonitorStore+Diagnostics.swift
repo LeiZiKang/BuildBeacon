@@ -87,6 +87,8 @@ extension BuildMonitorStore {
         case .appStoreConnect:
             guard let credentials, credentials.isComplete else { return nil }
             return try? await ascClient.fetchFailureDiagnostics(credentials: credentials, for: run, now: now)
+        case .githubActions:
+            return try? await githubActionsProvider.fetchFailureDiagnostics(for: run, now: now)
         case .githubChecks:
             if let fetched = try? await githubProvider.fetchFailureDiagnostics(for: run, now: now) {
                 return fetched

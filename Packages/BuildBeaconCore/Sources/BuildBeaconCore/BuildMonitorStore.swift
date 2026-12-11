@@ -41,10 +41,17 @@ public final class BuildMonitorStore {
     public var projectFreshness: [String: ProjectFreshness]
     public var diagnosticsByRunID: [String: BuildFailureDiagnostics]
     public var loadingDiagnosticRunIDs: Set<String>
+    public var buildDetailsByRunID: [String: BuildRunDetail]
+    public var loadingDetailRunIDs: Set<String>
+    public var detailErrors: [String: String]
+    public var availableGitHubRepos: [GitHubActionsRepoCandidate]
+    public var isLoadingGitHubRepos: Bool
+    public var githubReposError: String?
 
     @ObservationIgnored let keychain: KeychainCredentialStore
     @ObservationIgnored let ascClient: ASCClient
     @ObservationIgnored let githubProvider: GitHubChecksProvider
+    @ObservationIgnored let githubActionsProvider: GitHubActionsProvider
     @ObservationIgnored public let eventBus: AgentEventBus
     @ObservationIgnored let hookDispatcher: AgentHookDispatcher
     @ObservationIgnored private let defaults: UserDefaults
@@ -67,6 +74,7 @@ public final class BuildMonitorStore {
         keychain: KeychainCredentialStore = KeychainCredentialStore(),
         ascClient: ASCClient = ASCClient(),
         githubProvider: GitHubChecksProvider = GitHubChecksProvider(),
+        githubActionsProvider: GitHubActionsProvider = GitHubActionsProvider(),
         eventBus: AgentEventBus = AgentEventBus(),
         hookDispatcher: AgentHookDispatcher = AgentHookDispatcher(),
         defaults: UserDefaults = .standard,
@@ -77,6 +85,7 @@ public final class BuildMonitorStore {
         self.keychain = keychain
         self.ascClient = ascClient
         self.githubProvider = githubProvider
+        self.githubActionsProvider = githubActionsProvider
         self.eventBus = eventBus
         self.hookDispatcher = hookDispatcher
         self.defaults = defaults
@@ -93,6 +102,12 @@ public final class BuildMonitorStore {
         self.loadingHistoryProjectIDs = []
         self.historyErrors = [:]
         self.loadingDiagnosticRunIDs = []
+        self.buildDetailsByRunID = [:]
+        self.loadingDetailRunIDs = []
+        self.detailErrors = [:]
+        self.availableGitHubRepos = previewBuilds != nil ? SampleBuildFixtures.githubRepoCandidates() : []
+        self.isLoadingGitHubRepos = false
+        self.githubReposError = nil
 
         if let data = defaults.data(forKey: Self.preferencesKey),
            let decoded = try? JSONDecoder().decode(MonitorPreferences.self, from: data) {
@@ -126,19 +141,14 @@ public final class BuildMonitorStore {
         DashboardSummary.from(runs: builds, freshness: projectFreshness)
     }
 
-    public var isSearching: Bool {
-        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    public var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     public var filteredBuilds: [CloudBuildRun] {
         let stateFiltered: [CloudBuildRun]
         switch filter {
-        case .all:
-            stateFiltered = builds
-        case .active:
-            stateFiltered = builds.filter(\.state.isActive)
-        case .failed:
-            stateFiltered = builds.filter { $0.state == .failed }
+        case .all: stateFiltered = builds
+        case .active: stateFiltered = builds.filter(\.state.isActive)
+        case .failed: stateFiltered = builds.filter { $0.state == .failed }
         }
         guard isSearching else { return stateFiltered }
         return stateFiltered.filter { build in
@@ -146,13 +156,8 @@ public final class BuildMonitorStore {
         }
     }
 
-    public var projectGroups: [ProjectBuildGroup] {
-        ProjectBuildGroup.group(filteredBuilds)
-    }
-
-    public var totalProjectCount: Int {
-        ProjectBuildGroup.group(builds).count
-    }
+    public var projectGroups: [ProjectBuildGroup] { ProjectBuildGroup.group(filteredBuilds) }
+    public var totalProjectCount: Int { ProjectBuildGroup.group(builds).count }
 
     public func savePreferences(_ updated: MonitorPreferences) {
         preferences = updated
@@ -209,10 +214,7 @@ public final class BuildMonitorStore {
         let projectID = group.projectID
         if isPreviewMode {
             if projectHistories[projectID] == nil || force {
-                projectHistories[projectID] = SampleBuildFixtures.projectHistory(
-                    projectID: projectID,
-                    projectName: group.projectName
-                )
+                projectHistories[projectID] = SampleBuildFixtures.projectHistory(projectID: projectID, projectName: group.projectName)
             }
             return
         }
@@ -227,20 +229,15 @@ public final class BuildMonitorStore {
 
         do {
             let fetched: [CloudBuildRun]
-            if group.primarySource == .appStoreConnect, let creds = keychain.load(), creds.isComplete {
+            if group.primarySource == .githubActions {
+                fetched = try await fetchGitHubActionsHistory(projectID: projectID, limit: 25)
+            } else if group.primarySource == .appStoreConnect, let creds = keychain.load(), creds.isComplete {
                 fetched = try await ascClient.fetchProjectBuildRuns(
-                    credentials: creds,
-                    productID: projectID,
-                    productName: group.projectName,
-                    appIconURL: group.appIconURL,
-                    limit: 25
+                    credentials: creds, productID: projectID, productName: group.projectName, appIconURL: group.appIconURL, limit: 25
                 )
             } else {
                 fetched = try await githubProvider.fetchProjectHistory(
-                    repoID: projectID,
-                    repoName: group.projectName,
-                    branch: group.primaryBranch,
-                    commitLimit: 12
+                    repoID: projectID, repoName: group.projectName, branch: group.primaryBranch, commitLimit: 12
                 )
             }
             projectHistories[projectID] = Self.deduplicateAndSortHistory(group.builds + fetched)
@@ -312,14 +309,14 @@ public final class BuildMonitorStore {
         var errors: [String] = []
         var ascError: Error?
         var ghError: Error?
+        var ghaError: Error?
         var attemptedAnySource = false
 
         let ascCredentials = keychain.load()
         if preferences.useAppStoreConnect, let creds = ascCredentials, creds.isComplete {
             attemptedAnySource = true
             do {
-                let ascRuns = try await ascClient.fetchAllBuildRuns(credentials: creds)
-                collected.append(contentsOf: ascRuns)
+                collected.append(contentsOf: try await ascClient.fetchAllBuildRuns(credentials: creds))
             } catch {
                 ascError = error
                 errors.append(error.localizedDescription)
@@ -330,31 +327,35 @@ public final class BuildMonitorStore {
             attemptedAnySource = true
             do {
                 let ghRuns = try await githubProvider.fetchXcodeCloudRuns(repoLimit: preferences.githubRepoLimit)
-                // Avoid duplicating projects already covered by App Store Connect.
-                let ascProjectNames = Set(collected.map { $0.projectName.lowercased() })
-                let uniqueGH = ghRuns.filter { !ascProjectNames.contains($0.projectName.lowercased()) }
-                collected.append(contentsOf: uniqueGH)
+                let ascNames = Set(collected.map { $0.projectName.lowercased() })
+                collected.append(contentsOf: ghRuns.filter { !ascNames.contains($0.projectName.lowercased()) })
             } catch {
                 ghError = error
                 errors.append(error.localizedDescription)
             }
         }
 
+        if preferences.useGitHubActions && !preferences.githubActionsRepos.isEmpty {
+            attemptedAnySource = true
+            let result = await fetchGitHubActionsRefreshRuns()
+            collected.append(contentsOf: result.runs)
+            if let error = result.error {
+                ghaError = error
+                errors.append(error.localizedDescription)
+            }
+        }
+
         if !attemptedAnySource {
-            lastError = "Configure an App Store Connect read-only key or enable GitHub CLI mode in Settings."
+            lastError = "Configure an App Store Connect key, select GitHub Actions repos, or enable GitHub CLI mode in Settings."
             return
         }
 
         if collected.isEmpty && !errors.isEmpty {
-            recordRefreshFailure(ascError: ascError, ghError: ghError, errors: errors, checkedAt: checkedAt)
+            recordRefreshFailure(ascError: ascError, ghError: ghError, ghaError: ghaError, errors: errors, checkedAt: checkedAt)
             return
         }
 
-        let sorted = await attachFailureDiagnostics(
-            to: Self.sortRuns(collected),
-            credentials: ascCredentials,
-            checkedAt: checkedAt
-        )
+        let sorted = await attachFailureDiagnostics(to: Self.sortRuns(collected), credentials: ascCredentials, checkedAt: checkedAt)
         let currentWatches = eventBus.loadWatches()
         var completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
 

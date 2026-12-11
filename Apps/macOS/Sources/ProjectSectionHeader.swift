@@ -25,6 +25,19 @@ struct ProjectSectionHeader: View {
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
 
+                if group.primarySource == .githubActions {
+                    HStack(spacing: 3) {
+                        Image(systemName: BuildDataSource.githubActions.symbolName)
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(BuildDataSource.githubActions.shortBadgeLabel)
+                            .font(.system(size: 9.5, weight: .medium))
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 1.5)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+                }
+
                 Spacer(minLength: 8)
 
                 ProjectFreshnessLabel(
@@ -60,6 +73,6 @@ struct ProjectSectionHeader: View {
                 isHovering = hovering
             }
         }
-        .help("Inspect Xcode Cloud run history for \(group.projectName)")
+        .help("Inspect \(group.primarySource.shortBadgeLabel) run history for \(group.projectName)")
     }
 }
