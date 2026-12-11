@@ -26,6 +26,16 @@ enum RelativeBuildTime {
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
 
+    /// Second-precision relative age for per-app "Checked ..." freshness labels.
+    static func checkedAgoString(for date: Date, now: Date = Date()) -> String {
+        let delta = max(0, Int(now.timeIntervalSince(date)))
+        if delta < 5 { return "just now" }
+        if delta < 60 { return "\(delta)s ago" }
+        if delta < 3600 { return "\(delta / 60)m ago" }
+        if delta < 86_400 { return "\(delta / 3600)h ago" }
+        return "\(delta / 86_400)d ago"
+    }
+
     static func formattedDuration(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded()))
         let mins = total / 60
@@ -233,6 +243,7 @@ struct BuildRowView: View {
     let build: CloudBuildRun
     var projectName: String = ""
     var watchedBy: [String] = []
+    var isStale: Bool = false
     var liveTick: Bool = true
     var fixedNow: Date? = nil
     var showTimestamp: Bool = true
@@ -248,12 +259,14 @@ struct BuildRowView: View {
 
     private var rowTint: Color {
         if isHovering { return Color.primary.opacity(0.045) }
+        guard !isStale else { return .clear }
         if build.state == .running { return BeaconTheme.running.opacity(0.03) }
         if build.state == .failed { return BeaconTheme.failed.opacity(0.025) }
         return .clear
     }
 
     private var leadingAccent: Color? {
+        guard !isStale else { return BeaconTheme.queued.opacity(0.45) }
         switch build.state {
         case .running: return BeaconTheme.running.opacity(0.80)
         case .failed: return BeaconTheme.failed.opacity(0.75)
@@ -271,8 +284,10 @@ struct BuildRowView: View {
             HStack(alignment: .center, spacing: 12) {
                 MinimalStatusMark(
                     state: build.state,
-                    isAnimating: liveTick && fixedNow == nil && build.state == .running
+                    isAnimating: !isStale && liveTick && fixedNow == nil && build.state == .running
                 )
+                .saturation(isStale ? 0.15 : 1.0)
+                .opacity(isStale ? 0.55 : 1.0)
 
                 VStack(alignment: .leading, spacing: 2.5) {
                     HStack(spacing: 6) {
@@ -321,6 +336,7 @@ struct BuildRowView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
+            .opacity(isStale ? 0.68 : 1.0)
             .background(rowTint)
             .overlay(alignment: .leading) {
                 if let accent = leadingAccent {

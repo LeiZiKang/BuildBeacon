@@ -138,6 +138,19 @@ enum DockIconImageRenderer {
             ctx.strokePath()
             ctx.restoreGState()
 
+        case .stale:
+            ctx.saveGState()
+            ctx.setStrokeColor(accentColor.cgColor)
+            ctx.setFillColor(accentColor.cgColor)
+            ctx.setLineWidth(tileRect.width * 0.095)
+            ctx.setLineCap(.round)
+            ctx.move(to: CGPoint(x: center.x, y: center.y + radius * 0.42))
+            ctx.addLine(to: CGPoint(x: center.x, y: center.y - radius * 0.08))
+            ctx.strokePath()
+            let dotR = tileRect.width * 0.052
+            ctx.fillEllipse(in: CGRect(x: center.x - dotR, y: center.y - radius * 0.38 - dotR, width: dotR * 2, height: dotR * 2))
+            ctx.restoreGState()
+
         case .idle:
             let dotRadius = tileRect.width * 0.11
             ctx.saveGState()
@@ -166,6 +179,12 @@ enum DockIconImageRenderer {
                 NSColor(calibratedRed: 0.20, green: 0.10, blue: 0.12, alpha: 1.0),
                 NSColor(calibratedRed: 0.11, green: 0.06, blue: 0.07, alpha: 1.0),
                 NSColor(calibratedRed: 0.95, green: 0.30, blue: 0.33, alpha: 1.0)
+            )
+        case .stale:
+            return (
+                NSColor(calibratedRed: 0.19, green: 0.15, blue: 0.10, alpha: 1.0),
+                NSColor(calibratedRed: 0.10, green: 0.08, blue: 0.06, alpha: 1.0),
+                NSColor(calibratedRed: 0.96, green: 0.68, blue: 0.22, alpha: 1.0)
             )
         case .idle:
             return (

@@ -126,7 +126,11 @@ struct WallboardView: View {
             }
 
             if let error = store.lastError {
-                errorBar(error)
+                WallboardErrorBar(
+                    message: error,
+                    isAuthExpired: store.hasAuthExpired,
+                    onOpenSettings: onOpenSettings
+                )
             }
         }
     }
@@ -151,8 +155,11 @@ struct WallboardView: View {
 
     private var topControlBar: some View {
         HStack(spacing: 8) {
-            statusSummaryLabel
-                .fixedSize(horizontal: true, vertical: false)
+            WallboardStatusSummary(
+                summary: store.summary,
+                isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
+            )
+            .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 6)
 
@@ -218,58 +225,6 @@ struct WallboardView: View {
         store.savePreferences(updated)
     }
 
-    private var statusSummaryLabel: some View {
-        HStack(spacing: 8) {
-            MinimalStatusMark(
-                state: headerStatusState,
-                isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
-            )
-            HStack(spacing: 5) {
-                Text(headerStatusTitle)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .monospacedDigit()
-
-                if let subtitle = headerStatusSubtitle {
-                    Text("·")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.quaternary)
-                    Text(subtitle)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(BeaconTheme.queued)
-                        .monospacedDigit()
-                }
-            }
-        }
-    }
-
-    private var headerStatusState: BuildState {
-        if store.summary.runningCount > 0 { return .running }
-        if store.summary.queuedCount > 0 { return .queued }
-        if store.summary.failedLatestProjects > 0 { return .failed }
-        return .succeeded
-    }
-
-    private var headerStatusTitle: String {
-        if store.summary.runningCount > 0 {
-            return "\(store.summary.runningCount) running"
-        }
-        if store.summary.queuedCount > 0 {
-            return "\(store.summary.queuedCount) queued"
-        }
-        if store.summary.failedLatestProjects > 0 {
-            return "\(store.summary.failedLatestProjects) failed"
-        }
-        return store.summary.totalProjects > 0 ? "All clear" : "Idle"
-    }
-
-    private var headerStatusSubtitle: String? {
-        if store.summary.runningCount > 0 && store.summary.queuedCount > 0 {
-            return "\(store.summary.queuedCount) queued"
-        }
-        return nil
-    }
-
     private var inlineSearchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
@@ -306,8 +261,15 @@ struct WallboardView: View {
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
         let items = Array(group.builds.prefix(3))
+        let freshness = store.freshness(for: group.projectID)
+        let isStale = freshness?.isStale == true
         return VStack(alignment: .leading, spacing: 7) {
-            ProjectSectionHeader(group: group) {
+            ProjectSectionHeader(
+                group: group,
+                freshness: freshness,
+                liveTick: liveTick,
+                fixedNow: fixedNow
+            ) {
                 withAnimation(.easeOut(duration: 0.15)) {
                     selection = .project(group.projectID)
                 }
@@ -319,6 +281,7 @@ struct WallboardView: View {
                         build: build,
                         projectName: group.projectName,
                         watchedBy: store.matchingWatches(for: build).map(\.agentLabel),
+                        isStale: isStale,
                         liveTick: liveTick,
                         fixedNow: fixedNow,
                         showTimestamp: true,
@@ -381,20 +344,5 @@ struct WallboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private func errorBar(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(BeaconTheme.queued)
-            Text(text)
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            Spacer()
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 8)
-        .background(BeaconTheme.queued.opacity(0.09))
     }
 }

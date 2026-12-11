@@ -6,10 +6,14 @@ import SwiftUI
 enum DockIconState: Equatable, Sendable {
     case active(count: Int)
     case failed(count: Int)
+    case stale
     case succeeded
     case idle
 
     static func from(summary: DashboardSummary) -> DockIconState {
+        if summary.isAllStale {
+            return .stale
+        }
         if summary.activeCount > 0 {
             return .active(count: summary.activeCount)
         }
@@ -107,7 +111,7 @@ struct LiveStatusIconView: View {
             }
             .padding(inset)
 
-        case .succeeded, .failed:
+        case .succeeded, .failed, .stale:
             Circle()
                 .stroke(accentColor.opacity(0.32), lineWidth: lineWidth)
                 .padding(inset)
@@ -140,6 +144,11 @@ struct LiveStatusIconView: View {
                 .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
                 .foregroundStyle(accentColor)
 
+        case .stale:
+            Image(systemName: "exclamationmark")
+                .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
+                .foregroundStyle(accentColor)
+
         case .idle:
             Image(systemName: "cloud.fill")
                 .font(.system(size: size * 0.30, weight: .semibold))
@@ -152,6 +161,7 @@ struct LiveStatusIconView: View {
         case .active: return BeaconTheme.running
         case .succeeded: return BeaconTheme.succeeded
         case .failed: return BeaconTheme.failed
+        case .stale: return BeaconTheme.queued
         case .idle: return .white
         }
     }
@@ -164,6 +174,8 @@ struct LiveStatusIconView: View {
             return [Color(red: 0.09, green: 0.17, blue: 0.14), Color(red: 0.05, green: 0.10, blue: 0.09)]
         case .failed:
             return [Color(red: 0.20, green: 0.10, blue: 0.12), Color(red: 0.11, green: 0.06, blue: 0.07)]
+        case .stale:
+            return [Color(red: 0.19, green: 0.15, blue: 0.10), Color(red: 0.10, green: 0.08, blue: 0.06)]
         case .idle:
             return [Color(red: 0.13, green: 0.14, blue: 0.17), Color(red: 0.07, green: 0.08, blue: 0.10)]
         }

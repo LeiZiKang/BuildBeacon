@@ -96,6 +96,9 @@ final class StatusBarController: NSObject {
     }
 
     private static func iconName(for summary: DashboardSummary) -> String {
+        if summary.isAllStale {
+            return "exclamationmark.icloud"
+        }
         if summary.activeCount > 0 {
             return "dot.radiowaves.left.and.right"
         }
