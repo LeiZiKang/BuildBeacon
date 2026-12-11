@@ -23,6 +23,7 @@ extension BuildMonitorStore {
         if !force,
            let last = computeBudget,
            last.budgetHours == preferences.computeBudgetHours,
+           !(last.dailyBreakdown.isEmpty && last.totalRuns > 0),
            now.timeIntervalSince(last.updatedAt) < Self.budgetRefreshInterval {
             return
         }
@@ -49,6 +50,17 @@ extension BuildMonitorStore {
                 computeBudget: result.snapshot
             )
         }
+    }
+
+    /// Upgrades a legacy uncalibrated v0.6.0 budget snapshot (missing dailyBreakdown) on launch
+    /// immediately from the local usage cache so users do not wait 15 minutes for the next refresh.
+    func recalculateLegacyBudgetIfNeeded(now: Date = Date()) {
+        guard let existing = computeBudget,
+              existing.dailyBreakdown.isEmpty,
+              existing.totalRuns > 0 else {
+            return
+        }
+        recalculateComputeBudgetFromCache(now: now)
     }
 
     /// Recomputes the displayed budget immediately from disk cache when plan, reset day, or calibration changes.

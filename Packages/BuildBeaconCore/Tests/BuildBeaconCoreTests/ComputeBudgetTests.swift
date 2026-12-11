@@ -97,4 +97,46 @@ final class ComputeBudgetTests: XCTestCase {
         XCTAssertEqual(prefs.computeRatio, ComputeBudgetSnapshot.defaultComputeRatio, accuracy: 0.001)
         XCTAssertNil(prefs.computeCalibrationAnchor)
     }
+
+    @MainActor
+    func testStoreInitAutoUpgradesLegacyBudgetSnapshotWithoutDailyBreakdown() throws {
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("bb-legacy-budget-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let bus = AgentEventBus(baseDirectory: tempDir)
+        let now = Date()
+        let cycle = ComputeCycleWindow.current(resetDay: 1, now: now)
+        let legacySnapshot = ComputeBudgetSnapshot(
+            updatedAt: now,
+            cycleStart: cycle.start,
+            nextReset: cycle.nextReset,
+            budgetHours: 25,
+            usedSeconds: 36_000,
+            wallSeconds: 36_000,
+            computeRatio: ComputeBudgetSnapshot.defaultComputeRatio,
+            isCalibrated: false,
+            totalRuns: 5,
+            projectBreakdown: [],
+            dailyBreakdown: []
+        )
+        try bus.writeSnapshot(builds: [], updatedAt: now, computeBudget: legacySnapshot)
+        try bus.writeComputeUsageCache([
+            "run-1": CachedRunComputeUsage(
+                runID: "run-1",
+                projectID: "p1",
+                projectName: "DemoApp",
+                startedAt: now.addingTimeInterval(-3600),
+                computeSeconds: 36_000,
+                usedActionBreakdown: true
+            )
+        ])
+
+        let suiteName = "bb.legacy.budget.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = BuildMonitorStore(eventBus: bus, defaults: defaults)
+        let upgraded = try XCTUnwrap(store.computeBudget)
+        XCTAssertFalse(upgraded.dailyBreakdown.isEmpty)
+        XCTAssertEqual(upgraded.usedSeconds, 36_000 * ComputeBudgetSnapshot.defaultComputeRatio, accuracy: 1.0)
+    }
 }
