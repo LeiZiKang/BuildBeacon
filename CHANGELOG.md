@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.9] — 2026-12-11
+
+### Added
+- **Per-App Last-Checked Timestamps & Explicit Stale / Auth-Expired State**: Every project section, project history view, and menu bar popover now displays its own `Checked <age>` timestamp. When App Store Connect auth expires (`HTTP 401/403`) or polling fails, cached builds switch to an explicit amber **Stale / Auth expired** state (dimmed cached rows, amber Dock `!` icon, `exclamationmark.icloud` menu bar icon, 1-click **Update Key** banner, and `[STALE:...]` CLI markers) while preserving each project's true last-checked time instead of leaving old green checks looking live.
+
 ## [0.5.8] — 2026-12-11
 
 ### Fixed
