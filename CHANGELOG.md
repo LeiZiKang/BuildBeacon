@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.3] — 2026-12-12
+
+### Fixed
+- **GitHub Actions 64 KB Pipe Deadlock & Subprocess Timeout**: Fixed `GitHubChecksProvider.runProcess` draining `stdout`/`stderr` only after process exit, which deadlocked whenever `gh run view --log-failed` or `gh api` emitted more than macOS's 64 KB pipe buffer and left the wallboard stuck in `Updating...` without showing selected GitHub Actions repositories. Now drains `stdout` and `stderr` concurrently on launch, detaches `stdin`, enforces a 30-second timeout, and coalesces rapid repository toggle refreshes in Settings › GitHub.
+
 ## [0.6.2] — 2026-12-12
 
 ### Fixed
