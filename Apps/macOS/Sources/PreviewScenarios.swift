@@ -119,50 +119,6 @@ private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool
     }
 }
 
-#Preview("Menu Bar Icon · Traffic-Light States") {
-    let states: [(String, MenuBarIconState)] = [
-        ("Idle (Blue)", .idle),
-        ("3 Running", .active(count: 3)),
-        ("All Passed", .succeeded),
-        ("2 Failed", .failed(count: 2)),
-        ("Auth Stale", .stale)
-    ]
-    VStack(spacing: 18) {
-        menuBarStripPreview(title: "Dark Menu Bar", background: Color(red: 0.13, green: 0.14, blue: 0.16), foreground: .white, states: states)
-        menuBarStripPreview(title: "Light Menu Bar", background: Color(red: 0.90, green: 0.91, blue: 0.93), foreground: Color(red: 0.12, green: 0.13, blue: 0.16), states: states)
-    }
-    .padding(24)
-    .background(Color(red: 0.08, green: 0.085, blue: 0.095))
-}
-
-private func menuBarStripPreview(
-    title: String,
-    background: Color,
-    foreground: Color,
-    states: [(String, MenuBarIconState)]
-) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary)
-        HStack(spacing: 22) {
-            ForEach(states, id: \.0) { label, state in
-                VStack(spacing: 6) {
-                    Image(nsImage: MenuBarIconRenderer.render(state: state))
-                        .interpolation(.high)
-                        .frame(width: 18, height: 18)
-                    Text(label)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(foreground.opacity(0.82))
-                }
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
-        .background(background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-    }
-}
-
 #Preview("Popover · Active Builds") {
     MenuBarPopoverView(
         store: previewStore(mode: .dockAndMenuBar),

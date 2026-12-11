@@ -28,6 +28,7 @@ extension AppDisplayMode {
 final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
     let engine: MacPresentationEngine
 
+    private let menuBarAnimator = MenuBarIconAnimator()
     private weak var store: BuildMonitorStore?
     private var didFinishLaunching = false
 
@@ -97,14 +98,27 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let summary = store?.summary ?? DashboardSummary.from(runs: [])
+        let state = MenuBarIconState.from(summary: summary)
+        let appearance = MenuBarIconRenderer.appearance(
+            state: state,
+            displayCount: max(1, state.activeCount),
+            budProgress: state.hasRunningTasks ? 1.0 : 0.0,
+            ringPhase: 0,
+            tooltip: "BuildBeacon · \(summary.headline)"
+        )
         engine.applyNow(
-            statusAppearance: MenuBarIconRenderer.appearance(for: summary),
+            statusAppearance: appearance,
             onDockUpdate: { showsDock in
                 DockIconController.shared.update(
                     state: DockIconState.from(summary: summary),
                     showsDockIcon: showsDock
                 )
             }
+        )
+        menuBarAnimator.sync(
+            visible: engine.displayMode.showsMenuBarItem,
+            summary: summary,
+            host: engine.statusBarHost
         )
     }
 
@@ -135,7 +149,14 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
         guard !AppPresentationCoordinator.isRunningInPreview, let store else { return }
         let targetMode = store.preferences.displayMode.kitMode
         let summary = store.summary
-        let appearance = MenuBarIconRenderer.appearance(for: summary)
+        let state = MenuBarIconState.from(summary: summary)
+        let appearance = MenuBarIconRenderer.appearance(
+            state: state,
+            displayCount: max(1, state.activeCount),
+            budProgress: state.hasRunningTasks ? 1.0 : 0.0,
+            ringPhase: 0,
+            tooltip: "BuildBeacon · \(summary.headline)"
+        )
         let dockUpdate: (Bool) -> Void = { showsDock in
             DockIconController.shared.update(
                 state: DockIconState.from(summary: summary),
@@ -145,9 +166,24 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
 
         if engine.displayMode != targetMode {
             engine.setDisplayMode(targetMode, statusAppearance: appearance, onDockUpdate: dockUpdate)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.menuBarAnimator.sync(
+                    visible: self.engine.displayMode.showsMenuBarItem,
+                    summary: summary,
+                    host: self.engine.statusBarHost
+                )
+            }
         } else {
             DispatchQueue.main.async { [weak self] in
-                self?.engine.applyNow(statusAppearance: appearance, onDockUpdate: dockUpdate)
+                guard let self else { return }
+                self.engine.applyActivationPolicy()
+                dockUpdate(self.engine.displayMode.showsDockIcon)
+                self.menuBarAnimator.sync(
+                    visible: self.engine.displayMode.showsMenuBarItem,
+                    summary: summary,
+                    host: self.engine.statusBarHost
+                )
             }
         }
     }
