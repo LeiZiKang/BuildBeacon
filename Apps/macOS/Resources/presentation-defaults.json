@@ -1,0 +1,8 @@
+{
+  "defaultDisplayMode": "dockOnly",
+  "allowedModes": ["dockOnly", "dockAndMenuBar", "menuBarOnly"],
+  "statusItemAutosaveName": "io.github.leizikang.buildbeacon.statusitem",
+  "opensMainWindowOnLaunchWhenDockVisible": true,
+  "terminateAfterLastWindowClosed": false,
+  "userDefaultsKey": "buildbeacon.presentation.displayMode.v1"
+}

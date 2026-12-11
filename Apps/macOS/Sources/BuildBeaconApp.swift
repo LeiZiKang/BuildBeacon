@@ -40,7 +40,7 @@ struct BuildBeaconApp: App {
         _updater = State(initialValue: sparkle)
         _launchAtLogin = State(initialValue: loginController)
         _navigation = State(initialValue: nav)
-        self.initialOpensMainWindowOnLaunch = monitor.preferences.displayMode.opensMainWindowOnLaunch
+        self.initialOpensMainWindowOnLaunch = _appDelegate.wrappedValue.engine.shouldOpenMainWindowOnLaunch
         self.notifications = notifier
 
         if !isPreview {
@@ -129,20 +129,20 @@ struct BuildBeaconApp: App {
             MenuBarPopoverView(
                 store: store,
                 onOpenMainWindow: {
-                    StatusBarController.shared.closePopover()
+                    delegate.closeMenuBarPopover()
                     delegate.presentMainWindow()
                 },
                 onSelectProject: { projectID in
-                    StatusBarController.shared.closePopover()
+                    delegate.closeMenuBarPopover()
                     navigation.selection = .project(projectID)
                     delegate.presentMainWindow()
                 },
                 onOpenSettings: {
-                    StatusBarController.shared.closePopover()
+                    delegate.closeMenuBarPopover()
                     delegate.presentSettingsWindow()
                 },
                 onCheckForUpdates: {
-                    StatusBarController.shared.closePopover()
+                    delegate.closeMenuBarPopover()
                     updater.checkForUpdates()
                 }
             )

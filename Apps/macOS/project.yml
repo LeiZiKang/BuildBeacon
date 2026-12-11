@@ -8,6 +8,9 @@ options:
 packages:
   BuildBeaconCore:
     path: ../../Packages/BuildBeaconCore
+  MacPresentationKit:
+    url: https://github.com/LeiZiKang/MacPresentationKit
+    from: 0.1.0
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.6.4
@@ -27,6 +30,8 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      - path: Resources/presentation-defaults.json
+        buildPhase: resources
     info:
       path: Resources/Info.plist
       properties:
@@ -39,6 +44,7 @@ targets:
         SUAutomaticallyUpdate: false
     dependencies:
       - package: BuildBeaconCore
+      - package: MacPresentationKit
       - package: Sparkle
     settings:
       base:
