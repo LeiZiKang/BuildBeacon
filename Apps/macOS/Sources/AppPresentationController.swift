@@ -2,22 +2,62 @@ import AppKit
 import BuildBeaconCore
 import SwiftUI
 
-/// Handles Dock icon clicks and keeps background build monitoring alive after the Main Window is closed.
+/// Handles AppKit presentation lifecycle independently of whether the Main Window is open.
+/// Ensures `Menu Bar Only` creates its `NSStatusItem` on cold launch (when the Main Window
+/// is suppressed) and responds immediately when Display Mode changes in Settings.
 @MainActor
 final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
     var onReopenMainWindow: (() -> Void)?
+    var onOpenSettingsWindow: (() -> Void)?
+
+    private weak var store: BuildMonitorStore?
+    private var popoverBuilder: (() -> AnyView)?
+    private var fallbackMainContentBuilder: (() -> AnyView)?
+    private var fallbackSettingsContentBuilder: (() -> AnyView)?
+    private var fallbackMainWindow: NSWindow?
+    private var fallbackSettingsWindow: NSWindow?
+    private var lastAppliedMode: AppDisplayMode?
+    private var didFinishLaunching = false
+
+    func bind(
+        store: BuildMonitorStore,
+        popoverBuilder: @escaping () -> AnyView,
+        fallbackMainContentBuilder: @escaping () -> AnyView,
+        fallbackSettingsContentBuilder: @escaping () -> AnyView
+    ) {
+        self.store = store
+        self.popoverBuilder = popoverBuilder
+        self.fallbackMainContentBuilder = fallbackMainContentBuilder
+        self.fallbackSettingsContentBuilder = fallbackSettingsContentBuilder
+
+        StatusBarController.shared.configure(popoverContentBuilder: popoverBuilder)
+        store.onPresentationInvalidated = { [weak self] in
+            self?.schedulePresentationSync()
+        }
+
+        if didFinishLaunching {
+            schedulePresentationSync()
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        didFinishLaunching = true
         guard !AppPresentationCoordinator.isRunningInPreview else { return }
         if AppPresentationCoordinator.terminateIfDuplicateInstance() {
             return
         }
-        AppPresentationCoordinator.applyActivationPolicy(for: BuildMonitorStore.savedDisplayMode())
+        if let popoverBuilder {
+            StatusBarController.shared.configure(popoverContentBuilder: popoverBuilder)
+        }
+        let initialMode = store?.preferences.displayMode ?? BuildMonitorStore.savedDisplayMode()
+        let initialSummary = store?.summary ?? DashboardSummary.from(runs: [])
+        lastAppliedMode = initialMode
+        AppPresentationCoordinator.apply(mode: initialMode, summary: initialSummary)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
-            onReopenMainWindow?()
+            presentMainWindow()
         }
         return true
     }
@@ -26,9 +66,108 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
         // Keep polling and agent wakeup active in the background until the user explicitly quits.
         false
     }
+
+    func presentMainWindow() {
+        NSApp?.activate(ignoringOtherApps: true)
+        if let onReopenMainWindow {
+            onReopenMainWindow()
+            return
+        }
+        if let existing = existingWindow(matchingIdentifier: BuildBeaconWindowID.main, title: "BuildBeacon") {
+            existing.deminiaturize(nil)
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard let builder = fallbackMainContentBuilder else { return }
+        let window = fallbackMainWindow ?? makeWindow(
+            title: "BuildBeacon",
+            identifier: BuildBeaconWindowID.main,
+            size: NSSize(width: 660, height: 600),
+            resizable: true,
+            content: builder()
+        )
+        fallbackMainWindow = window
+        window.deminiaturize(nil)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func presentSettingsWindow() {
+        NSApp?.activate(ignoringOtherApps: true)
+        if let onOpenSettingsWindow {
+            onOpenSettingsWindow()
+            return
+        }
+        if let existing = existingWindow(matchingIdentifier: "com_apple_SwiftUI_Settings_window", title: "BuildBeacon Settings") {
+            existing.deminiaturize(nil)
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard let builder = fallbackSettingsContentBuilder else { return }
+        let window = fallbackSettingsWindow ?? makeWindow(
+            title: "BuildBeacon Settings",
+            identifier: "buildbeacon.settings.fallback",
+            size: NSSize(width: 580, height: 580),
+            resizable: false,
+            content: builder()
+        )
+        fallbackSettingsWindow = window
+        window.deminiaturize(nil)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func schedulePresentationSync() {
+        guard !AppPresentationCoordinator.isRunningInPreview, let store else { return }
+        let mode = store.preferences.displayMode
+        let summary = store.summary
+        let transitionedToDockOnly = (lastAppliedMode != nil && lastAppliedMode != mode && mode == .dockOnly)
+        lastAppliedMode = mode
+
+        // Dispatch AppKit presentation updates off any active SwiftUI view-update transaction
+        // to avoid recursive AppGraph/AppKitWindowController updates on macOS 27.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            AppPresentationCoordinator.apply(
+                mode: mode,
+                summary: summary,
+                ensureMainWindowVisible: transitionedToDockOnly,
+                openMainWindow: { [weak self] in self?.presentMainWindow() }
+            )
+        }
+    }
+
+    private func existingWindow(matchingIdentifier id: String, title: String) -> NSWindow? {
+        NSApp?.windows.first { window in
+            window.identifier?.rawValue == id || window.title == title
+        }
+    }
+
+    private func makeWindow(
+        title: String,
+        identifier: String,
+        size: NSSize,
+        resizable: Bool,
+        content: AnyView
+    ) -> NSWindow {
+        var mask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable]
+        if resizable {
+            mask.insert(.resizable)
+        }
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: mask,
+            backing: .buffered,
+            defer: false
+        )
+        window.title = title
+        window.identifier = NSUserInterfaceItemIdentifier(identifier)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: content)
+        window.center()
+        return window
+    }
 }
 
-/// Applies macOS activation policy (Dock visibility) and live dynamic Dock icon state at runtime.
+/// Applies macOS activation policy (Dock visibility), native status item, and live Dock icon at runtime.
 @MainActor
 enum AppPresentationCoordinator {
     static var isRunningInPreview: Bool {
@@ -78,69 +217,38 @@ enum AppPresentationCoordinator {
         openMainWindow: (() -> Void)? = nil
     ) {
         guard !isRunningInPreview, let app = NSApp else { return }
+        StatusBarController.shared.sync(mode: mode, summary: summary)
         applyActivationPolicy(for: mode)
         DockIconController.shared.update(
             state: DockIconState.from(summary: summary),
             showsDockIcon: mode.showsDockIcon
         )
-        StatusBarController.shared.sync(mode: mode, summary: summary)
 
         if ensureMainWindowVisible {
             openMainWindow?()
             app.activate(ignoringOtherApps: true)
         }
     }
-
-    static func updateDockIcon(mode: AppDisplayMode, summary: DashboardSummary) {
-        guard !isRunningInPreview else { return }
-        DockIconController.shared.update(
-            state: DockIconState.from(summary: summary),
-            showsDockIcon: mode.showsDockIcon
-        )
-        StatusBarController.shared.sync(mode: mode, summary: summary)
-    }
 }
 
-/// Keeps Dock visibility, Dock reopen behavior, native status item, and live Dock icon in sync.
-private struct AppPresentationSyncModifier: ViewModifier {
-    let store: BuildMonitorStore
+/// Registers SwiftUI scene window openers with `AppPresentationDelegate` when a SwiftUI window appears.
+private struct SceneOpenersRegistrationModifier: ViewModifier {
     let delegate: AppPresentationDelegate
-    let popoverBuilder: () -> AnyView
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     func body(content: Content) -> some View {
         content
             .onAppear {
                 guard !AppPresentationCoordinator.isRunningInPreview else { return }
-                StatusBarController.shared.configure(popoverContentBuilder: popoverBuilder)
                 delegate.onReopenMainWindow = {
                     openWindow(id: BuildBeaconWindowID.main)
                     NSApp?.activate(ignoringOtherApps: true)
                 }
-                let mode = store.preferences.displayMode
-                let summary = store.summary
-                // Dispatch AppKit presentation updates off the SwiftUI view-update transaction
-                // to avoid recursive AppGraph/AppKitWindowController updates on macOS 27.
-                DispatchQueue.main.async {
-                    AppPresentationCoordinator.apply(mode: mode, summary: summary)
-                }
-            }
-            .onChange(of: store.preferences.displayMode) { _, newMode in
-                let summary = store.summary
-                DispatchQueue.main.async {
-                    AppPresentationCoordinator.apply(
-                        mode: newMode,
-                        summary: summary,
-                        ensureMainWindowVisible: newMode == .dockOnly,
-                        openMainWindow: { openWindow(id: BuildBeaconWindowID.main) }
-                    )
-                }
-            }
-            .onChange(of: store.summary) { _, newSummary in
-                let mode = store.preferences.displayMode
-                DispatchQueue.main.async {
-                    AppPresentationCoordinator.updateDockIcon(mode: mode, summary: newSummary)
+                delegate.onOpenSettingsWindow = {
+                    NSApp?.activate(ignoringOtherApps: true)
+                    openSettings()
                 }
             }
     }
@@ -151,17 +259,7 @@ enum BuildBeaconWindowID {
 }
 
 extension View {
-    func syncAppPresentation(
-        store: BuildMonitorStore,
-        delegate: AppPresentationDelegate,
-        popoverBuilder: @escaping () -> AnyView
-    ) -> some View {
-        modifier(
-            AppPresentationSyncModifier(
-                store: store,
-                delegate: delegate,
-                popoverBuilder: popoverBuilder
-            )
-        )
+    func registerSceneOpeners(with delegate: AppPresentationDelegate) -> some View {
+        modifier(SceneOpenersRegistrationModifier(delegate: delegate))
     }
 }

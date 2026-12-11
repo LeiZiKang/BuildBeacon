@@ -2,18 +2,23 @@ import AppKit
 import BuildBeaconCore
 import SwiftUI
 
+/// Bridges the selected project between `WallboardView` and `MenuBarPopoverView`
+/// even when the Main Window is created lazily from an AppKit fallback window.
+@MainActor
+@Observable
+final class MainWindowNavigationState {
+    var selection: MainWindowSelection = .overview
+}
+
 @main
 struct BuildBeaconApp: App {
     @NSApplicationDelegateAdaptor(AppPresentationDelegate.self) private var appDelegate
     @State private var store: BuildMonitorStore
     @State private var updater: SparkleUpdater
     @State private var launchAtLogin: LaunchAtLoginController
-    @State private var mainSelection: MainWindowSelection = .overview
+    @State private var navigation: MainWindowNavigationState
     private let initialOpensMainWindowOnLaunch: Bool
     private let notifications: NotificationManager
-
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     init() {
         let isPreview = AppPresentationCoordinator.isRunningInPreview
@@ -22,6 +27,7 @@ struct BuildBeaconApp: App {
         let loginController = isPreview
             ? LaunchAtLoginController.preview(status: .enabled)
             : LaunchAtLoginController()
+        let nav = MainWindowNavigationState()
         let notifier = NotificationManager()
         if !isPreview && AppPresentationCoordinator.existingOtherInstance() == nil {
             notifier.configure()
@@ -33,23 +39,52 @@ struct BuildBeaconApp: App {
         _store = State(initialValue: monitor)
         _updater = State(initialValue: sparkle)
         _launchAtLogin = State(initialValue: loginController)
+        _navigation = State(initialValue: nav)
         self.initialOpensMainWindowOnLaunch = monitor.preferences.displayMode.opensMainWindowOnLaunch
         self.notifications = notifier
+
+        if !isPreview {
+            let delegate = appDelegate
+            delegate.bind(
+                store: monitor,
+                popoverBuilder: {
+                    Self.makeMenuBarPopover(
+                        store: monitor,
+                        updater: sparkle,
+                        navigation: nav,
+                        delegate: delegate
+                    )
+                },
+                fallbackMainContentBuilder: {
+                    Self.makeMainWindowContent(
+                        store: monitor,
+                        updater: sparkle,
+                        navigation: nav,
+                        delegate: delegate
+                    )
+                },
+                fallbackSettingsContentBuilder: {
+                    AnyView(
+                        SettingsView(
+                            store: monitor,
+                            updater: sparkle,
+                            launchAtLogin: loginController
+                        )
+                    )
+                }
+            )
+        }
     }
 
     var body: some Scene {
         Window("BuildBeacon", id: BuildBeaconWindowID.main) {
-            WallboardView(
+            Self.makeMainWindowContent(
                 store: store,
-                selection: $mainSelection,
-                onOpenSettings: openSettingsWindow,
-                onCheckForUpdates: { updater.checkForUpdates() }
+                updater: updater,
+                navigation: navigation,
+                delegate: appDelegate
             )
-            .syncAppPresentation(
-                store: store,
-                delegate: appDelegate,
-                popoverBuilder: makeMenuBarPopover
-            )
+            .registerSceneOpeners(with: appDelegate)
         }
         .defaultSize(width: 660, height: 600)
         .defaultLaunchBehavior(initialOpensMainWindowOnLaunch ? .presented : .suppressed)
@@ -58,31 +93,53 @@ struct BuildBeaconApp: App {
                 store: store,
                 updater: updater,
                 launchAtLogin: launchAtLogin,
-                onOpenMainWindow: openMainWindow
+                onOpenMainWindow: { appDelegate.presentMainWindow() }
             )
         }
 
         Settings {
             SettingsView(store: store, updater: updater, launchAtLogin: launchAtLogin)
+                .registerSceneOpeners(with: appDelegate)
         }
     }
 
-    private func makeMenuBarPopover() -> AnyView {
+    private static func makeMainWindowContent(
+        store: BuildMonitorStore,
+        updater: SparkleUpdater,
+        navigation: MainWindowNavigationState,
+        delegate: AppPresentationDelegate
+    ) -> AnyView {
+        AnyView(
+            WallboardSceneHost(
+                store: store,
+                navigation: navigation,
+                onOpenSettings: { delegate.presentSettingsWindow() },
+                onCheckForUpdates: { updater.checkForUpdates() }
+            )
+        )
+    }
+
+    private static func makeMenuBarPopover(
+        store: BuildMonitorStore,
+        updater: SparkleUpdater,
+        navigation: MainWindowNavigationState,
+        delegate: AppPresentationDelegate
+    ) -> AnyView {
         AnyView(
             MenuBarPopoverView(
                 store: store,
                 onOpenMainWindow: {
                     StatusBarController.shared.closePopover()
-                    openMainWindow()
+                    delegate.presentMainWindow()
                 },
                 onSelectProject: { projectID in
                     StatusBarController.shared.closePopover()
-                    mainSelection = .project(projectID)
-                    openMainWindow()
+                    navigation.selection = .project(projectID)
+                    delegate.presentMainWindow()
                 },
                 onOpenSettings: {
                     StatusBarController.shared.closePopover()
-                    openSettingsWindow()
+                    delegate.presentSettingsWindow()
                 },
                 onCheckForUpdates: {
                     StatusBarController.shared.closePopover()
@@ -91,14 +148,20 @@ struct BuildBeaconApp: App {
             )
         )
     }
+}
 
-    private func openMainWindow() {
-        NSApp?.activate(ignoringOtherApps: true)
-        openWindow(id: BuildBeaconWindowID.main)
-    }
+private struct WallboardSceneHost: View {
+    let store: BuildMonitorStore
+    @Bindable var navigation: MainWindowNavigationState
+    let onOpenSettings: () -> Void
+    let onCheckForUpdates: () -> Void
 
-    private func openSettingsWindow() {
-        NSApp?.activate(ignoringOtherApps: true)
-        openSettings()
+    var body: some View {
+        WallboardView(
+            store: store,
+            selection: $navigation.selection,
+            onOpenSettings: onOpenSettings,
+            onCheckForUpdates: onCheckForUpdates
+        )
     }
 }

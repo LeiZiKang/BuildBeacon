@@ -9,6 +9,14 @@ extension BuildMonitorStore {
         summary.hasAuthExpiration
     }
 
+    public func matchingWatches(for build: CloudBuildRun) -> [AgentWatchRule] {
+        agentWatches.filter { $0.matches(build) }
+    }
+
+    public func sendTestAgentEvent() async -> HookDispatchSummary {
+        await hookDispatcher.sendTestEvent(bus: eventBus, config: preferences.agentHooks)
+    }
+
     func recordRefreshFailure(
         ascError: Error?,
         ghError: Error?,
@@ -44,6 +52,7 @@ extension BuildMonitorStore {
             updatedAt: lastUpdated ?? checkedAt,
             projectFreshness: updatedFreshness
         )
+        onPresentationInvalidated?()
     }
 
     func recordHistoryFreshness(projectID: String, source: BuildDataSource, error: Error?) {
@@ -58,6 +67,7 @@ extension BuildMonitorStore {
                 staleReason: reason,
                 errorMessage: error.localizedDescription
             )
+            onPresentationInvalidated?()
         } else {
             projectFreshness[projectID] = ProjectFreshness(
                 projectID: projectID,
@@ -66,6 +76,7 @@ extension BuildMonitorStore {
                 staleReason: nil,
                 errorMessage: nil
             )
+            onPresentationInvalidated?()
         }
     }
 

@@ -44,11 +44,12 @@ public final class BuildMonitorStore {
     @ObservationIgnored private let ascClient: ASCClient
     @ObservationIgnored private let githubProvider: GitHubChecksProvider
     @ObservationIgnored public let eventBus: AgentEventBus
-    @ObservationIgnored private let hookDispatcher: AgentHookDispatcher
+    @ObservationIgnored let hookDispatcher: AgentHookDispatcher
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored public var onCompletions: (([BuildCompletionEvent]) -> Void)?
+    @ObservationIgnored public var onPresentationInvalidated: (() -> Void)?
 
     private static let preferencesKey = "buildbeacon.preferences.v1"
 
@@ -85,6 +86,7 @@ public final class BuildMonitorStore {
         self.isLoadingASCProducts = false
         self.ascProductsError = nil
         self.onCompletions = nil
+        self.onPresentationInvalidated = nil
         self.projectHistories = [:]
         self.loadingHistoryProjectIDs = []
         self.historyErrors = [:]
@@ -156,6 +158,7 @@ public final class BuildMonitorStore {
         if let data = try? JSONEncoder().encode(updated) {
             defaults.set(data, forKey: Self.preferencesKey)
         }
+        onPresentationInvalidated?()
     }
 
     public func loadCredentials() -> ASCCredentials? {
@@ -189,10 +192,6 @@ public final class BuildMonitorStore {
         if let updated = try? eventBus.removeWatch(id: id) {
             agentWatches = updated
         }
-    }
-
-    public func matchingWatches(for build: CloudBuildRun) -> [AgentWatchRule] {
-        agentWatches.filter { $0.matches(build) }
     }
 
     /// Returns cached full run history merged with live polled builds for a project.
@@ -249,10 +248,6 @@ public final class BuildMonitorStore {
             historyErrors[projectID] = error.localizedDescription
             recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: error)
         }
-    }
-
-    public func sendTestAgentEvent() async -> HookDispatchSummary {
-        await hookDispatcher.sendTestEvent(bus: eventBus, config: preferences.agentHooks)
     }
 
     public func testASCConnection(_ credentials: ASCCredentials) async throws -> Int {
@@ -384,6 +379,7 @@ public final class BuildMonitorStore {
             updatedAt: checkedAt,
             projectFreshness: projectFreshness
         )
+        onPresentationInvalidated?()
         agentWatches = currentWatches
 
         if !completions.isEmpty {

@@ -10,6 +10,10 @@ import SwiftUI
 final class StatusBarController: NSObject {
     static let shared = StatusBarController()
 
+    /// Dedicated autosave name avoids colliding with legacy SwiftUI `MenuBarExtra`
+    /// default `"Item-0"` visibility entries (`NSStatusItem VisibleCC Item-0 = 0`) on macOS 26/27.
+    private static let statusItemAutosaveName = "io.github.leizikang.buildbeacon.statusitem"
+
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var popoverContentBuilder: (() -> AnyView)?
@@ -31,6 +35,7 @@ final class StatusBarController: NSObject {
         }
 
         let item = ensureStatusItem()
+        item.isVisible = true
         guard let button = item.button else { return }
 
         let symbolName = Self.iconName(for: summary)
@@ -40,6 +45,7 @@ final class StatusBarController: NSObject {
             configured.isTemplate = true
             button.image = configured
         }
+        button.toolTip = "BuildBeacon · \(summary.headline)"
         button.imagePosition = summary.menuBarBadgeText == nil ? .imageOnly : .imageLeading
         if let badge = summary.menuBarBadgeText {
             button.title = " \(badge)"
@@ -58,6 +64,8 @@ final class StatusBarController: NSObject {
             return existing
         }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = Self.statusItemAutosaveName
+        item.isVisible = true
         if let button = item.button {
             button.target = self
             button.action = #selector(togglePopover(_:))
