@@ -36,6 +36,7 @@
 		C526D2A99598BA60C45F96D9 /* BuildBeaconApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */; };
 		C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */; };
 		C812BEC26AC5DD4819C2D987 /* presentation-defaults.json in Resources */ = {isa = PBXBuildFile; fileRef = 028B0358964B1A68245D8D49 /* presentation-defaults.json */; };
+		CF847DDCB6FDF30EE7B0627F /* MenuBarIconAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA413C2C948A48BB3912BC /* MenuBarIconAnimator.swift */; };
 		D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */; };
 		DA0027CDA589AD94F04DCE4C /* LiveDockIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812D33015E109879334227D3 /* LiveDockIcon.swift */; };
 		EE65BE58D809F52C8BDC9FB5 /* WallboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D946721DE3011D21102131 /* WallboardView.swift */; };
@@ -55,6 +56,7 @@
 		7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIconImageRenderer.swift; sourceTree = "<group>"; };
 		77494862C2CF06A43860CE5B /* SparkleUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleUpdater.swift; sourceTree = "<group>"; };
 		7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASCProjectsSection.swift; sourceTree = "<group>"; };
+		7DBA413C2C948A48BB3912BC /* MenuBarIconAnimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconAnimator.swift; sourceTree = "<group>"; };
 		80666E042EB6CF77308898F8 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
 		812D33015E109879334227D3 /* LiveDockIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDockIcon.swift; sourceTree = "<group>"; };
 		8355D5629C100AD1776E1C02 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				3CF168A4B47DCDC181647FFA /* HistoryRunRow.swift */,
 				325FCEECC005B4AF8946F420 /* LaunchAtLoginController.swift */,
 				812D33015E109879334227D3 /* LiveDockIcon.swift */,
+				7DBA413C2C948A48BB3912BC /* MenuBarIconAnimator.swift */,
 				44F4458708507A0367CD3331 /* MenuBarIconRenderer.swift */,
 				9CF588A2614E917A22701206 /* MenuBarPopoverView.swift */,
 				AE41A9BD8F9D41AB27A0F1DB /* NotificationManager.swift */,
@@ -251,6 +254,7 @@
 				A9B40F473C75825A5FFA4730 /* HistoryRunRow.swift in Sources */,
 				5B9D34C977B3D3B667AE2B22 /* LaunchAtLoginController.swift in Sources */,
 				DA0027CDA589AD94F04DCE4C /* LiveDockIcon.swift in Sources */,
+				CF847DDCB6FDF30EE7B0627F /* MenuBarIconAnimator.swift in Sources */,
 				55E0A18DC026E62AFD3443E1 /* MenuBarIconRenderer.swift in Sources */,
 				C6AA6E480CC4570B5BE48CBB /* MenuBarPopoverView.swift in Sources */,
 				D5084CFD02B2FCEE3241D34D /* NotificationManager.swift in Sources */,
