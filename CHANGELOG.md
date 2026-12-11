@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.2] — 2026-12-12
+
+### Fixed
+- **Immediate Upgrade Migration for Cached Compute Budget**: When upgrading from `v0.6.0` (whose cached `state.json` held uncalibrated 100% wall-clock totals with no daily breakdown), `BuildMonitorStore` now immediately recomputes the calibrated 28% estimate and populates the daily bar chart from `~/.buildbeacon/usage-cache.json` on launch instead of waiting for the 15-minute refresh interval.
+
 ## [0.6.1] — 2026-12-12
 
 ### Added
