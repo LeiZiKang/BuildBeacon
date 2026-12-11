@@ -3,6 +3,31 @@ import Foundation
 extension BuildMonitorStore {
     private static let budgetRefreshInterval: TimeInterval = 15 * 60
 
+    /// Loads every Xcode Cloud product accessible to the saved (or supplied) ASC API key.
+    public func loadASCProducts(using credentials: ASCCredentials? = nil) async {
+        if isPreviewMode {
+            ascProducts = Self.deriveASCProducts(from: builds)
+            ascProductsError = nil
+            return
+        }
+        guard !isLoadingASCProducts else { return }
+        guard let creds = credentials ?? keychain.load(), creds.isComplete else {
+            ascProducts = []
+            ascProductsError = nil
+            return
+        }
+
+        isLoadingASCProducts = true
+        ascProductsError = nil
+        defer { isLoadingASCProducts = false }
+
+        do {
+            ascProducts = try await ascClient.fetchDiscoveredProducts(credentials: creds)
+        } catch {
+            ascProductsError = error.localizedDescription
+        }
+    }
+
     /// Refreshes the monthly Xcode Cloud compute-hour estimate (throttled to every 15 minutes unless forced).
     public func refreshComputeBudget(force: Bool = false, now: Date = Date()) async {
         guard preferences.showComputeBudget else { return }
