@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.12] — 2026-12-11
+
+### Changed
+- **Cloud-Left Menu Bar Icon with Organic Active Count Circle**: Redesigned the native macOS menu bar icon (`MenuBarIconRenderer` + `MenuBarIconAnimator`) so idle, all-clear, failed, and stale states show a clean colored cloud (`☁️`: blue idle, green all-clear, amber failed/stale), while active running builds smoothly bud a live count circle out to the right of the cloud with a subtle liquid metaball bridge, spring easing, and rotating progress arc (with zero background timer overhead when idle).
+
 ## [0.5.11] — 2026-12-11
 
 ### Added
