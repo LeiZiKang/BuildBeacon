@@ -156,6 +156,18 @@ struct WallboardView: View {
                     onOpenSettings: onOpenSettings
                 )
             }
+
+            if store.preferences.showComputeBudget,
+               store.hasASCCredentials,
+               let budget = store.computeBudget {
+                ComputeBudgetStrip(
+                    budget: budget,
+                    isRefreshing: store.isRefreshingBudget,
+                    compact: false,
+                    onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
+                    onOpenSettings: onOpenSettings
+                )
+            }
         }
     }
 

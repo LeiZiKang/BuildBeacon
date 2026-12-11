@@ -44,6 +44,8 @@ public final class BuildMonitorStore {
     public var buildDetailsByRunID: [String: BuildRunDetail]
     public var loadingDetailRunIDs: Set<String>
     public var detailErrors: [String: String]
+    public var computeBudget: ComputeBudgetSnapshot?
+    public var isRefreshingBudget: Bool
     public var availableGitHubRepos: [GitHubActionsRepoCandidate]
     public var isLoadingGitHubRepos: Bool
     public var githubReposError: String?
@@ -105,6 +107,7 @@ public final class BuildMonitorStore {
         self.buildDetailsByRunID = [:]
         self.loadingDetailRunIDs = []
         self.detailErrors = [:]
+        self.isRefreshingBudget = false
         self.availableGitHubRepos = previewBuilds != nil ? SampleBuildFixtures.githubRepoCandidates() : []
         self.isLoadingGitHubRepos = false
         self.githubReposError = nil
@@ -124,6 +127,7 @@ public final class BuildMonitorStore {
             self.agentWatches = previewWatches ?? []
             self.projectFreshness = previewFreshness ?? FreshnessTracker.applyingFreshRuns(previewBuilds, checkedAt: Date(), existing: [:])
             self.diagnosticsByRunID = SampleBuildFixtures.failureDiagnosticsMap(for: previewBuilds)
+            self.computeBudget = SampleBuildFixtures.computeBudgetSnapshot(budgetHours: self.preferences.computeBudgetHours, resetDay: self.preferences.computeBudgetResetDay)
         } else {
             let persisted = eventBus.readSnapshot()
             let initialBuilds = persisted?.builds ?? []
@@ -134,6 +138,7 @@ public final class BuildMonitorStore {
             self.agentWatches = eventBus.loadWatches()
             self.projectFreshness = FreshnessTracker.seedFromSnapshot(persisted)
             self.diagnosticsByRunID = eventBus.readAllDiagnostics()
+            self.computeBudget = persisted?.computeBudget
         }
     }
 
@@ -377,16 +382,16 @@ public final class BuildMonitorStore {
         lastUpdated = checkedAt
         lastError = errors.isEmpty ? nil : errors.first
         projectFreshness = FreshnessTracker.applyingFreshRuns(sorted, checkedAt: checkedAt, existing: projectFreshness)
-        try? eventBus.writeSnapshot(builds: sorted, updatedAt: checkedAt, projectFreshness: projectFreshness)
+        try? eventBus.writeSnapshot(builds: sorted, updatedAt: checkedAt, projectFreshness: projectFreshness, computeBudget: computeBudget)
         onPresentationInvalidated?()
         agentWatches = currentWatches
 
+        let hasASCCompletion = completions.contains { $0.build.source == .appStoreConnect }
         if !completions.isEmpty {
-            if preferences.notifyOnCompletion {
-                onCompletions?(completions)
-            }
+            if preferences.notifyOnCompletion { onCompletions?(completions) }
             _ = await hookDispatcher.dispatch(completions: completions, bus: eventBus, config: preferences.agentHooks)
             agentWatches = eventBus.loadWatches()
         }
+        await refreshComputeBudget(force: hasASCCompletion, now: checkedAt)
     }
 }

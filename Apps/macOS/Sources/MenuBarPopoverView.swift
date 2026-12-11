@@ -43,6 +43,18 @@ struct MenuBarPopoverView: View {
                 errorBanner(error)
             }
 
+            if store.preferences.showComputeBudget,
+               store.hasASCCredentials,
+               let budget = store.computeBudget {
+                ComputeBudgetStrip(
+                    budget: budget,
+                    isRefreshing: store.isRefreshingBudget,
+                    compact: true,
+                    onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
+                    onOpenSettings: onOpenSettings
+                )
+            }
+
             Rectangle()
                 .fill(BeaconTheme.hairline(for: colorScheme))
                 .frame(height: 1)
