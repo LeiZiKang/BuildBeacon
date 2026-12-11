@@ -7,7 +7,7 @@
     <language>en</language>
     <item>
       <title>Version 0.5.9</title>
-      <pubDate>Fri, 11 Dec 2026 11:14:44 GMT</pubDate>
+      <pubDate>Fri, 11 Dec 2026 11:18:49 GMT</pubDate>
       <sparkle:version>17</sparkle:version>
       <sparkle:shortVersionString>0.5.9</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
@@ -15,8 +15,8 @@
       <description><![CDATA[<ul><li><strong>Per-App Last-Checked Timestamps & Explicit Stale / Auth-Expired State</strong>: Every project section, project history view, and menu bar popover now displays its own <code>Checked <age></code> timestamp. When App Store Connect auth expires (<code>HTTP 401/403</code>) or polling fails, cached builds switch to an explicit amber <strong>Stale / Auth expired</strong> state (dimmed cached rows, amber Dock <code>!</code> icon, <code>exclamationmark.icloud</code> menu bar icon, 1-click <strong>Update Key</strong> banner, and <code>[STALE:...]</code> CLI markers) while preserving each project's true last-checked time instead of leaving old green checks looking live.</li></ul>]]></description>
       <enclosure
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.9/BuildBeacon-v0.5.9-macOS.zip"
-        sparkle:edSignature="45seoarshNGTYRoJBE6VckRk1SuIMgBMOiGLpGAdr/2lvmWnPtoOmxganzJyDdrfmE6lnDvP4QHjz19Zcn/nAA=="
-        length="4197628"
+        sparkle:edSignature="zxkFi/Rq2y7/s11FH/PXQ2VKyzpAiEwsb0KXCUgLE/dXRZ6GzqAPcMmQmN8+7U0lzJGsZA9o9Vtas+pGR9WzBA=="
+        length="4116675"
         type="application/octet-stream"
       />
     </item>
