@@ -3,6 +3,15 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] — 2026-12-12
+
+### Added
+- **Build Failure Diagnostics & `buildbeacon errors` CLI**: Automatically fetches Xcode Cloud failed actions, compiler/build errors (`file:line` + message), and failed test results via the official App Store Connect API (plus GitHub Checks `output` and GitHub Actions failed jobs/steps & cleaned `--log-failed` excerpts), caching them as non-secret JSON under `~/.buildbeacon/diagnostics/`. Adds `buildbeacon errors` (alias `logs`) for compact terminal & `--json` inspection, embeds `diagnostics` directly in `buildbeacon wait` failure payloads, adds one-line `↳` failure previews to `buildbeacon status`, and renders an inline `FailureDiagnosticsPanel` with **Copy for Agent** in Project History.
+- **Opt-In GitHub Actions CI/CD Monitoring**: Monitor selected GitHub Actions repositories (e.g., GitHub Pages frontend websites, direct-release workflows, CLI tools) alongside Xcode Cloud in the same unified wallboard via your local authenticated `gh` CLI (1 API call per selected repo per poll, zero tokens stored). Includes a **Settings › GitHub** repository picker (manual `owner/repo` input + searchable local `gh` repo scanner), restrained `Actions` source badges, drill-down run history, and full CLI (`status`, `wait`, `errors`) support.
+- **Interactive Build Detail View (All States)**: Clicking any build row — **running**, **queued**, **failed**, **succeeded**, or **canceled** — in the Main Window or Project History opens `BuildDetailView`, showing commit metadata with 1-click SHA copy, live per-action Xcode Cloud progress/warnings/errors, and GitHub Actions jobs with nested step-by-step live progress (auto-refreshing every 10s while active).
+- **Estimated Monthly Xcode Cloud Compute Budget Strip**: Adds a slim bottom footer bar in the Main Window and Menu Bar Popover estimating monthly compute-hour consumption from official ASC per-action durations (cached once per completed run in `~/.buildbeacon/usage-cache.json`), with configurable Monthly Plan (`25h Free`–`10,000h`) and Reset Day (`1–31`) in **Settings › ASC API**, clickable per-project breakdown popover, and direct App Store Connect Usage shortcut.
+- **Dynamic GitHub Octocat Menu Bar Glyph & Web Favicons**: Automatically switches the left-hand menu bar glyph to a crisp vector GitHub Octocat mark when only GitHub Actions builds are active or failing (keeping the cloud when idle or Xcode Cloud is active). Automatically resolves local frontend favicons (`public/`, `docs/`, `app/`, `static/`, `assets/`) and remote GitHub Pages favicons for web repositories, plus adds a 1-click custom emoji icon picker in **Settings › GitHub**.
+
 ## [0.5.12] — 2026-12-11
 
 ### Changed

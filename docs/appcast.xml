@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.6.0</title>
+      <pubDate>Fri, 11 Dec 2026 16:07:40 GMT</pubDate>
+      <sparkle:version>21</sparkle:version>
+      <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.6.0</link>
+      <description><![CDATA[<ul><li><strong>Build Failure Diagnostics & <code>buildbeacon errors</code> CLI</strong>: Automatically fetches Xcode Cloud failed actions, compiler/build errors (<code>file:line</code> + message), and failed test results via the official App Store Connect API (plus GitHub Checks <code>output</code> and GitHub Actions failed jobs/steps & cleaned <code>--log-failed</code> excerpts), caching them as non-secret JSON under <code>~/.buildbeacon/diagnostics/</code>. Adds <code>buildbeacon errors</code> (alias <code>logs</code>) for compact terminal & <code>--json</code> inspection, embeds <code>diagnostics</code> directly in <code>buildbeacon wait</code> failure payloads, adds one-line <code>↳</code> failure previews to <code>buildbeacon status</code>, and renders an inline <code>FailureDiagnosticsPanel</code> with <strong>Copy for Agent</strong> in Project History.</li><li><strong>Opt-In GitHub Actions CI/CD Monitoring</strong>: Monitor selected GitHub Actions repositories (e.g., GitHub Pages frontend websites, direct-release workflows, CLI tools) alongside Xcode Cloud in the same unified wallboard via your local authenticated <code>gh</code> CLI (1 API call per selected repo per poll, zero tokens stored). Includes a <strong>Settings › GitHub</strong> repository picker (manual <code>owner/repo</code> input + searchable local <code>gh</code> repo scanner), restrained <code>Actions</code> source badges, drill-down run history, and full CLI (<code>status</code>, <code>wait</code>, <code>errors</code>) support.</li><li><strong>Interactive Build Detail View (All States)</strong>: Clicking any build row — <strong>running</strong>, <strong>queued</strong>, <strong>failed</strong>, <strong>succeeded</strong>, or <strong>canceled</strong> — in the Main Window or Project History opens <code>BuildDetailView</code>, showing commit metadata with 1-click SHA copy, live per-action Xcode Cloud progress/warnings/errors, and GitHub Actions jobs with nested step-by-step live progress (auto-refreshing every 10s while active).</li><li><strong>Estimated Monthly Xcode Cloud Compute Budget Strip</strong>: Adds a slim bottom footer bar in the Main Window and Menu Bar Popover estimating monthly compute-hour consumption from official ASC per-action durations (cached once per completed run in <code>~/.buildbeacon/usage-cache.json</code>), with configurable Monthly Plan (<code>25h Free</code>–<code>10,000h</code>) and Reset Day (<code>1–31</code>) in <strong>Settings › ASC API</strong>, clickable per-project breakdown popover, and direct App Store Connect Usage shortcut.</li><li><strong>Dynamic GitHub Octocat Menu Bar Glyph & Web Favicons</strong>: Automatically switches the left-hand menu bar glyph to a crisp vector GitHub Octocat mark when only GitHub Actions builds are active or failing (keeping the cloud when idle or Xcode Cloud is active). Automatically resolves local frontend favicons (<code>public/</code>, <code>docs/</code>, <code>app/</code>, <code>static/</code>, <code>assets/</code>) and remote GitHub Pages favicons for web repositories, plus adds a 1-click custom emoji icon picker in <strong>Settings › GitHub</strong>.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.6.0/BuildBeacon-v0.6.0-macOS.zip"
+        sparkle:edSignature="XRM2lD0+3Rllz2yjomR09LtgvzKuEySU6AjG/FgQFMj2NEntemhU5StjPWWqKvQpfLpGspwzdQw9SzCeUKvZCA=="
+        length="5465704"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.5.12</title>
       <pubDate>Fri, 11 Dec 2026 12:30:08 GMT</pubDate>
       <sparkle:version>20</sparkle:version>
@@ -137,21 +152,6 @@
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.4/BuildBeacon-v0.5.4-macOS.zip"
         sparkle:edSignature="odPHkGH77FK3MZVK3EMKBHyjFlTv3VW1GQw09dCJ2MuWX3OVlEl2REfhyRvt8E3QhcGCSpiSf/nRNYOxHzTFCQ=="
         length="4006327"
-        type="application/octet-stream"
-      />
-    </item>
-    <item>
-      <title>Version 0.5.3</title>
-      <pubDate>Thu, 10 Dec 2026 16:13:43 GMT</pubDate>
-      <sparkle:version>11</sparkle:version>
-      <sparkle:shortVersionString>0.5.3</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.3</link>
-      <description><![CDATA[<ul><li><strong>Developer ID Signing, Apple Notarization & Universal Binaries</strong>: Official GitHub Releases now ship as Universal macOS 15+ binaries (<code>arm64</code> Apple Silicon + <code>x86_64</code> Intel) for both <code>BuildBeacon.app</code> and the <code>buildbeacon</code> CLI, with Hardened Runtime, inside-out Sparkle 2 Developer ID signing, Apple Notarization & stapling, and clean Gatekeeper verification.</li><li><strong>SEO, GSO & Social Preview Cards</strong>: Added a 1200×630 <code>docs/assets/og-card.png</code> social card, Open Graph & X/Twitter meta tags, JSON-LD structured data (<code>SoftwareApplication</code> & <code>FAQPage</code>), <code>docs/robots.txt</code>, <code>docs/sitemap.xml</code>, <code>docs/llms.txt</code>, and explicit Security & Known Limits sections in both READMEs.</li></ul>]]></description>
-      <enclosure
-        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.3/BuildBeacon-v0.5.3-macOS.zip"
-        sparkle:edSignature="vLie6az99QMqAqNtPw3Q+uJylv2T98wN8qzGZV2VxgF4Fho3rb0QX5c6NGG9imKSTUQyj4PW5RALEhnMXdKxCA=="
-        length="3984286"
         type="application/octet-stream"
       />
     </item>
