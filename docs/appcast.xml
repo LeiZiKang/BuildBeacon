@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.6.3</title>
+      <pubDate>Fri, 11 Dec 2026 17:01:59 GMT</pubDate>
+      <sparkle:version>24</sparkle:version>
+      <sparkle:shortVersionString>0.6.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.6.3</link>
+      <description><![CDATA[<ul><li><strong>GitHub Actions 64 KB Pipe Deadlock & Subprocess Timeout</strong>: Fixed <code>GitHubChecksProvider.runProcess</code> draining <code>stdout</code>/<code>stderr</code> only after process exit, which deadlocked whenever <code>gh run view --log-failed</code> or <code>gh api</code> emitted more than macOS's 64 KB pipe buffer and left the wallboard stuck in <code>Updating...</code> without showing selected GitHub Actions repositories. Now drains <code>stdout</code> and <code>stderr</code> concurrently on launch, detaches <code>stdin</code>, enforces a 30-second timeout, and coalesces rapid repository toggle refreshes in Settings › GitHub.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.6.3/BuildBeacon-v0.6.3-macOS.zip"
+        sparkle:edSignature="xsbhmNGfpfc5Dx2hrC7d8b/ojQhvRVKavw1zhlauHNjm/BNI7JXIV5sA10swHJ+1WIDJ5T68LIA+ulS7/57UCQ=="
+        length="5621979"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.6.2</title>
       <pubDate>Fri, 11 Dec 2026 16:39:40 GMT</pubDate>
       <sparkle:version>23</sparkle:version>
@@ -137,21 +152,6 @@
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.7/BuildBeacon-v0.5.7-macOS.zip"
         sparkle:edSignature="esgNSTdQITXr5O+2VhaeQcaYS/y0h0NEjRvJ4DxacfWotDi3VRD0aDzLa01It/MaKwF0XF+aRv7EOflY6p19Dw=="
         length="4013697"
-        type="application/octet-stream"
-      />
-    </item>
-    <item>
-      <title>Version 0.5.6</title>
-      <pubDate>Thu, 10 Dec 2026 17:29:58 GMT</pubDate>
-      <sparkle:version>14</sparkle:version>
-      <sparkle:shortVersionString>0.5.6</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.6</link>
-      <description><![CDATA[<ul><li><strong>SwiftUI <code>AppGraph</code> Launch Recursion on macOS 27</strong>: Extracted menu commands into <code>BuildBeaconCommands</code>, captured initial launch behavior once, moved <code>store.summary</code> observation inside <code>MenuBarStatusLabel.body</code>, and tracked <code>MenuBarExtra</code> insertion with local <code>@State</code> so <code>BuildBeaconApp.body</code> never invalidates the root <code>AppGraph</code> scene hierarchy during polling.</li></ul>]]></description>
-      <enclosure
-        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.6/BuildBeacon-v0.5.6-macOS.zip"
-        sparkle:edSignature="f4kRKbOtX7tbRQgLkjTGv1U4fDVMLBxS6InRRjPWjzNStJ/h+S1PrMBnr5/C8YmhOWWWh8ZJvsG8fWA/OYdzAQ=="
-        length="4012075"
         type="application/octet-stream"
       />
     </item>
