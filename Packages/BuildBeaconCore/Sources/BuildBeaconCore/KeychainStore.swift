@@ -1,9 +1,17 @@
 import Foundation
 import Security
 
+/// Storage abstraction for App Store Connect API credentials so tests can inject an in-memory store.
+public protocol ASCCredentialStoring: Sendable {
+    func load() -> ASCCredentials?
+    @discardableResult
+    func save(_ credentials: ASCCredentials) -> Bool
+    func clear()
+}
+
 /// Stores App Store Connect API credentials securely in the local macOS Keychain.
 /// Private keys never touch UserDefaults, plain files, or any remote server.
-public struct KeychainCredentialStore: Sendable {
+public struct KeychainCredentialStore: ASCCredentialStoring, Sendable {
     public let service: String
     public let account: String
 

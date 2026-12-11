@@ -50,7 +50,7 @@ public final class BuildMonitorStore {
     public var isLoadingGitHubRepos: Bool
     public var githubReposError: String?
 
-    @ObservationIgnored let keychain: KeychainCredentialStore
+    @ObservationIgnored let keychain: any ASCCredentialStoring
     @ObservationIgnored let ascClient: ASCClient
     @ObservationIgnored let githubProvider: GitHubChecksProvider
     @ObservationIgnored let githubActionsProvider: GitHubActionsProvider
@@ -60,6 +60,7 @@ public final class BuildMonitorStore {
     @ObservationIgnored let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var needsFollowUpRefresh = false
+    @ObservationIgnored private var ascCredentialGeneration: UInt64 = 0
     @ObservationIgnored public var onCompletions: (([BuildCompletionEvent]) -> Void)?
     @ObservationIgnored public var onPresentationInvalidated: (() -> Void)?
 
@@ -74,7 +75,7 @@ public final class BuildMonitorStore {
     }
 
     public init(
-        keychain: KeychainCredentialStore = KeychainCredentialStore(),
+        keychain: any ASCCredentialStoring = KeychainCredentialStore(),
         ascClient: ASCClient = ASCClient(),
         githubProvider: GitHubChecksProvider = GitHubChecksProvider(),
         githubActionsProvider: GitHubActionsProvider = GitHubActionsProvider(),
@@ -182,6 +183,9 @@ public final class BuildMonitorStore {
     public func saveCredentials(_ credentials: ASCCredentials) -> Bool {
         let saved = keychain.save(credentials)
         hasASCCredentials = saved && credentials.isComplete
+        if saved {
+            ascCredentialGeneration &+= 1
+        }
         return saved
     }
 
@@ -190,6 +194,7 @@ public final class BuildMonitorStore {
         hasASCCredentials = false
         ascProducts = []
         ascProductsError = nil
+        ascCredentialGeneration &+= 1
     }
 
     public func reloadWatches() {
@@ -232,6 +237,7 @@ public final class BuildMonitorStore {
 
         loadingHistoryProjectIDs.insert(projectID)
         historyErrors[projectID] = nil
+        let capturedASCGeneration = ascCredentialGeneration
         defer { loadingHistoryProjectIDs.remove(projectID) }
 
         do {
@@ -247,9 +253,15 @@ public final class BuildMonitorStore {
                     repoID: projectID, repoName: group.projectName, branch: group.primaryBranch, commitLimit: 12
                 )
             }
+            if group.primarySource == .appStoreConnect && capturedASCGeneration != ascCredentialGeneration {
+                return
+            }
             projectHistories[projectID] = Self.deduplicateAndSortHistory(group.builds + fetched)
             recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: nil)
         } catch {
+            if group.primarySource == .appStoreConnect && capturedASCGeneration != ascCredentialGeneration {
+                return
+            }
             historyErrors[projectID] = error.localizedDescription
             recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: error)
         }
@@ -305,13 +317,27 @@ public final class BuildMonitorStore {
         var attemptedAnySource = false
 
         let ascCredentials = keychain.load()
+        let capturedASCGeneration = ascCredentialGeneration
+        var ascAttemptWasSuperseded = false
         if preferences.useAppStoreConnect, let creds = ascCredentials, creds.isComplete {
             attemptedAnySource = true
             do {
-                collected.append(contentsOf: try await ascClient.fetchAllBuildRuns(credentials: creds))
+                let ascRuns = try await ascClient.fetchAllBuildRuns(credentials: creds)
+                if capturedASCGeneration == ascCredentialGeneration {
+                    collected.append(contentsOf: ascRuns)
+                } else {
+                    ascAttemptWasSuperseded = true
+                    needsFollowUpRefresh = true
+                }
             } catch {
-                ascError = error
-                errors.append(error.localizedDescription)
+                if capturedASCGeneration == ascCredentialGeneration {
+                    ascError = error
+                    errors.append(error.localizedDescription)
+                } else {
+                    // Credentials rotated or cleared while this request was in flight; discard late 401/error.
+                    ascAttemptWasSuperseded = true
+                    needsFollowUpRefresh = true
+                }
             }
         }
 
@@ -342,12 +368,28 @@ public final class BuildMonitorStore {
             return
         }
 
+        if collected.isEmpty && errors.isEmpty && ascAttemptWasSuperseded {
+            return
+        }
+
         if collected.isEmpty && !errors.isEmpty {
             recordRefreshFailure(ascError: ascError, ghError: ghError, ghaError: ghaError, errors: errors, checkedAt: checkedAt)
             return
         }
 
-        let sorted = await attachFailureDiagnostics(to: Self.sortRuns(collected), credentials: ascCredentials, checkedAt: checkedAt)
+        // Preserve cached runs for any source that failed during a partial multi-source refresh
+        // so those projects stay visible and explicitly marked stale instead of vanishing.
+        var mergedRuns = collected
+        if ascError != nil || ascAttemptWasSuperseded {
+            let cachedASC = builds.filter { $0.source == .appStoreConnect }
+            mergedRuns.append(contentsOf: cachedASC)
+        }
+        if ghaError != nil {
+            let cachedGHA = builds.filter { $0.source == .githubActions }
+            mergedRuns.append(contentsOf: cachedGHA)
+        }
+
+        let sorted = await attachFailureDiagnostics(to: Self.sortRuns(mergedRuns), credentials: ascCredentials, checkedAt: checkedAt)
         let currentWatches = eventBus.loadWatches()
         var completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
 
@@ -368,7 +410,29 @@ public final class BuildMonitorStore {
         builds = sorted
         lastUpdated = checkedAt
         lastError = errors.isEmpty ? nil : errors.first
-        projectFreshness = FreshnessTracker.applyingFreshRuns(sorted, checkedAt: checkedAt, existing: projectFreshness)
+        var updatedFreshness = FreshnessTracker.applyingFreshRuns(collected, checkedAt: checkedAt, existing: projectFreshness)
+        let fallbackTimestamp = lastUpdated ?? checkedAt
+        if let ascError {
+            updatedFreshness = FreshnessTracker.markingSourceStale(
+                existing: updatedFreshness,
+                builds: sorted,
+                source: .appStoreConnect,
+                reason: FreshnessTracker.classify(error: ascError),
+                errorMessage: ascError.localizedDescription,
+                fallbackCheckedAt: fallbackTimestamp
+            )
+        }
+        if let ghaError {
+            updatedFreshness = FreshnessTracker.markingSourceStale(
+                existing: updatedFreshness,
+                builds: sorted,
+                source: .githubActions,
+                reason: FreshnessTracker.classify(error: ghaError),
+                errorMessage: ghaError.localizedDescription,
+                fallbackCheckedAt: fallbackTimestamp
+            )
+        }
+        projectFreshness = updatedFreshness
         try? eventBus.writeSnapshot(builds: sorted, updatedAt: checkedAt, projectFreshness: projectFreshness, computeBudget: computeBudget)
         onPresentationInvalidated?()
         agentWatches = currentWatches

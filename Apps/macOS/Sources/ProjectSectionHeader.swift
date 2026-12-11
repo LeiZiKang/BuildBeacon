@@ -20,23 +20,12 @@ struct ProjectSectionHeader: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.primary.opacity(isHovering ? 1.0 : (freshness?.isStale == true ? 0.78 : 0.92)))
                     .lineLimit(1)
+                ProviderSourceBadge(source: group.primarySource, size: 15)
+                    .opacity(freshness?.isStale == true ? 0.72 : 1.0)
                 Text(group.primaryBranch)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
-
-                if group.primarySource == .githubActions {
-                    HStack(spacing: 3) {
-                        Image(systemName: BuildDataSource.githubActions.symbolName)
-                            .font(.system(size: 9, weight: .semibold))
-                        Text(BuildDataSource.githubActions.shortBadgeLabel)
-                            .font(.system(size: 9.5, weight: .medium))
-                    }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 5.5)
-                    .padding(.vertical, 1.5)
-                    .background(Color.primary.opacity(0.06), in: Capsule())
-                }
 
                 Spacer(minLength: 8)
 

@@ -14,6 +14,26 @@ struct MenuBarPopoverView: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
+    @State private var liveHeight: CGFloat?
+    @State private var dragStartHeight: CGFloat?
+    @State private var isHoveringResizeHandle = false
+    @State private var isCursorPushed = false
+
+    private var effectivePopoverHeight: CGFloat {
+        let raw = liveHeight ?? CGFloat(store.preferences.menuBarPopoverHeight)
+        return clampedHeight(raw)
+    }
+
+    private func clampedHeight(_ candidate: CGFloat) -> CGFloat {
+        let screenCap: CGFloat = {
+            if let visibleHeight = NSScreen.main?.visibleFrame.height {
+                return max(CGFloat(MonitorPreferences.minMenuBarPopoverHeight), visibleHeight - 64)
+            }
+            return CGFloat(MonitorPreferences.maxMenuBarPopoverHeight)
+        }()
+        let upper = min(CGFloat(MonitorPreferences.maxMenuBarPopoverHeight), screenCap)
+        return min(upper, max(CGFloat(MonitorPreferences.minMenuBarPopoverHeight), candidate))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +46,7 @@ struct MenuBarPopoverView: View {
 
             if store.projectGroups.isEmpty {
                 emptyState
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 16) {
@@ -36,7 +57,7 @@ struct MenuBarPopoverView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                 }
-                .frame(maxHeight: 420)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
             if let error = store.lastError {
@@ -61,9 +82,17 @@ struct MenuBarPopoverView: View {
                 .fill(BeaconTheme.hairline(for: colorScheme))
                 .frame(height: 1)
             footerBar
+            resizeHandleBar
         }
-        .frame(width: 396)
+        .frame(width: 396, height: effectivePopoverHeight)
         .background(BeaconTheme.canvasBackground(for: colorScheme))
+        .background(PopoverPreferredSizeSync(size: CGSize(width: 396, height: effectivePopoverHeight)))
+        .onDisappear {
+            if isCursorPushed {
+                NSCursor.pop()
+                isCursorPushed = false
+            }
+        }
     }
 
     private var headerBar: some View {
@@ -194,6 +223,8 @@ struct MenuBarPopoverView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.primary.opacity(isStale ? 0.78 : 0.92))
                         .lineLimit(1)
+                    ProviderSourceBadge(source: group.primarySource, size: 13.5)
+                        .opacity(isStale ? 0.72 : 1.0)
                     Text(group.primaryBranch)
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(.tertiary)
@@ -335,6 +366,58 @@ struct MenuBarPopoverView: View {
         .padding(.vertical, 8)
     }
 
+    private var resizeHandleBar: some View {
+        ZStack {
+            Capsule(style: .continuous)
+                .fill(Color.primary.opacity(isHoveringResizeHandle || dragStartHeight != nil ? 0.36 : 0.14))
+                .frame(width: 34, height: 3.5)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 11)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHoveringResizeHandle = hovering
+            if hovering && !isCursorPushed {
+                NSCursor.resizeUpDown.push()
+                isCursorPushed = true
+            } else if !hovering && dragStartHeight == nil && isCursorPushed {
+                NSCursor.pop()
+                isCursorPushed = false
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { value in
+                    if dragStartHeight == nil {
+                        dragStartHeight = effectivePopoverHeight
+                    }
+                    let base = dragStartHeight ?? effectivePopoverHeight
+                    liveHeight = clampedHeight(base + value.translation.height)
+                }
+                .onEnded { value in
+                    let base = dragStartHeight ?? effectivePopoverHeight
+                    let finalHeight = clampedHeight(base + value.translation.height)
+                    liveHeight = finalHeight
+                    dragStartHeight = nil
+                    if !isHoveringResizeHandle && isCursorPushed {
+                        NSCursor.pop()
+                        isCursorPushed = false
+                    }
+                    var updated = store.preferences
+                    updated.menuBarPopoverHeight = Double(finalHeight.rounded())
+                    store.savePreferences(updated)
+                }
+        )
+        .onTapGesture(count: 2) {
+            let resetHeight = CGFloat(MonitorPreferences.defaultMenuBarPopoverHeight)
+            liveHeight = resetHeight
+            var updated = store.preferences
+            updated.menuBarPopoverHeight = MonitorPreferences.defaultMenuBarPopoverHeight
+            store.savePreferences(updated)
+        }
+        .help("Drag to resize height · Double-click to reset")
+    }
+
     private var headerStatusState: BuildState {
         if store.summary.runningCount > 0 { return .running }
         if store.summary.queuedCount > 0 { return .queued }
@@ -344,5 +427,40 @@ struct MenuBarPopoverView: View {
 
     private var headerTint: Color {
         headerStatusState.tint
+    }
+}
+
+/// Keeps the hosting `NSPopover`'s content view controller preferred size synced while resizing.
+private struct PopoverPreferredSizeSync: NSViewRepresentable {
+    let size: CGSize
+
+    final class Coordinator {
+        var lastAppliedSize: CGSize = .zero
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        NSView(frame: .zero)
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        guard !AppPresentationCoordinator.isRunningInPreview else { return }
+        let coordinator = context.coordinator
+        guard abs(coordinator.lastAppliedSize.height - size.height) > 0.5
+            || abs(coordinator.lastAppliedSize.width - size.width) > 0.5 else {
+            return
+        }
+        coordinator.lastAppliedSize = size
+        DispatchQueue.main.async {
+            guard let window = nsView.window,
+                  String(describing: type(of: window)).contains("Popover"),
+                  let controller = window.contentViewController else {
+                return
+            }
+            controller.preferredContentSize = size
+        }
     }
 }

@@ -165,9 +165,12 @@ struct ProjectDetailView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Label(group.primarySource.displayName, systemImage: group.primarySource.symbolName)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 5) {
+                        ProviderSourceBadge(source: group.primarySource, size: 15)
+                        Text(group.primarySource.displayName)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                     Text("·")
                         .foregroundStyle(.quaternary)
                     Label(group.primaryBranch, systemImage: "arrow.triangle.branch")
