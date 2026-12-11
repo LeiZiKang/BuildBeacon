@@ -102,11 +102,15 @@ BuildBeacon ships with a synchronized local + public release pipeline:
 
 ## Wake Up Coding Agents When Their Build Finishes
 
-BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain). It mirrors non-secret snapshots to `~/.buildbeacon/state.json` and appends completion events to `~/.buildbeacon/events.jsonl`.
+BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain). It mirrors non-secret snapshots to `~/.buildbeacon/state.json`, caches structured failure diagnostics (failed actions, compiler errors with `file:line`, and failed tests) to `~/.buildbeacon/diagnostics/`, and appends completion events to `~/.buildbeacon/events.jsonl`.
 
 ```bash
-# Block with 0 API calls & 0 LLM tokens until the build finishes (exit 0 = succeeded, 1 = failed)
+# Block with 0 API calls & 0 LLM tokens until the build finishes (exit 0 = succeeded, 1 = failed + diagnostics JSON)
 buildbeacon wait --project "Kestrel Notes" --commit "$(git rev-parse --short HEAD)" --agent "Auth Fix Agent"
+
+# Inspect why a build failed directly from the terminal — no browser or ASC webpage needed
+buildbeacon errors --project "Kestrel Notes"
+buildbeacon errors --project "Kestrel Notes" --json
 
 # Or register a one-shot webhook callback
 buildbeacon watch add --agent "Release Agent" --project "Kestrel Notes" --commit a91f4c2 --webhook "http://127.0.0.1:8787/build-done"

@@ -39,14 +39,16 @@ public final class BuildMonitorStore {
     public var loadingHistoryProjectIDs: Set<String>
     public var historyErrors: [String: String]
     public var projectFreshness: [String: ProjectFreshness]
+    public var diagnosticsByRunID: [String: BuildFailureDiagnostics]
+    public var loadingDiagnosticRunIDs: Set<String>
 
-    @ObservationIgnored private let keychain: KeychainCredentialStore
-    @ObservationIgnored private let ascClient: ASCClient
-    @ObservationIgnored private let githubProvider: GitHubChecksProvider
+    @ObservationIgnored let keychain: KeychainCredentialStore
+    @ObservationIgnored let ascClient: ASCClient
+    @ObservationIgnored let githubProvider: GitHubChecksProvider
     @ObservationIgnored public let eventBus: AgentEventBus
     @ObservationIgnored let hookDispatcher: AgentHookDispatcher
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let isPreviewMode: Bool
+    @ObservationIgnored let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored public var onCompletions: (([BuildCompletionEvent]) -> Void)?
     @ObservationIgnored public var onPresentationInvalidated: (() -> Void)?
@@ -90,6 +92,7 @@ public final class BuildMonitorStore {
         self.projectHistories = [:]
         self.loadingHistoryProjectIDs = []
         self.historyErrors = [:]
+        self.loadingDiagnosticRunIDs = []
 
         if let data = defaults.data(forKey: Self.preferencesKey),
            let decoded = try? JSONDecoder().decode(MonitorPreferences.self, from: data) {
@@ -104,11 +107,8 @@ public final class BuildMonitorStore {
             self.hasASCCredentials = true
             self.ascProducts = Self.deriveASCProducts(from: previewBuilds)
             self.agentWatches = previewWatches ?? []
-            self.projectFreshness = previewFreshness ?? FreshnessTracker.applyingFreshRuns(
-                previewBuilds,
-                checkedAt: Date(),
-                existing: [:]
-            )
+            self.projectFreshness = previewFreshness ?? FreshnessTracker.applyingFreshRuns(previewBuilds, checkedAt: Date(), existing: [:])
+            self.diagnosticsByRunID = SampleBuildFixtures.failureDiagnosticsMap(for: previewBuilds)
         } else {
             let persisted = eventBus.readSnapshot()
             let initialBuilds = persisted?.builds ?? []
@@ -118,6 +118,7 @@ public final class BuildMonitorStore {
             self.ascProducts = Self.deriveASCProducts(from: initialBuilds)
             self.agentWatches = eventBus.loadWatches()
             self.projectFreshness = FreshnessTracker.seedFromSnapshot(persisted)
+            self.diagnosticsByRunID = eventBus.readAllDiagnostics()
         }
     }
 
@@ -313,7 +314,8 @@ public final class BuildMonitorStore {
         var ghError: Error?
         var attemptedAnySource = false
 
-        if preferences.useAppStoreConnect, let creds = keychain.load(), creds.isComplete {
+        let ascCredentials = keychain.load()
+        if preferences.useAppStoreConnect, let creds = ascCredentials, creds.isComplete {
             attemptedAnySource = true
             do {
                 let ascRuns = try await ascClient.fetchAllBuildRuns(credentials: creds)
@@ -348,7 +350,11 @@ public final class BuildMonitorStore {
             return
         }
 
-        let sorted = Self.sortRuns(collected)
+        let sorted = await attachFailureDiagnostics(
+            to: Self.sortRuns(collected),
+            credentials: ascCredentials,
+            checkedAt: checkedAt
+        )
         let currentWatches = eventBus.loadWatches()
         var completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
 
@@ -369,16 +375,8 @@ public final class BuildMonitorStore {
         builds = sorted
         lastUpdated = checkedAt
         lastError = errors.isEmpty ? nil : errors.first
-        projectFreshness = FreshnessTracker.applyingFreshRuns(
-            sorted,
-            checkedAt: checkedAt,
-            existing: projectFreshness
-        )
-        try? eventBus.writeSnapshot(
-            builds: sorted,
-            updatedAt: checkedAt,
-            projectFreshness: projectFreshness
-        )
+        projectFreshness = FreshnessTracker.applyingFreshRuns(sorted, checkedAt: checkedAt, existing: projectFreshness)
+        try? eventBus.writeSnapshot(builds: sorted, updatedAt: checkedAt, projectFreshness: projectFreshness)
         onPresentationInvalidated?()
         agentWatches = currentWatches
 
@@ -386,11 +384,7 @@ public final class BuildMonitorStore {
             if preferences.notifyOnCompletion {
                 onCompletions?(completions)
             }
-            _ = await hookDispatcher.dispatch(
-                completions: completions,
-                bus: eventBus,
-                config: preferences.agentHooks
-            )
+            _ = await hookDispatcher.dispatch(completions: completions, bus: eventBus, config: preferences.agentHooks)
             agentWatches = eventBus.loadWatches()
         }
     }

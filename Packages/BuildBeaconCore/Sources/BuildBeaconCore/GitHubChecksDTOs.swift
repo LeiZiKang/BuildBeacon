@@ -27,9 +27,16 @@ struct GHCheckRunsResponse: Decodable {
         let completed_at: String?
         let details_url: String?
         let app: GHApp?
+        let output: GHCheckOutput?
 
         struct GHApp: Decodable {
             let slug: String?
+        }
+
+        struct GHCheckOutput: Decodable {
+            let title: String?
+            let summary: String?
+            let text: String?
         }
     }
 }

@@ -47,7 +47,7 @@ struct AgentHooksSettingsTab: View {
             } header: {
                 Text("Wake Up Coding Agents on Build Completion")
             } footer: {
-                Text("BuildBeacon writes non-secret snapshots to ~/.buildbeacon/state.json and completion events to events.jsonl. Agents never access your App Store Connect .p8 key.")
+                Text("BuildBeacon writes non-secret snapshots to ~/.buildbeacon/state.json, completion events to events.jsonl, and failure diagnostics to diagnostics/. Agents never access your App Store Connect .p8 key.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

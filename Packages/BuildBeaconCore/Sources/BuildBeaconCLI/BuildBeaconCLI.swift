@@ -14,6 +14,8 @@ struct BuildBeaconCLI {
         switch command {
         case "status":
             runStatus(args: rest)
+        case "errors", "logs":
+            runErrors(args: rest)
         case "wait":
             await runWait(args: rest)
         case "watch":
@@ -68,6 +70,11 @@ struct BuildBeaconCLI {
                 ? "[STALE:\(projectMeta?.staleReason?.badgeLabel ?? "Stale")] "
                 : ""
             print("  \(staleTag)[\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
+            if run.state == .failed,
+               let summary = run.failureSummary ?? bus.readDiagnostics(forRunID: run.id)?.oneLineSummary,
+               !summary.isEmpty {
+                print("    ↳ \(summary)")
+            }
         }
     }
 
@@ -97,12 +104,14 @@ struct BuildBeaconCLI {
         // If a specific commit was requested and is already terminal in state.json, return immediately.
         if commit != nil, let snapshot = bus.readSnapshot(),
            let alreadyDone = snapshot.builds.first(where: { !($0.state.isActive) && rule.matches($0) }) {
+            let diagnostics = alreadyDone.state == .failed ? bus.readDiagnostics(forRunID: alreadyDone.id) : nil
             let event = AgentBuildEvent(
                 emittedAt: Date(),
                 build: alreadyDone,
                 previousState: .running,
                 matchedWatchID: rule.id,
-                matchedAgentLabel: agent
+                matchedAgentLabel: agent,
+                diagnostics: diagnostics
             )
             printJSON(event)
             Foundation.exit(alreadyDone.state == .succeeded ? 0 : 1)
@@ -116,8 +125,23 @@ struct BuildBeaconCLI {
                 let fresh = events[seenEventCount...]
                 seenEventCount = events.count
                 if let match = fresh.first(where: { rule.matches($0.build) }) {
-                    printJSON(match)
-                    Foundation.exit(match.build.state == .succeeded ? 0 : 1)
+                    let enriched: AgentBuildEvent
+                    if match.diagnostics == nil, match.build.state == .failed,
+                       let diag = bus.readDiagnostics(forRunID: match.build.id) {
+                        enriched = AgentBuildEvent(
+                            event: match.event,
+                            emittedAt: match.emittedAt,
+                            build: match.build,
+                            previousState: match.previousState,
+                            matchedWatchID: match.matchedWatchID,
+                            matchedAgentLabel: match.matchedAgentLabel,
+                            diagnostics: diag
+                        )
+                    } else {
+                        enriched = match
+                    }
+                    printJSON(enriched)
+                    Foundation.exit(enriched.build.state == .succeeded ? 0 : 1)
                 }
             }
 
@@ -130,12 +154,14 @@ struct BuildBeaconCLI {
                    let doneAt = run.finishedAt ?? run.createdAt
                    return doneAt >= startTime.addingTimeInterval(-5)
                }) {
+                let diagnostics = terminal.state == .failed ? bus.readDiagnostics(forRunID: terminal.id) : nil
                 let fallbackEvent = AgentBuildEvent(
                     emittedAt: Date(),
                     build: terminal,
                     previousState: .running,
                     matchedWatchID: rule.id,
-                    matchedAgentLabel: agent
+                    matchedAgentLabel: agent,
+                    diagnostics: diagnostics
                 )
                 printJSON(fallbackEvent)
                 Foundation.exit(terminal.state == .succeeded ? 0 : 1)
@@ -233,7 +259,7 @@ struct BuildBeaconCLI {
         let allowShell = hasFlag("--allow-shell", in: args)
 
         let now = Date()
-        let build = CloudBuildRun(
+        let baseBuild = CloudBuildRun(
             id: "sim-\(UUID().uuidString.prefix(8))",
             projectID: "sim-\(project.lowercased())",
             projectName: project,
@@ -249,6 +275,15 @@ struct BuildBeaconCLI {
             webURL: URL(string: "https://appstoreconnect.apple.com"),
             source: .appStoreConnect
         )
+
+        let build: CloudBuildRun
+        if state == .failed {
+            let sampleDiag = SampleBuildFixtures.failureDiagnostics(for: baseBuild, now: now)
+            try? bus.writeDiagnostics(sampleDiag)
+            build = baseBuild.withFailureSummary(sampleDiag.oneLineSummary)
+        } else {
+            build = baseBuild
+        }
 
         try? bus.writeSnapshot(builds: [build], updatedAt: now)
         let dispatcher = AgentHookDispatcher()
@@ -268,23 +303,23 @@ struct BuildBeaconCLI {
 
     // MARK: - Arg & JSON Helpers
 
-    private static func makeBus(from args: [String]) -> AgentEventBus {
+    static func makeBus(from args: [String]) -> AgentEventBus {
         if let dir = flagValue("--dir", in: args) {
             return AgentEventBus(baseDirectory: URL(fileURLWithPath: dir, isDirectory: true))
         }
         return AgentEventBus()
     }
 
-    private static func flagValue(_ flag: String, in args: [String]) -> String? {
+    static func flagValue(_ flag: String, in args: [String]) -> String? {
         guard let idx = args.firstIndex(of: flag), idx + 1 < args.count else { return nil }
         return args[idx + 1]
     }
 
-    private static func hasFlag(_ flag: String, in args: [String]) -> Bool {
+    static func hasFlag(_ flag: String, in args: [String]) -> Bool {
         args.contains(flag)
     }
 
-    private static func printJSON<T: Encodable>(_ value: T) {
+    static func printJSON<T: Encodable>(_ value: T) {
         guard let data = try? AgentEventBus.makeEncoder(pretty: true).encode(value),
               let str = String(data: data, encoding: .utf8) else {
             return
@@ -300,8 +335,14 @@ struct BuildBeaconCLI {
           status [--json] [--active] [--dir <path>]
               Read the latest non-secret build snapshot written by BuildBeacon.app.
 
+          errors [--project <name>] [--branch <branch>] [--commit <sha>] [--run <id>] [--json] [--dir <path>]
+              Print compact compiler errors, failed tests, and failed actions for a failed build
+              from ~/.buildbeacon/diagnostics/ without opening a browser or touching ASC keys.
+              (Alias: logs)
+
           wait [--project <name>] [--commit <sha>] [--branch <branch>] [--agent <label>] [--timeout <sec>] [--dir <path>]
-              Block until a matching Xcode Cloud build finishes, print JSON, and exit 0 (succeeded) or 1 (failed/canceled).
+              Block until a matching Xcode Cloud build finishes, print JSON (including failure
+              diagnostics when failed), and exit 0 (succeeded) or 1 (failed/canceled).
               Run as a background task from any coding agent for zero-token reactive wakeup.
 
           watch add --agent <label> [--project <name>] [--commit <sha>] [--branch <branch>] [--webhook <url>] [--cmd <shell>] [--persistent]
@@ -311,7 +352,8 @@ struct BuildBeaconCLI {
               Manage targeted completion watchers in ~/.buildbeacon/watches.json.
 
           simulate-complete --project <name> [--commit <sha>] [--state succeeded|failed] [--allow-shell] [--dir <path>]
-              Emit a synthetic completion event to test agent waits, webhooks, and shell hooks locally.
+              Emit a synthetic completion event (with sample diagnostics when failed) to test
+              agent waits, error inspection, webhooks, and shell hooks locally.
         """)
     }
 }
