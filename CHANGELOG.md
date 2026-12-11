@@ -3,6 +3,18 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.1] — 2026-12-12
+
+### Added
+- **Visual Xcode Cloud Compute Budget Chart & 1-Click Calibration**: Clicking the bottom `Xcode Cloud` budget strip now opens a visual popover (`ComputeBudgetPopoverContent`) featuring a **Daily Est. Compute (Current Cycle)** bar chart, a multi-color **Project Share** stacked bar with ranked per-project totals, and an inline **Calibrate** flow (accepting `5h 22m`, `5.4`, `5:22`, or `322m`) that anchors the current cycle and learns your team's real compute-to-wall-clock ratio.
+
+### Changed
+- **Privacy-Safe ASC API Keychain Card**: Replaced the permanently visible plaintext `.p8` PEM text box in **Settings › ASC API** with a compact **Connected to App Store Connect · Keychain** card showing only Key ID, masked Issuer ID, and `Test Connection` / `Replace Key…` / `Remove` actions. The `.p8` file picker and collapsible PEM paste area only appear when adding or replacing a key.
+- **Calibrated Default Compute Factor (`28%`)**: Applies a realistic default `0.28` compute-to-wall-clock ratio so estimated Xcode Cloud monthly compute hours closely match Apple's billed compute minutes instead of raw VM wall time (which includes unbilled VM boot, checkout, export, and upload wait).
+
+### Fixed
+- **App Store Connect Usage Link**: Updated the **ASC Usage ↗** shortcut to open the working `https://appstoreconnect.apple.com/access/ci/usage` route directly.
+
 ## [0.6.0] — 2026-12-12
 
 ### Added
