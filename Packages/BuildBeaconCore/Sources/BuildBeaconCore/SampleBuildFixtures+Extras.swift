@@ -315,19 +315,40 @@ extension SampleBuildFixtures {
     ) -> ComputeBudgetSnapshot {
         let cycle = ComputeCycleWindow.current(resetDay: resetDay, now: now)
         let breakdown = [
-            ProjectComputeUsage(projectID: "proj-kestrel", projectName: "Kestrel Notes", computeSeconds: 7_320, runCount: 28),
-            ProjectComputeUsage(projectID: "proj-loom", projectName: "Loom Camera", computeSeconds: 5_100, runCount: 19),
-            ProjectComputeUsage(projectID: "proj-pebble", projectName: "Pebble Timer", computeSeconds: 3_780, runCount: 14),
-            ProjectComputeUsage(projectID: "proj-harbor", projectName: "Harbor Weather", computeSeconds: 2_400, runCount: 11)
+            ProjectComputeUsage(projectID: "proj-kestrel", projectName: "Kestrel Notes", computeSeconds: 5_220, runCount: 47),
+            ProjectComputeUsage(projectID: "proj-loom", projectName: "Loom Camera", computeSeconds: 4_380, runCount: 42),
+            ProjectComputeUsage(projectID: "proj-pebble", projectName: "Pebble Timer", computeSeconds: 3_360, runCount: 31),
+            ProjectComputeUsage(projectID: "proj-harbor", projectName: "Harbor Weather", computeSeconds: 2_760, runCount: 26),
+            ProjectComputeUsage(projectID: "proj-drift", projectName: "Drift Audio", computeSeconds: 2_220, runCount: 17)
         ]
+        let used = breakdown.reduce(0.0) { $0 + $1.computeSeconds }
+        let cal = Calendar(identifier: .gregorian)
+        let dailyMinutes: [Double] = [6, 12, 0, 18, 9, 28, 14, 0, 22, 35, 19, 8, 31, 42, 27, 28]
+        let idFmt = DateFormatter()
+        idFmt.calendar = cal
+        idFmt.locale = Locale(identifier: "en_US_POSIX")
+        idFmt.dateFormat = "yyyy-MM-dd"
+        let daily: [DailyComputeUsage] = dailyMinutes.enumerated().map { idx, mins in
+            let dayDate = cal.date(byAdding: .day, value: -(dailyMinutes.count - 1 - idx), to: now) ?? now
+            return DailyComputeUsage(
+                id: idFmt.string(from: dayDate),
+                date: dayDate,
+                computeSeconds: mins * 60,
+                runCount: mins > 0 ? max(1, Int((mins / 3.0).rounded())) : 0
+            )
+        }
         return ComputeBudgetSnapshot(
             updatedAt: now,
             cycleStart: cycle.start,
             nextReset: cycle.nextReset,
             budgetHours: budgetHours,
-            usedSeconds: breakdown.reduce(0) { $0 + $1.computeSeconds },
+            usedSeconds: used,
+            wallSeconds: used / 0.28,
+            computeRatio: 0.28,
+            isCalibrated: false,
             totalRuns: breakdown.reduce(0) { $0 + $1.runCount },
             projectBreakdown: breakdown,
+            dailyBreakdown: daily,
             isEstimated: true
         )
     }

@@ -8,6 +8,8 @@ extension ASCClient {
         credentials: ASCCredentials,
         budgetHours: Int,
         resetDay: Int,
+        computeRatio: Double = ComputeBudgetSnapshot.defaultComputeRatio,
+        calibrationAnchor: ComputeCalibrationAnchor? = nil,
         existingCache: [String: CachedRunComputeUsage],
         maxRunsPerProduct: Int = 60,
         now: Date = Date()
@@ -107,6 +109,8 @@ extension ASCClient {
             records: cycleRecords,
             cycle: cycle,
             budgetHours: budgetHours,
+            computeRatio: computeRatio,
+            calibrationAnchor: calibrationAnchor,
             updatedAt: now
         )
         return (snapshot, cache)

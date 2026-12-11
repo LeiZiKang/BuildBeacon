@@ -13,48 +13,79 @@ final class ComputeBudgetTests: XCTestCase {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
 
-        // Dec 11 with resetDay 27 -> cycle started Nov 27, resets Dec 27.
         let dec11 = makeUTCDate(2026, 12, 11)
         let window1 = ComputeCycleWindow.current(resetDay: 27, now: dec11, calendar: cal)
         XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: window1.start), DateComponents(year: 2026, month: 11, day: 27))
         XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: window1.nextReset), DateComponents(year: 2026, month: 12, day: 27))
 
-        // Dec 28 with resetDay 27 -> cycle started Dec 27, resets Jan 27 2027.
         let dec28 = makeUTCDate(2026, 12, 28)
         let window2 = ComputeCycleWindow.current(resetDay: 27, now: dec28, calendar: cal)
         XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: window2.start), DateComponents(year: 2026, month: 12, day: 27))
         XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: window2.nextReset), DateComponents(year: 2027, month: 1, day: 27))
 
-        // Feb 15 with resetDay 31 -> clamps Feb reset safely to Feb 28.
         let feb15 = makeUTCDate(2026, 2, 15)
         let window3 = ComputeCycleWindow.current(resetDay: 31, now: feb15, calendar: cal)
         XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: window3.nextReset), DateComponents(year: 2026, month: 2, day: 28))
     }
 
-    func testSnapshotAggregationComputesPercentRemainingAndProjectBreakdown() {
+    func testSnapshotAggregationAppliesComputeRatioCalibrationAndDailyBuckets() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
         let now = makeUTCDate(2026, 12, 11)
         let cycle = ComputeCycleWindow.current(resetDay: 27, now: now, calendar: cal)
 
         let records = [
-            CachedRunComputeUsage(runID: "r1", projectID: "p1", projectName: "Kestrel", startedAt: makeUTCDate(2026, 12, 2), computeSeconds: 10_800, usedActionBreakdown: true), // 3h
-            CachedRunComputeUsage(runID: "r2", projectID: "p1", projectName: "Kestrel", startedAt: makeUTCDate(2026, 12, 5), computeSeconds: 3_600, usedActionBreakdown: true),  // 1h
-            CachedRunComputeUsage(runID: "r3", projectID: "p2", projectName: "Loom", startedAt: makeUTCDate(2026, 12, 8), computeSeconds: 4_200, usedActionBreakdown: true),     // 1h 10m
-            // Outside cycle (before Nov 27) should be ignored:
+            CachedRunComputeUsage(runID: "r1", projectID: "p1", projectName: "Kestrel", startedAt: makeUTCDate(2026, 12, 2), computeSeconds: 36_000, usedActionBreakdown: true), // 10h wall
+            CachedRunComputeUsage(runID: "r2", projectID: "p1", projectName: "Kestrel", startedAt: makeUTCDate(2026, 12, 5), computeSeconds: 18_000, usedActionBreakdown: true), // 5h wall
+            CachedRunComputeUsage(runID: "r3", projectID: "p2", projectName: "Loom", startedAt: makeUTCDate(2026, 12, 8), computeSeconds: 18_000, usedActionBreakdown: true),    // 5h wall
             CachedRunComputeUsage(runID: "r-old", projectID: "p2", projectName: "Loom", startedAt: makeUTCDate(2026, 11, 20), computeSeconds: 7_200, usedActionBreakdown: true)
         ]
 
-        let snapshot = ComputeBudgetSnapshot.aggregate(records: records, cycle: cycle, budgetHours: 25, updatedAt: now)
-        XCTAssertEqual(snapshot.totalRuns, 3)
-        XCTAssertEqual(snapshot.formattedUsed, "5h 10m")
-        XCTAssertEqual(snapshot.formattedRemaining, "19h 50m")
-        XCTAssertEqual(snapshot.percentUsed, 21)
-        XCTAssertEqual(snapshot.tier, .normal)
-        XCTAssertEqual(snapshot.projectBreakdown.count, 2)
-        XCTAssertEqual(snapshot.projectBreakdown[0].projectName, "Kestrel")
-        XCTAssertEqual(snapshot.projectBreakdown[0].runCount, 2)
-        XCTAssertEqual(snapshot.projectBreakdown[0].formattedDuration, "4h")
+        // Default 0.28 ratio on 20h wall -> 5.6h = 5h 36m (22%)
+        let estimated = ComputeBudgetSnapshot.aggregate(
+            records: records,
+            cycle: cycle,
+            budgetHours: 25,
+            computeRatio: 0.28,
+            updatedAt: now,
+            calendar: cal
+        )
+        XCTAssertEqual(estimated.totalRuns, 3)
+        XCTAssertEqual(estimated.formattedWall, "20h")
+        XCTAssertEqual(estimated.formattedUsed, "5h 36m")
+        XCTAssertEqual(estimated.percentUsed, 22)
+        XCTAssertFalse(estimated.isCalibrated)
+        XCTAssertFalse(estimated.dailyBreakdown.isEmpty)
+
+        // Calibrated anchor at 5h 22m (19320s) for 20h wall -> exact 5h 22m (21%)
+        let anchor = ComputeCalibrationAnchor(
+            cycleStart: cycle.start,
+            billedSeconds: 19_320,
+            wallSecondsAtCalibration: 72_000,
+            calibratedAt: now
+        )
+        let calibrated = ComputeBudgetSnapshot.aggregate(
+            records: records,
+            cycle: cycle,
+            budgetHours: 25,
+            computeRatio: 19_320.0 / 72_000.0,
+            calibrationAnchor: anchor,
+            updatedAt: now,
+            calendar: cal
+        )
+        XCTAssertTrue(calibrated.isCalibrated)
+        XCTAssertEqual(calibrated.formattedUsed, "5h 22m")
+        XCTAssertEqual(calibrated.formattedRemaining, "19h 38m")
+        XCTAssertEqual(calibrated.percentUsed, 21)
+    }
+
+    func testDurationInputParserHandlesCommonFormats() {
+        XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("5h 22m"), 19_320)
+        XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("5:22"), 19_320)
+        XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("322m"), 19_320)
+        XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("5.5"), 19_800)
+        XCTAssertNil(ComputeBudgetSnapshot.parseDurationInput("invalid"))
+        XCTAssertNil(ComputeBudgetSnapshot.parseDurationInput(""))
     }
 
     func testLegacyMonitorPreferencesDefaultsBudgetSettings() throws {
@@ -63,5 +94,7 @@ final class ComputeBudgetTests: XCTestCase {
         XCTAssertTrue(prefs.showComputeBudget)
         XCTAssertEqual(prefs.computeBudgetHours, 25)
         XCTAssertEqual(prefs.computeBudgetResetDay, 1)
+        XCTAssertEqual(prefs.computeRatio, ComputeBudgetSnapshot.defaultComputeRatio, accuracy: 0.001)
+        XCTAssertNil(prefs.computeCalibrationAnchor)
     }
 }

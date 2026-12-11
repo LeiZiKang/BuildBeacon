@@ -165,6 +165,8 @@ struct WallboardView: View {
                     isRefreshing: store.isRefreshingBudget,
                     compact: false,
                     onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
+                    onCalibrate: { store.calibrateComputeBudget(realUsedInput: $0) },
+                    onResetCalibration: { store.resetComputeCalibration() },
                     onOpenSettings: onOpenSettings
                 )
             }
