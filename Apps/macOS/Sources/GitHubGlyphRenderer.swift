@@ -33,7 +33,7 @@ enum GitHubGlyphRenderer {
     }
 
     /// Standard 24x24 GitHub Octocat mark path scaled cleanly into `rect` (top-left origin).
-    private static func octocatPath(in rect: CGRect) -> CGPath {
+    static func octocatPath(in rect: CGRect) -> CGPath {
         let sx = rect.width / 24.0
         let sy = rect.height / 24.0
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {

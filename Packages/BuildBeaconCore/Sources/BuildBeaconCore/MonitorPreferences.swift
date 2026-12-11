@@ -67,6 +67,10 @@ public enum AppDisplayMode: String, Codable, CaseIterable, Identifiable, Sendabl
 
 /// Non-secret user preferences persisted in UserDefaults.
 public struct MonitorPreferences: Codable, Equatable, Sendable {
+    public static let defaultMenuBarPopoverHeight: Double = 540
+    public static let minMenuBarPopoverHeight: Double = 340
+    public static let maxMenuBarPopoverHeight: Double = 780
+
     public var useAppStoreConnect: Bool
     public var useGitHubFallback: Bool
     public var useGitHubActions: Bool
@@ -84,6 +88,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var computeRatio: Double
     public var computeCalibrationAnchor: ComputeCalibrationAnchor?
     public var customProjectIcons: [String: String]
+    public var menuBarPopoverHeight: Double
 
     public init(
         useAppStoreConnect: Bool = true,
@@ -102,7 +107,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         computeBudgetResetDay: Int = 1,
         computeRatio: Double = ComputeBudgetSnapshot.defaultComputeRatio,
         computeCalibrationAnchor: ComputeCalibrationAnchor? = nil,
-        customProjectIcons: [String: String] = [:]
+        customProjectIcons: [String: String] = [:],
+        menuBarPopoverHeight: Double = MonitorPreferences.defaultMenuBarPopoverHeight
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
@@ -121,10 +127,15 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         self.computeRatio = min(1.0, max(0.10, computeRatio))
         self.computeCalibrationAnchor = computeCalibrationAnchor
         self.customProjectIcons = customProjectIcons
+        self.menuBarPopoverHeight = Self.clampedPopoverHeight(menuBarPopoverHeight)
+    }
+
+    public static func clampedPopoverHeight(_ height: Double) -> Double {
+        min(maxMenuBarPopoverHeight, max(minMenuBarPopoverHeight, height))
     }
 
     private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay, computeRatio, computeCalibrationAnchor, customProjectIcons
+        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay, computeRatio, computeCalibrationAnchor, customProjectIcons, menuBarPopoverHeight
     }
 
     public init(from decoder: Decoder) throws {
@@ -146,5 +157,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         computeRatio = min(1.0, max(0.10, try container.decodeIfPresent(Double.self, forKey: .computeRatio) ?? ComputeBudgetSnapshot.defaultComputeRatio))
         computeCalibrationAnchor = try container.decodeIfPresent(ComputeCalibrationAnchor.self, forKey: .computeCalibrationAnchor)
         customProjectIcons = try container.decodeIfPresent([String: String].self, forKey: .customProjectIcons) ?? [:]
+        let decodedHeight = try container.decodeIfPresent(Double.self, forKey: .menuBarPopoverHeight) ?? Self.defaultMenuBarPopoverHeight
+        menuBarPopoverHeight = Self.clampedPopoverHeight(decodedHeight)
     }
 }
