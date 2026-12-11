@@ -47,11 +47,27 @@ public enum BuildState: String, Codable, Hashable, Sendable, CaseIterable {
 public enum BuildDataSource: String, Codable, Hashable, Sendable {
     case appStoreConnect
     case githubChecks
+    case githubActions
 
     public var displayName: String {
         switch self {
         case .appStoreConnect: return "App Store Connect"
         case .githubChecks: return "GitHub Checks"
+        case .githubActions: return "GitHub Actions"
+        }
+    }
+
+    public var shortBadgeLabel: String {
+        switch self {
+        case .appStoreConnect, .githubChecks: return "Xcode Cloud"
+        case .githubActions: return "Actions"
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .appStoreConnect, .githubChecks: return "cloud"
+        case .githubActions: return "bolt.circle"
         }
     }
 }
@@ -143,6 +159,7 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
             commitSHA,
             commitMessage,
             failureSummary,
+            source.displayName,
             state.label
         ]
         if fields.compactMap({ $0 }).contains(where: { $0.lowercased().contains(needle) }) {

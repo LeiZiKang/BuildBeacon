@@ -102,7 +102,7 @@ BuildBeacon ships with a synchronized local + public release pipeline:
 
 ## Wake Up Coding Agents When Their Build Finishes
 
-BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain). It mirrors non-secret snapshots to `~/.buildbeacon/state.json`, caches structured failure diagnostics (failed actions, compiler errors with `file:line`, and failed tests) to `~/.buildbeacon/diagnostics/`, and appends completion events to `~/.buildbeacon/events.jsonl`.
+BuildBeacon.app is the single poller (holding your `.p8` key inside macOS Keychain and reusing your local `gh` CLI for opt-in GitHub Actions repositories). It mirrors non-secret snapshots to `~/.buildbeacon/state.json`, caches structured failure diagnostics (Xcode Cloud compiler errors & failed tests, plus GitHub Actions failed jobs/steps & log errors) to `~/.buildbeacon/diagnostics/`, and appends completion events to `~/.buildbeacon/events.jsonl`.
 
 ```bash
 # Block with 0 API calls & 0 LLM tokens until the build finishes (exit 0 = succeeded, 1 = failed + diagnostics JSON)

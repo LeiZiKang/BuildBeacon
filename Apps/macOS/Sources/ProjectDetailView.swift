@@ -162,7 +162,7 @@ struct ProjectDetailView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Label(group.primarySource.displayName, systemImage: "cloud")
+                    Label(group.primarySource.displayName, systemImage: group.primarySource.symbolName)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
                     Text("·")

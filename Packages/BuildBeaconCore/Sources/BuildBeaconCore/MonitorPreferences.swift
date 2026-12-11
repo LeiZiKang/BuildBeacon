@@ -69,6 +69,8 @@ public enum AppDisplayMode: String, Codable, CaseIterable, Identifiable, Sendabl
 public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var useAppStoreConnect: Bool
     public var useGitHubFallback: Bool
+    public var useGitHubActions: Bool
+    public var githubActionsRepos: [String]
     public var activePollSeconds: Int
     public var idlePollSeconds: Int
     public var notifyOnCompletion: Bool
@@ -80,6 +82,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public init(
         useAppStoreConnect: Bool = true,
         useGitHubFallback: Bool = true,
+        useGitHubActions: Bool = true,
+        githubActionsRepos: [String] = [],
         activePollSeconds: Int = 15,
         idlePollSeconds: Int = 60,
         notifyOnCompletion: Bool = true,
@@ -90,6 +94,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
+        self.useGitHubActions = useGitHubActions
+        self.githubActionsRepos = githubActionsRepos
         self.activePollSeconds = activePollSeconds
         self.idlePollSeconds = idlePollSeconds
         self.notifyOnCompletion = notifyOnCompletion
@@ -100,13 +106,15 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned
+        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         useAppStoreConnect = try container.decodeIfPresent(Bool.self, forKey: .useAppStoreConnect) ?? true
         useGitHubFallback = try container.decodeIfPresent(Bool.self, forKey: .useGitHubFallback) ?? true
+        useGitHubActions = try container.decodeIfPresent(Bool.self, forKey: .useGitHubActions) ?? true
+        githubActionsRepos = try container.decodeIfPresent([String].self, forKey: .githubActionsRepos) ?? []
         activePollSeconds = try container.decodeIfPresent(Int.self, forKey: .activePollSeconds) ?? 15
         idlePollSeconds = try container.decodeIfPresent(Int.self, forKey: .idlePollSeconds) ?? 60
         notifyOnCompletion = try container.decodeIfPresent(Bool.self, forKey: .notifyOnCompletion) ?? true
