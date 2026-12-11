@@ -9,6 +9,7 @@ struct ProjectDetailView: View {
     var liveTick: Bool = true
     var fixedNow: Date? = nil
     var onBackToOverview: () -> Void
+    var onSelectBuild: ((CloudBuildRun) -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -22,7 +23,8 @@ struct ProjectDetailView: View {
         liveTick: Bool = true,
         fixedNow: Date? = nil,
         initialExpandedFailureIDs: Set<String> = [],
-        onBackToOverview: @escaping () -> Void
+        onBackToOverview: @escaping () -> Void,
+        onSelectBuild: ((CloudBuildRun) -> Void)? = nil
     ) {
         self.group = group
         self.store = store
@@ -30,6 +32,7 @@ struct ProjectDetailView: View {
         self.fixedNow = fixedNow
         self._expandedFailureIDs = State(initialValue: initialExpandedFailureIDs)
         self.onBackToOverview = onBackToOverview
+        self.onSelectBuild = onSelectBuild
     }
 
     enum HistoryStateFilter: String, CaseIterable, Identifiable {
@@ -345,7 +348,8 @@ struct ProjectDetailView: View {
                         isExpanded: expandedFailureIDs.contains(run.id),
                         liveTick: liveTick,
                         fixedNow: fixedNow,
-                        onToggleExpand: run.state == .failed ? { toggleFailureExpansion(for: run) } : nil,
+                        onInspect: onSelectBuild.map { handler in { handler(run) } },
+                        onToggleExpand: (onSelectBuild == nil && run.state == .failed) ? { toggleFailureExpansion(for: run) } : nil,
                         onRefreshDiagnostics: run.state == .failed ? { refreshDiagnostics(for: run) } : nil
                     ) { url in
                         openURL(url)

@@ -1,6 +1,97 @@
 import Foundation
 
 extension GitHubActionsProvider {
+    /// Fetches live or completed job & step details (plus failed logs when failed) for any GitHub Actions run.
+    public func fetchBuildDetail(
+        for run: CloudBuildRun,
+        now: Date = Date()
+    ) async throws -> BuildRunDetail {
+        guard let ghPath = GitHubChecksProvider.locateGHExecutable() else {
+            throw GitHubChecksError.ghNotInstalled
+        }
+        guard run.id.hasPrefix(Self.runIDPrefix) else {
+            return BuildRunDetail(runID: run.id, fetchedAt: now, source: .githubActions, rawSummary: run.failureSummary)
+        }
+
+        let numericID = String(run.id.dropFirst(Self.runIDPrefix.count))
+        let repo = Self.repoFullName(fromProjectID: run.projectID)
+        let jobsPath = "repos/\(repo)/actions/runs/\(numericID)/jobs?per_page=30"
+
+        async let jobsData = processRunner.runProcess(executable: ghPath, arguments: ["api", jobsPath])
+        async let logData: Data? = run.state == .failed
+            ? (try? processRunner.runProcess(executable: ghPath, arguments: ["run", "view", numericID, "--repo", repo, "--log-failed"]))
+            : nil
+
+        let rawJobs = try await jobsData
+        let rawLogText = (await logData).flatMap { String(data: $0, encoding: .utf8) }
+        return try Self.decodeJobsDetail(from: rawJobs, run: run, failedLogText: rawLogText, now: now)
+    }
+
+    public static func decodeJobsDetail(
+        from data: Data,
+        run: CloudBuildRun,
+        failedLogText: String? = nil,
+        now: Date = Date()
+    ) throws -> BuildRunDetail {
+        let payload = try JSONDecoder().decode(GHAJobsResponse.self, from: data)
+        var actionDetails: [BuildActionDetail] = []
+        var stepIssues: [BuildIssueDiagnostic] = []
+
+        for job in payload.jobs {
+            let jobState = mapWorkflowState(status: job.status, conclusion: job.conclusion)
+            let steps: [BuildStepDetail] = (job.steps ?? []).enumerated().map { idx, step in
+                let stepState = mapWorkflowState(status: step.status, conclusion: step.conclusion)
+                let num = step.number ?? (idx + 1)
+                if stepState == .failed {
+                    stepIssues.append(
+                        BuildIssueDiagnostic(
+                            id: "gha-step-\(job.id)-\(num)",
+                            actionName: job.name,
+                            issueType: .error,
+                            message: "Step '\(step.name)' failed"
+                        )
+                    )
+                }
+                return BuildStepDetail(
+                    id: "gha-step-\(job.id)-\(num)",
+                    number: num,
+                    name: step.name,
+                    state: stepState,
+                    startedAt: GitHubChecksProvider.parseISO8601(step.started_at),
+                    finishedAt: GitHubChecksProvider.parseISO8601(step.completed_at)
+                )
+            }
+
+            let failedStepsCount = steps.filter { $0.state == .failed }.count
+            actionDetails.append(
+                BuildActionDetail(
+                    id: "gha-job-\(job.id)",
+                    name: job.name,
+                    actionType: "JOB",
+                    state: jobState,
+                    startedAt: GitHubChecksProvider.parseISO8601(job.started_at),
+                    finishedAt: GitHubChecksProvider.parseISO8601(job.completed_at),
+                    errorCount: max(failedStepsCount, jobState == .failed ? 1 : 0),
+                    webURL: job.html_url.flatMap(URL.init(string:)),
+                    steps: steps
+                )
+            )
+        }
+
+        let defaultAction = actionDetails.first(where: { $0.state == .failed })?.name ?? run.workflowName
+        let parsedLog = extractLogErrors(from: failedLogText, defaultActionName: defaultAction)
+        let combinedIssues = ASCClient.compactIssues(parsedLog.issues + stepIssues)
+
+        return BuildRunDetail(
+            runID: run.id,
+            fetchedAt: now,
+            source: .githubActions,
+            actions: actionDetails,
+            issues: combinedIssues,
+            rawSummary: parsedLog.summary
+        )
+    }
+
     /// Fetches failed jobs, failed steps, and compact failed log error lines for a GitHub Actions run.
     public func fetchFailureDiagnostics(
         for run: CloudBuildRun,
@@ -205,6 +296,9 @@ private struct GHAJobsResponse: Decodable {
         let name: String
         let status: String?
         let conclusion: String?
+        let started_at: String?
+        let completed_at: String?
+        let html_url: String?
         let steps: [GHAStep]?
 
         struct GHAStep: Decodable {
@@ -212,6 +306,8 @@ private struct GHAJobsResponse: Decodable {
             let status: String?
             let conclusion: String?
             let number: Int?
+            let started_at: String?
+            let completed_at: String?
         }
     }
 }

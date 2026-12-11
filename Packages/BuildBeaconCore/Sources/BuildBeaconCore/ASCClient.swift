@@ -276,7 +276,7 @@ public final class ASCClient: Sendable {
         }
     }
 
-    private static func parseISO8601(_ raw: String?) -> Date? {
+    static func parseISO8601(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

@@ -7,6 +7,7 @@ enum MainWindowSelection: Hashable {
     case active
     case failed
     case project(String)
+    case build(CloudBuildRun, returnToProjectID: String?)
 }
 
 /// Restrained, Linear/Things-inspired single-column macOS window for BuildBeacon.
@@ -36,7 +37,7 @@ struct WallboardView: View {
                 switch selection {
                 case .active: return .active
                 case .failed: return .failed
-                case .overview, .project: return .all
+                case .overview, .project, .build: return .all
                 }
             },
             set: { newTab in
@@ -62,7 +63,7 @@ struct WallboardView: View {
             base = store.builds.filter(\.state.isActive)
         case .failed:
             base = store.builds.filter { $0.state == .failed }
-        case .overview, .project:
+        case .overview, .project, .build:
             base = store.builds
         }
         let filtered = store.isSearching
@@ -78,7 +79,25 @@ struct WallboardView: View {
 
     var body: some View {
         Group {
-            if let projectGroup = selectedProjectGroup {
+            if case .build(let run, let returnProjectID) = selection {
+                BuildDetailView(
+                    run: run,
+                    store: store,
+                    backLabel: returnProjectID != nil ? run.projectName : "All Projects",
+                    liveTick: liveTick,
+                    fixedNow: fixedNow,
+                    onBack: {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = returnProjectID.map(MainWindowSelection.project) ?? .overview
+                        }
+                    },
+                    onOpenProjectHistory: returnProjectID == nil ? {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = .project(run.projectID)
+                        }
+                    } : nil
+                )
+            } else if let projectGroup = selectedProjectGroup {
                 ProjectDetailView(
                     group: projectGroup,
                     store: store,
@@ -87,6 +106,11 @@ struct WallboardView: View {
                     onBackToOverview: {
                         withAnimation(.easeOut(duration: 0.15)) {
                             selection = .overview
+                        }
+                    },
+                    onSelectBuild: { run in
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = .build(run, returnToProjectID: projectGroup.projectID)
                         }
                     }
                 )
@@ -285,6 +309,11 @@ struct WallboardView: View {
                         liveTick: liveTick,
                         fixedNow: fixedNow,
                         showTimestamp: true,
+                        onInspect: {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                selection = .build(build, returnToProjectID: nil)
+                            }
+                        },
                         onOpen: { url in openURL(url) }
                     )
                     if idx < items.count - 1 {

@@ -41,6 +41,9 @@ public final class BuildMonitorStore {
     public var projectFreshness: [String: ProjectFreshness]
     public var diagnosticsByRunID: [String: BuildFailureDiagnostics]
     public var loadingDiagnosticRunIDs: Set<String>
+    public var buildDetailsByRunID: [String: BuildRunDetail]
+    public var loadingDetailRunIDs: Set<String>
+    public var detailErrors: [String: String]
     public var availableGitHubRepos: [GitHubActionsRepoCandidate]
     public var isLoadingGitHubRepos: Bool
     public var githubReposError: String?
@@ -99,6 +102,9 @@ public final class BuildMonitorStore {
         self.loadingHistoryProjectIDs = []
         self.historyErrors = [:]
         self.loadingDiagnosticRunIDs = []
+        self.buildDetailsByRunID = [:]
+        self.loadingDetailRunIDs = []
+        self.detailErrors = [:]
         self.availableGitHubRepos = previewBuilds != nil ? SampleBuildFixtures.githubRepoCandidates() : []
         self.isLoadingGitHubRepos = false
         self.githubReposError = nil
@@ -135,19 +141,14 @@ public final class BuildMonitorStore {
         DashboardSummary.from(runs: builds, freshness: projectFreshness)
     }
 
-    public var isSearching: Bool {
-        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    public var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     public var filteredBuilds: [CloudBuildRun] {
         let stateFiltered: [CloudBuildRun]
         switch filter {
-        case .all:
-            stateFiltered = builds
-        case .active:
-            stateFiltered = builds.filter(\.state.isActive)
-        case .failed:
-            stateFiltered = builds.filter { $0.state == .failed }
+        case .all: stateFiltered = builds
+        case .active: stateFiltered = builds.filter(\.state.isActive)
+        case .failed: stateFiltered = builds.filter { $0.state == .failed }
         }
         guard isSearching else { return stateFiltered }
         return stateFiltered.filter { build in
@@ -155,13 +156,8 @@ public final class BuildMonitorStore {
         }
     }
 
-    public var projectGroups: [ProjectBuildGroup] {
-        ProjectBuildGroup.group(filteredBuilds)
-    }
-
-    public var totalProjectCount: Int {
-        ProjectBuildGroup.group(builds).count
-    }
+    public var projectGroups: [ProjectBuildGroup] { ProjectBuildGroup.group(filteredBuilds) }
+    public var totalProjectCount: Int { ProjectBuildGroup.group(builds).count }
 
     public func savePreferences(_ updated: MonitorPreferences) {
         preferences = updated

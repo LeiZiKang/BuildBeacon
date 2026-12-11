@@ -218,7 +218,7 @@ public final class GitHubActionsProvider: Sendable {
         return result
     }
 
-    private static func mapWorkflowState(status: String?, conclusion: String?) -> BuildState {
+    static func mapWorkflowState(status: String?, conclusion: String?) -> BuildState {
         switch (status ?? "").lowercased() {
         case "queued", "requested", "waiting", "pending":
             return .queued

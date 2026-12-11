@@ -247,6 +247,7 @@ struct BuildRowView: View {
     var liveTick: Bool = true
     var fixedNow: Date? = nil
     var showTimestamp: Bool = true
+    var onInspect: (() -> Void)? = nil
     var onOpen: (URL) -> Void
 
     @State private var isHovering = false
@@ -277,7 +278,9 @@ struct BuildRowView: View {
 
     var body: some View {
         Button {
-            if let url = build.webURL {
+            if let onInspect {
+                onInspect()
+            } else if let url = build.webURL {
                 onOpen(url)
             }
         } label: {
@@ -339,9 +342,9 @@ struct BuildRowView: View {
                         }
                     }
 
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: onInspect != nil ? "chevron.right" : "arrow.up.right")
                         .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(isHovering && build.webURL != nil ? Color.secondary : Color.clear)
+                        .foregroundStyle(isHovering && (onInspect != nil || build.webURL != nil) ? Color.secondary : Color.clear)
                         .frame(width: 10)
                 }
             }
@@ -364,6 +367,6 @@ struct BuildRowView: View {
                 isHovering = hovering
             }
         }
-        .help(build.webURL?.absoluteString ?? "Open build logs")
+        .help(onInspect != nil ? "Inspect build details" : (build.webURL?.absoluteString ?? "Open build logs"))
     }
 }

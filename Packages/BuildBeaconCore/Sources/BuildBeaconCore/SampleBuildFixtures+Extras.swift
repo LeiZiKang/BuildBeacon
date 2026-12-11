@@ -178,4 +178,133 @@ extension SampleBuildFixtures {
             ]
         )
     }
+
+    /// Rich preview/test BuildRunDetail dataset covering running, failed, and succeeded builds.
+    public static func buildDetail(for run: CloudBuildRun, now: Date = Date()) -> BuildRunDetail {
+        if run.source == .githubActions {
+            return BuildRunDetail(
+                runID: run.id,
+                fetchedAt: now,
+                source: .githubActions,
+                actions: [
+                    BuildActionDetail(
+                        id: "gha-job-build",
+                        name: "build",
+                        actionType: "JOB",
+                        state: .running,
+                        startedAt: now.addingTimeInterval(-42),
+                        webURL: run.webURL,
+                        steps: [
+                            BuildStepDetail(id: "s1", number: 1, name: "Checkout repository", state: .succeeded, startedAt: now.addingTimeInterval(-42), finishedAt: now.addingTimeInterval(-40)),
+                            BuildStepDetail(id: "s2", number: 2, name: "Setup Node 22 & pnpm cache", state: .succeeded, startedAt: now.addingTimeInterval(-40), finishedAt: now.addingTimeInterval(-32)),
+                            BuildStepDetail(id: "s3", number: 3, name: "Build static portfolio bundle", state: .running, startedAt: now.addingTimeInterval(-32)),
+                            BuildStepDetail(id: "s4", number: 4, name: "Upload GitHub Pages artifact", state: .queued)
+                        ]
+                    ),
+                    BuildActionDetail(
+                        id: "gha-job-deploy",
+                        name: "deploy",
+                        actionType: "JOB",
+                        state: .queued,
+                        webURL: run.webURL,
+                        steps: [
+                            BuildStepDetail(id: "s5", number: 1, name: "Deploy to GitHub Pages", state: .queued)
+                        ]
+                    )
+                ]
+            )
+        }
+
+        if run.state == .failed {
+            let diag = failureDiagnostics(for: run, now: now)
+            return BuildRunDetail(
+                runID: run.id,
+                fetchedAt: now,
+                source: run.source,
+                actions: diag.actions.map { action in
+                    BuildActionDetail(
+                        id: action.id,
+                        name: action.name,
+                        actionType: action.actionType,
+                        state: action.didFail ? .failed : .succeeded,
+                        startedAt: run.startedAt,
+                        finishedAt: run.finishedAt,
+                        errorCount: action.errorCount,
+                        warningCount: action.warningCount,
+                        testFailureCount: action.testFailureCount,
+                        analyzerWarningCount: action.analyzerWarningCount
+                    )
+                },
+                issues: diag.issues,
+                testFailures: diag.testFailures,
+                rawSummary: diag.rawSummary
+            )
+        }
+
+        if run.state.isActive {
+            return BuildRunDetail(
+                runID: run.id,
+                fetchedAt: now,
+                source: run.source,
+                actions: [
+                    BuildActionDetail(
+                        id: "act-analyze",
+                        name: "Analyze - iOS",
+                        actionType: "ANALYZE",
+                        state: .succeeded,
+                        startedAt: now.addingTimeInterval(-214),
+                        finishedAt: now.addingTimeInterval(-172)
+                    ),
+                    BuildActionDetail(
+                        id: "act-archive",
+                        name: "Archive - iOS",
+                        actionType: "ARCHIVE",
+                        state: .running,
+                        startedAt: now.addingTimeInterval(-172)
+                    ),
+                    BuildActionDetail(
+                        id: "act-test",
+                        name: "Test - Unit Tests",
+                        actionType: "TEST",
+                        state: .queued
+                    )
+                ]
+            )
+        }
+
+        return BuildRunDetail(
+            runID: run.id,
+            fetchedAt: now,
+            source: run.source,
+            actions: [
+                BuildActionDetail(
+                    id: "act-ok-archive",
+                    name: "Archive - iOS",
+                    actionType: "ARCHIVE",
+                    state: .succeeded,
+                    startedAt: now.addingTimeInterval(-5400),
+                    finishedAt: now.addingTimeInterval(-5180),
+                    warningCount: 1
+                ),
+                BuildActionDetail(
+                    id: "act-ok-test",
+                    name: "Test - Unit Tests",
+                    actionType: "TEST",
+                    state: .succeeded,
+                    startedAt: now.addingTimeInterval(-5180),
+                    finishedAt: now.addingTimeInterval(-5012)
+                )
+            ],
+            issues: [
+                BuildIssueDiagnostic(
+                    id: "warn-1",
+                    actionName: "Archive - iOS",
+                    issueType: .warning,
+                    message: "'onChange(of:perform:)' was deprecated in iOS 17.0",
+                    filePath: "Sources/Sync/ConflictBadgeView.swift",
+                    lineNumber: 44
+                )
+            ]
+        )
+    }
 }
