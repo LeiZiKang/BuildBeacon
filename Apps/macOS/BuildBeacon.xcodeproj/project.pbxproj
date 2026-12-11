@@ -12,6 +12,7 @@
 		0FE6BFB43B27F392F9D6313B /* ProjectSectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7745526CE2D2832478D6E90 /* ProjectSectionHeader.swift */; };
 		2963A6DC3C9D2885A8774617 /* ASCProjectsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C84C01C283E55FCDA41FCCA /* ASCProjectsSection.swift */; };
 		2A0743D8FE699DCF6FE3EB28 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C9DF49A334E43013428EB8E6 /* Sparkle */; };
+		2BDF3DE9976DF75769E1DFCD /* FailureDiagnosticsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18281F9E98C2C03A0C89E94 /* FailureDiagnosticsPanel.swift */; };
 		2BE7F9FF6DB3131E9DBBC878 /* AgentHooksSettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855A616D088D779C27C2663C /* AgentHooksSettingsTab.swift */; };
 		345DA13CF901768EDCC7A753 /* BuildBeaconCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 477A2945E2CC6DCD241CF286 /* BuildBeaconCommands.swift */; };
 		38543F57F51252569D8308AD /* FreshnessViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AA4A60081387EE1E4F4A4D /* FreshnessViews.swift */; };
@@ -72,6 +73,7 @@
 		EB364C68F2F5A094F35EFF52 /* EditorialSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorialSegmentedControl.swift; sourceTree = "<group>"; };
 		EC0AC107B9D52D6773D31734 /* WindowPinAccessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPinAccessor.swift; sourceTree = "<group>"; };
 		ED38D1ABA0EC582A82D124C2 /* AppPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresentationController.swift; sourceTree = "<group>"; };
+		F18281F9E98C2C03A0C89E94 /* FailureDiagnosticsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FailureDiagnosticsPanel.swift; sourceTree = "<group>"; };
 		F3D946721DE3011D21102131 /* WallboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallboardView.swift; sourceTree = "<group>"; };
 		F41C74FC6A947252FAF67302 /* BuildBeaconApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildBeaconApp.swift; sourceTree = "<group>"; };
 		F49FE6DB1EE300480F74F440 /* ProjectIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectIconView.swift; sourceTree = "<group>"; };
@@ -128,6 +130,7 @@
 				A1A9B924FF90ABC432CC7CAF /* BuildVisuals.swift */,
 				7483D5ACB9B3F155B723ADA2 /* DockIconImageRenderer.swift */,
 				EB364C68F2F5A094F35EFF52 /* EditorialSegmentedControl.swift */,
+				F18281F9E98C2C03A0C89E94 /* FailureDiagnosticsPanel.swift */,
 				12AA4A60081387EE1E4F4A4D /* FreshnessViews.swift */,
 				3CF168A4B47DCDC181647FFA /* HistoryRunRow.swift */,
 				325FCEECC005B4AF8946F420 /* LaunchAtLoginController.swift */,
@@ -250,6 +253,7 @@
 				4B26B8D386E6A58B049FB6B0 /* BuildVisuals.swift in Sources */,
 				895A9F8177DE714EBD443E50 /* DockIconImageRenderer.swift in Sources */,
 				881200150DBAB3744D3C7974 /* EditorialSegmentedControl.swift in Sources */,
+				2BDF3DE9976DF75769E1DFCD /* FailureDiagnosticsPanel.swift in Sources */,
 				38543F57F51252569D8308AD /* FreshnessViews.swift in Sources */,
 				A9B40F473C75825A5FFA4730 /* HistoryRunRow.swift in Sources */,
 				5B9D34C977B3D3B667AE2B22 /* LaunchAtLoginController.swift in Sources */,

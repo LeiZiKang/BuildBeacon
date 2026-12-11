@@ -221,6 +221,9 @@ public final class GitHubChecksProvider: Sendable {
                 let started = parseISO8601(run.started_at)
                 let finished = parseISO8601(run.completed_at)
                 let state = mapCheckState(status: run.status, conclusion: run.conclusion)
+                let failureSummary = state == .failed
+                    ? Self.extractOneLineSummary(from: run.output)
+                    : nil
                 return CloudBuildRun(
                     id: "gh-\(run.id)",
                     projectID: repoID,
@@ -235,7 +238,8 @@ public final class GitHubChecksProvider: Sendable {
                     finishedAt: finished,
                     createdAt: started ?? Date(),
                     webURL: run.details_url.flatMap(URL.init(string:)),
-                    source: .githubChecks
+                    source: .githubChecks,
+                    failureSummary: failureSummary
                 )
             }
     }
@@ -319,7 +323,8 @@ public final class GitHubChecksProvider: Sendable {
                 createdAt: run.createdAt,
                 webURL: run.webURL,
                 source: run.source,
-                appIconURL: run.appIconURL
+                appIconURL: run.appIconURL,
+                failureSummary: run.failureSummary
             )
         }
 

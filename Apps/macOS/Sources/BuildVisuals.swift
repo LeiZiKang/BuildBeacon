@@ -311,6 +311,17 @@ struct BuildRowView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+
+                    if build.state == .failed, let summary = build.failureSummary, !summary.isEmpty {
+                        HStack(spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 9))
+                            Text(summary)
+                                .font(.system(size: 11, design: .monospaced))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(BeaconTheme.failed.opacity(0.92))
+                    }
                 }
 
                 Spacer(minLength: 10)

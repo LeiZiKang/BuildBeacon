@@ -73,6 +73,7 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
     public let webURL: URL?
     public let source: BuildDataSource
     public let appIconURL: URL?
+    public let failureSummary: String?
 
     public init(
         id: String,
@@ -89,7 +90,8 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
         createdAt: Date,
         webURL: URL? = nil,
         source: BuildDataSource,
-        appIconURL: URL? = nil
+        appIconURL: URL? = nil,
+        failureSummary: String? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -106,6 +108,29 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
         self.webURL = webURL
         self.source = source
         self.appIconURL = appIconURL
+        self.failureSummary = failureSummary
+    }
+
+    /// Returns a copy with an updated single-line failure summary attached.
+    public func withFailureSummary(_ summary: String?) -> CloudBuildRun {
+        CloudBuildRun(
+            id: id,
+            projectID: projectID,
+            projectName: projectName,
+            workflowName: workflowName,
+            buildNumber: buildNumber,
+            state: state,
+            branch: branch,
+            commitSHA: commitSHA,
+            commitMessage: commitMessage,
+            startedAt: startedAt,
+            finishedAt: finishedAt,
+            createdAt: createdAt,
+            webURL: webURL,
+            source: source,
+            appIconURL: appIconURL,
+            failureSummary: summary
+        )
     }
 
     public func matchesSearch(_ query: String, watchedBy: [String] = []) -> Bool {
@@ -117,6 +142,7 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
             branch,
             commitSHA,
             commitMessage,
+            failureSummary,
             state.label
         ]
         if fields.compactMap({ $0 }).contains(where: { $0.lowercased().contains(needle) }) {

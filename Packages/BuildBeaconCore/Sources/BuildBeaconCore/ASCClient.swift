@@ -17,7 +17,7 @@ public enum ASCClientError: Error, LocalizedError {
 /// Official App Store Connect REST API client for discovering all Xcode Cloud products and their build runs.
 public final class ASCClient: Sendable {
     private let session: URLSession
-    private let baseURL = URL(string: "https://api.appstoreconnect.apple.com/v1")!
+    let baseURL = URL(string: "https://api.appstoreconnect.apple.com/v1")!
 
     public init(session: URLSession = .shared) {
         self.session = session
@@ -151,7 +151,7 @@ public final class ASCClient: Sendable {
         return try Self.decodeBuildRuns(from: data, product: product)
     }
 
-    private func get(url: URL, token: String) async throws -> Data {
+    func get(url: URL, token: String) async throws -> Data {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

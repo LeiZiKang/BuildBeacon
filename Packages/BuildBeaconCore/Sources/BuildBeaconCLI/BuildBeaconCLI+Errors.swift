@@ -1,0 +1,124 @@
+import BuildBeaconCore
+import Foundation
+
+extension BuildBeaconCLI {
+    static func runErrors(args: [String]) {
+        let bus = makeBus(from: args)
+        let project = flagValue("--project", in: args)
+        let branch = flagValue("--branch", in: args)
+        let commit = flagValue("--commit", in: args)
+        let runID = flagValue("--run", in: args)
+        let jsonOut = hasFlag("--json", in: args)
+
+        if let runID {
+            if let cached = bus.readDiagnostics(forRunID: runID) {
+                emitDiagnostics(cached, jsonOut: jsonOut)
+                return
+            }
+            if let snapshot = bus.readSnapshot(),
+               let matchedRun = snapshot.builds.first(where: { $0.id == runID }) {
+                emitFallbackDiagnostics(for: matchedRun, jsonOut: jsonOut)
+                return
+            }
+            emitNoFailedBuild(jsonOut: jsonOut, filterHint: "run \(runID)")
+            Foundation.exit(1)
+        }
+
+        let matcher = AgentWatchRule(
+            agentLabel: "CLI",
+            project: project,
+            branch: branch,
+            commitPrefix: commit
+        )
+
+        if let snapshot = bus.readSnapshot() {
+            let failedRuns = snapshot.builds
+                .filter { $0.state == .failed && matcher.matches($0) }
+                .sorted { ($0.finishedAt ?? $0.createdAt) > ($1.finishedAt ?? $1.createdAt) }
+
+            if let target = failedRuns.first {
+                if let cached = bus.readDiagnostics(forRunID: target.id) {
+                    emitDiagnostics(cached, jsonOut: jsonOut)
+                } else {
+                    emitFallbackDiagnostics(for: target, jsonOut: jsonOut)
+                }
+                return
+            }
+        }
+
+        // Fall back to cached diagnostics on disk in case the failed run aged out of state.json.
+        let cachedList = bus.readAllDiagnostics().values
+            .filter { diag in
+                matchesDiagnostics(diag, project: project, branch: branch, commit: commit)
+            }
+            .sorted { $0.fetchedAt > $1.fetchedAt }
+
+        if let cached = cachedList.first {
+            emitDiagnostics(cached, jsonOut: jsonOut)
+            return
+        }
+
+        let hint = [project, branch, commit].compactMap { $0 }.joined(separator: " / ")
+        emitNoFailedBuild(jsonOut: jsonOut, filterHint: hint.isEmpty ? nil : hint)
+        Foundation.exit(1)
+    }
+
+    private static func matchesDiagnostics(
+        _ diag: BuildFailureDiagnostics,
+        project: String?,
+        branch: String?,
+        commit: String?
+    ) -> Bool {
+        if let project, !project.isEmpty {
+            guard diag.projectName.lowercased().contains(project.lowercased()) else { return false }
+        }
+        if let branch, !branch.isEmpty {
+            guard diag.branch?.lowercased() == branch.lowercased() else { return false }
+        }
+        if let commit, !commit.isEmpty {
+            guard let sha = diag.commitSHA?.lowercased(), sha.hasPrefix(commit.lowercased()) else { return false }
+        }
+        return true
+    }
+
+    private static func emitDiagnostics(_ diagnostics: BuildFailureDiagnostics, jsonOut: Bool) {
+        if jsonOut {
+            printJSON(diagnostics)
+        } else {
+            print(diagnostics.formattedReport)
+        }
+    }
+
+    private static func emitFallbackDiagnostics(for run: CloudBuildRun, jsonOut: Bool) {
+        let fallback = BuildFailureDiagnostics(
+            runID: run.id,
+            projectName: run.projectName,
+            workflowName: run.workflowName,
+            buildNumber: run.buildNumber,
+            branch: run.branch,
+            commitSHA: run.commitSHA,
+            webURL: run.webURL,
+            fetchedAt: Date(),
+            source: run.source,
+            rawSummary: run.failureSummary
+        )
+        if jsonOut {
+            printJSON(fallback)
+        } else {
+            print(fallback.formattedReport)
+            if fallback.rawSummary == nil {
+                print("\nHint: Ensure BuildBeacon.app is running with an App Store Connect API key (or gh CLI) so failure details are cached automatically.")
+            }
+        }
+    }
+
+    private static func emitNoFailedBuild(jsonOut: Bool, filterHint: String?) {
+        if jsonOut {
+            print(#"{"error":"no_matching_failed_build"}"#)
+        } else if let filterHint {
+            fputs("No failed Xcode Cloud build found matching \(filterHint).\n", stderr)
+        } else {
+            fputs("No failed Xcode Cloud builds found in ~/.buildbeacon/state.json or diagnostics cache.\n", stderr)
+        }
+    }
+}

@@ -14,6 +14,23 @@ struct ProjectDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var stateFilter: HistoryStateFilter = .all
     @State private var selectedWorkflow: String = "All Workflows"
+    @State private var expandedFailureIDs: Set<String>
+
+    init(
+        group: ProjectBuildGroup,
+        store: BuildMonitorStore,
+        liveTick: Bool = true,
+        fixedNow: Date? = nil,
+        initialExpandedFailureIDs: Set<String> = [],
+        onBackToOverview: @escaping () -> Void
+    ) {
+        self.group = group
+        self.store = store
+        self.liveTick = liveTick
+        self.fixedNow = fixedNow
+        self._expandedFailureIDs = State(initialValue: initialExpandedFailureIDs)
+        self.onBackToOverview = onBackToOverview
+    }
 
     enum HistoryStateFilter: String, CaseIterable, Identifiable {
         case all = "All"
@@ -323,8 +340,13 @@ struct ProjectDetailView: View {
                         build: run,
                         projectName: group.projectName,
                         watchedBy: store.matchingWatches(for: run).map(\.agentLabel),
+                        diagnostics: store.diagnostics(for: run.id),
+                        isLoadingDiagnostics: store.isLoadingDiagnostics(for: run.id),
+                        isExpanded: expandedFailureIDs.contains(run.id),
                         liveTick: liveTick,
-                        fixedNow: fixedNow
+                        fixedNow: fixedNow,
+                        onToggleExpand: run.state == .failed ? { toggleFailureExpansion(for: run) } : nil,
+                        onRefreshDiagnostics: run.state == .failed ? { refreshDiagnostics(for: run) } : nil
                     ) { url in
                         openURL(url)
                     }
@@ -340,6 +362,23 @@ struct ProjectDetailView: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(BeaconTheme.cardSurface(for: colorScheme)))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(BeaconTheme.hairline(for: colorScheme), lineWidth: 0.75))
+    }
+
+    private func toggleFailureExpansion(for run: CloudBuildRun) {
+        withAnimation(.easeOut(duration: 0.16)) {
+            if expandedFailureIDs.contains(run.id) {
+                expandedFailureIDs.remove(run.id)
+            } else {
+                expandedFailureIDs.insert(run.id)
+            }
+        }
+        if expandedFailureIDs.contains(run.id) {
+            Task { await store.loadDiagnostics(for: run) }
+        }
+    }
+
+    private func refreshDiagnostics(for run: CloudBuildRun) {
+        Task { await store.loadDiagnostics(for: run, force: true) }
     }
 
     private func rateTint(_ rate: Double?) -> Color {

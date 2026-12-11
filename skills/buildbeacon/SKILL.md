@@ -1,6 +1,6 @@
 ---
 name: buildbeacon
-description: Query live Xcode Cloud build status, wait reactively for a build to succeed or fail (exit 0/1 + JSON), or register completion watches via the local BuildBeacon CLI (~/.local/bin/buildbeacon) and ~/.buildbeacon/state.json. Use whenever checking whether an Xcode Cloud / TestFlight build passed or failed after pushing code, or monitoring active cloud builds across Apple projects.
+description: Query live Xcode Cloud build status, inspect exact failure reasons/compiler errors/test failures without opening a browser, wait reactively for a build to succeed or fail (exit 0/1 + JSON with diagnostics), or register completion watches via the local BuildBeacon CLI (~/.local/bin/buildbeacon) and ~/.buildbeacon/. Use whenever checking whether an Xcode Cloud / TestFlight build passed or failed after pushing code, diagnosing why a cloud build failed, or monitoring active builds across Apple projects.
 ---
 
 # BuildBeacon · Agent Xcode Cloud Build Monitor
@@ -27,9 +27,27 @@ buildbeacon status --json
 buildbeacon status --active --json
 ```
 
-`state` values: `running`, `queued`, `succeeded`, `failed`, `canceled`.
+`state` values: `running`, `queued`, `succeeded`, `failed`, `canceled`. Failed runs also display a compact single-line `failureSummary` when diagnostics are cached.
 
-### 2. Wait reactively for a build to finish (zero-token background wakeup)
+### 2. Inspect exact build failure reasons (no browser, low token cost)
+
+When an Xcode Cloud build fails, `BuildBeacon.app` automatically fetches the failed actions, compiler/build errors (`file:line` + message), and failed unit/UI tests via its local read-only ASC key (or `gh` check-run output) and caches them as non-secret JSON in `~/.buildbeacon/diagnostics/`.
+
+```bash
+# Compact plain-text diagnostics for the latest failed build
+buildbeacon errors
+
+# Target a specific project, branch, commit, or run ID
+buildbeacon errors --project "<ProjectName>" --commit "<short-sha>"
+buildbeacon errors --run "<run-id>"
+
+# Structured JSON for programmatic parsing (actions[], issues[], testFailures[], rawSummary)
+buildbeacon errors --project "<ProjectName>" --json
+```
+
+Alias: `buildbeacon logs` works identically to `buildbeacon errors`.
+
+### 3. Wait reactively for a build to finish (zero-token background wakeup)
 
 After pushing a commit or merging a PR that triggers Xcode Cloud / TestFlight, run `wait` as a background command so the agent wakes up automatically the moment the build finishes:
 
@@ -42,12 +60,12 @@ buildbeacon wait \
   --timeout 1800
 ```
 
-- Prints the completed build JSON (`state`, `workflowName`, `buildNumber`, `webURL`, duration, etc.).
+- Prints the completed build JSON (`state`, `workflowName`, `buildNumber`, `webURL`, duration, and `diagnostics` with exact errors/test failures whenever `state == "failed"`).
 - **Exit code**:
   - `0` → build **succeeded**
   - `1` → build **failed** or **canceled**
 
-### 3. Manage targeted completion watches
+### 4. Manage targeted completion watches
 
 ```bash
 # Register a completion watcher (optional webhook or shell hook)
@@ -63,8 +81,9 @@ buildbeacon watch remove <id>
 buildbeacon watch clear
 ```
 
-### 4. Local non-secret event bus
+### 5. Local non-secret event bus
 
-- `~/.buildbeacon/state.json` — latest polled build snapshot (`updatedAt`, `builds[]`).
-- `~/.buildbeacon/events.jsonl` — append-only completion event log.
+- `~/.buildbeacon/state.json` — latest polled build snapshot (`updatedAt`, `builds[]`, `failureSummary`).
+- `~/.buildbeacon/events.jsonl` — append-only completion event log (includes `diagnostics` on failed builds).
+- `~/.buildbeacon/diagnostics/<run-id>.json` — cached failure actions, compiler errors, and test failures.
 - `~/.buildbeacon/watches.json` — active agent watch rules.

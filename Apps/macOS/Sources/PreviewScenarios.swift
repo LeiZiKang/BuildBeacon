@@ -15,7 +15,11 @@ private func previewStore(
     store.preferences.displayMode = mode
     store.preferences.isWindowPinned = isPinned
     store.lastUpdated = fixedPreviewNow.addingTimeInterval(-42)
-    store.projectHistories["proj-kestrel"] = SampleBuildFixtures.projectHistory(now: fixedPreviewNow)
+    let history = SampleBuildFixtures.projectHistory(now: fixedPreviewNow)
+    store.projectHistories["proj-kestrel"] = history
+    for (id, diag) in SampleBuildFixtures.failureDiagnosticsMap(for: history, now: fixedPreviewNow) {
+        store.diagnosticsByRunID[id] = diag
+    }
     return store
 }
 
@@ -87,6 +91,20 @@ private func previewUpdater() -> SparkleUpdater {
         onCheckForUpdates: {}
     )
     .frame(width: 680, height: 600)
+}
+
+#Preview("Project History · Expanded Failure Diagnostics") {
+    let store = previewStore(mode: .dockOnly)
+    let group = ProjectBuildGroup.group(store.builds).first { $0.projectID == "proj-kestrel" }!
+    ProjectDetailView(
+        group: group,
+        store: store,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        initialExpandedFailureIDs: ["hist-39"],
+        onBackToOverview: {}
+    )
+    .frame(width: 680, height: 740)
 }
 
 #Preview("Dock Icon · All Live States") {

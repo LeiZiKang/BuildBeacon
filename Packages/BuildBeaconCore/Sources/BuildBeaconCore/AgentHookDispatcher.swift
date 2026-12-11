@@ -66,12 +66,16 @@ public final class AgentHookDispatcher: Sendable {
         for completion in completions {
             let matchingWatches = watches.filter { $0.matches(completion.build) }
             let primaryWatch = matchingWatches.first
+            let cachedDiagnostics = completion.build.state == .failed
+                ? bus.readDiagnostics(forRunID: completion.build.id)
+                : nil
             let baseEvent = AgentBuildEvent(
                 emittedAt: now,
                 build: completion.build,
                 previousState: completion.previousState,
                 matchedWatchID: primaryWatch?.id,
-                matchedAgentLabel: primaryWatch?.agentLabel
+                matchedAgentLabel: primaryWatch?.agentLabel,
+                diagnostics: cachedDiagnostics
             )
 
             // Always append to local JSONL so `buildbeacon wait` wakes up even if global hooks are disabled.
@@ -88,7 +92,8 @@ public final class AgentHookDispatcher: Sendable {
                     build: completion.build,
                     previousState: completion.previousState,
                     matchedWatchID: watch.id,
-                    matchedAgentLabel: watch.agentLabel
+                    matchedAgentLabel: watch.agentLabel,
+                    diagnostics: cachedDiagnostics
                 )
                 if let url = watch.webhookURL {
                     if await postWebhook(url: url, event: targetedEvent) {
@@ -204,6 +209,7 @@ public final class AgentHookDispatcher: Sendable {
             env["BUILDBEACON_BUILD_NUMBER"] = event.build.buildNumber.map(String.init) ?? ""
             env["BUILDBEACON_URL"] = event.build.webURL?.absoluteString ?? ""
             env["BUILDBEACON_AGENT"] = event.matchedAgentLabel ?? ""
+            env["BUILDBEACON_FAILURE_SUMMARY"] = event.diagnostics?.oneLineSummary ?? event.build.failureSummary ?? ""
             env["BUILDBEACON_JSON"] = jsonString
             process.environment = env
 

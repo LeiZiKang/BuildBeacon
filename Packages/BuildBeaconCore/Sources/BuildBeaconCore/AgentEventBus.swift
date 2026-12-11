@@ -67,6 +67,7 @@ public struct AgentBuildEvent: Codable, Equatable, Sendable {
     public let durationSeconds: Int?
     public let matchedWatchID: String?
     public let matchedAgentLabel: String?
+    public let diagnostics: BuildFailureDiagnostics?
 
     public init(
         event: String = "xcode_cloud.build.completed",
@@ -74,7 +75,8 @@ public struct AgentBuildEvent: Codable, Equatable, Sendable {
         build: CloudBuildRun,
         previousState: BuildState,
         matchedWatchID: String? = nil,
-        matchedAgentLabel: String? = nil
+        matchedAgentLabel: String? = nil,
+        diagnostics: BuildFailureDiagnostics? = nil
     ) {
         self.event = event
         self.emittedAt = emittedAt
@@ -83,6 +85,7 @@ public struct AgentBuildEvent: Codable, Equatable, Sendable {
         self.durationSeconds = build.duration(now: emittedAt).map { Int($0.rounded()) }
         self.matchedWatchID = matchedWatchID
         self.matchedAgentLabel = matchedAgentLabel
+        self.diagnostics = diagnostics
     }
 }
 
@@ -129,6 +132,14 @@ public struct AgentEventBus: Sendable {
     public var stateFileURL: URL { baseDirectory.appending(path: "state.json") }
     public var eventsFileURL: URL { baseDirectory.appending(path: "events.jsonl") }
     public var watchesFileURL: URL { baseDirectory.appending(path: "watches.json") }
+    public var diagnosticsDirectoryURL: URL {
+        baseDirectory.appending(path: "diagnostics", directoryHint: .isDirectory)
+    }
+
+    public func diagnosticsFileURL(forRunID runID: String) -> URL {
+        let safe = Self.sanitizeRunID(runID)
+        return diagnosticsDirectoryURL.appending(path: "\(safe).json")
+    }
 
     public func ensureDirectory() throws {
         try FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
@@ -211,6 +222,66 @@ public struct AgentEventBus: Sendable {
         existing.removeAll { $0.id == id }
         try saveWatches(existing)
         return existing
+    }
+
+    // MARK: - Failure Diagnostics Cache
+
+    public func writeDiagnostics(_ diagnostics: BuildFailureDiagnostics) throws {
+        try FileManager.default.createDirectory(at: diagnosticsDirectoryURL, withIntermediateDirectories: true)
+        let data = try Self.makeEncoder(pretty: true).encode(diagnostics)
+        try data.write(to: diagnosticsFileURL(forRunID: diagnostics.runID), options: .atomic)
+    }
+
+    public func readDiagnostics(forRunID runID: String) -> BuildFailureDiagnostics? {
+        guard let data = try? Data(contentsOf: diagnosticsFileURL(forRunID: runID)) else { return nil }
+        return try? Self.makeDecoder().decode(BuildFailureDiagnostics.self, from: data)
+    }
+
+    public func readAllDiagnostics() -> [String: BuildFailureDiagnostics] {
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: diagnosticsDirectoryURL,
+            includingPropertiesForKeys: nil
+        ) else {
+            return [:]
+        }
+        let decoder = Self.makeDecoder()
+        var result: [String: BuildFailureDiagnostics] = [:]
+        for url in urls where url.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: url),
+                  let decoded = try? decoder.decode(BuildFailureDiagnostics.self, from: data) else {
+                continue
+            }
+            result[decoded.runID] = decoded
+        }
+        return result
+    }
+
+    public func pruneDiagnostics(keepingRunIDs activeIDs: Set<String>, maxFiles: Int = 80) {
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: diagnosticsDirectoryURL,
+            includingPropertiesForKeys: [.contentModificationDateKey]
+        ) else {
+            return
+        }
+        let jsonFiles = urls.filter { $0.pathExtension == "json" }
+        guard jsonFiles.count > maxFiles else { return }
+
+        let keepNames = Set(activeIDs.map { "\(Self.sanitizeRunID($0)).json" })
+        let sorted = jsonFiles.sorted { lhs, rhs in
+            let lDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let rDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return lDate > rDate
+        }
+        for url in sorted.dropFirst(maxFiles) where !keepNames.contains(url.lastPathComponent) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    private static func sanitizeRunID(_ raw: String) -> String {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+        let scalars = raw.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" }
+        let cleaned = String(scalars)
+        return cleaned.isEmpty ? "unknown" : cleaned
     }
 
     public static func makeEncoder(pretty: Bool) -> JSONEncoder {
