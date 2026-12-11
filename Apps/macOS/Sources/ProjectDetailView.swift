@@ -158,6 +158,15 @@ struct ProjectDetailView: View {
                             .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(.tertiary)
                     }
+                    if let freshness = store.freshness(for: group.projectID) {
+                        Text("·")
+                            .foregroundStyle(.quaternary)
+                        ProjectFreshnessLabel(
+                            freshness: freshness,
+                            liveTick: liveTick,
+                            fixedNow: fixedNow
+                        )
+                    }
                 }
             }
 
@@ -165,9 +174,23 @@ struct ProjectDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var statusPill: some View {
-        let state = group.latestBuild?.state ?? .succeeded
-        return BuildStateBadge(state: state)
+        if let freshness = store.freshness(for: group.projectID), let reason = freshness.staleReason {
+            HStack(spacing: 4) {
+                Image(systemName: reason == .authExpired ? "key.slash.fill" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 10, weight: .bold))
+                Text(reason.badgeLabel)
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+            }
+            .foregroundStyle(BeaconTheme.queued)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(BeaconTheme.queued.opacity(0.14), in: Capsule())
+        } else {
+            let state = group.latestBuild?.state ?? .succeeded
+            BuildStateBadge(state: state)
+        }
     }
 
     private var metricsStrip: some View {

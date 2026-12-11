@@ -38,6 +38,7 @@ public final class BuildMonitorStore {
     public var projectHistories: [String: [CloudBuildRun]]
     public var loadingHistoryProjectIDs: Set<String>
     public var historyErrors: [String: String]
+    public var projectFreshness: [String: ProjectFreshness]
 
     @ObservationIgnored private let keychain: KeychainCredentialStore
     @ObservationIgnored private let ascClient: ASCClient
@@ -67,7 +68,8 @@ public final class BuildMonitorStore {
         hookDispatcher: AgentHookDispatcher = AgentHookDispatcher(),
         defaults: UserDefaults = .standard,
         previewBuilds: [CloudBuildRun]? = nil,
-        previewWatches: [AgentWatchRule]? = nil
+        previewWatches: [AgentWatchRule]? = nil,
+        previewFreshness: [String: ProjectFreshness]? = nil
     ) {
         self.keychain = keychain
         self.ascClient = ascClient
@@ -100,6 +102,11 @@ public final class BuildMonitorStore {
             self.hasASCCredentials = true
             self.ascProducts = Self.deriveASCProducts(from: previewBuilds)
             self.agentWatches = previewWatches ?? []
+            self.projectFreshness = previewFreshness ?? FreshnessTracker.applyingFreshRuns(
+                previewBuilds,
+                checkedAt: Date(),
+                existing: [:]
+            )
         } else {
             let persisted = eventBus.readSnapshot()
             let initialBuilds = persisted?.builds ?? []
@@ -108,29 +115,12 @@ public final class BuildMonitorStore {
             self.hasASCCredentials = keychain.load()?.isComplete ?? false
             self.ascProducts = Self.deriveASCProducts(from: initialBuilds)
             self.agentWatches = eventBus.loadWatches()
+            self.projectFreshness = FreshnessTracker.seedFromSnapshot(persisted)
         }
     }
 
-    public static func previewActive(now: Date = Date()) -> BuildMonitorStore {
-        let sampleWatch = AgentWatchRule(
-            id: "watch-demo-1",
-            agentLabel: "Coding Agent · Markdown Sync",
-            project: "Kestrel Notes",
-            branch: "main",
-            commitPrefix: "a91f4c2"
-        )
-        return BuildMonitorStore(
-            previewBuilds: SampleBuildFixtures.activeBoard(now: now),
-            previewWatches: [sampleWatch]
-        )
-    }
-
-    public static func previewAllClear(now: Date = Date()) -> BuildMonitorStore {
-        BuildMonitorStore(previewBuilds: SampleBuildFixtures.allClearBoard(now: now))
-    }
-
     public var summary: DashboardSummary {
-        DashboardSummary.from(runs: builds)
+        DashboardSummary.from(runs: builds, freshness: projectFreshness)
     }
 
     public var isSearching: Bool {
@@ -254,27 +244,10 @@ public final class BuildMonitorStore {
                 )
             }
             projectHistories[projectID] = Self.deduplicateAndSortHistory(group.builds + fetched)
+            recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: nil)
         } catch {
             historyErrors[projectID] = error.localizedDescription
-        }
-    }
-
-    public nonisolated static func deduplicateAndSortHistory(_ runs: [CloudBuildRun]) -> [CloudBuildRun] {
-        var byID: [String: CloudBuildRun] = [:]
-        for run in runs {
-            if let existing = byID[run.id] {
-                if existing.commitMessage == nil && run.commitMessage != nil {
-                    byID[run.id] = run
-                }
-            } else {
-                byID[run.id] = run
-            }
-        }
-        return byID.values.sorted { lhs, rhs in
-            if lhs.state.isActive != rhs.state.isActive {
-                return lhs.state.isActive
-            }
-            return lhs.createdAt > rhs.createdAt
+            recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: error)
         }
     }
 
@@ -314,22 +287,6 @@ public final class BuildMonitorStore {
         }
     }
 
-    private static func deriveASCProducts(from runs: [CloudBuildRun]) -> [ASCProduct] {
-        var byID: [String: ASCProduct] = [:]
-        for run in runs where run.source == .appStoreConnect {
-            if byID[run.projectID] == nil {
-                byID[run.projectID] = ASCProduct(
-                    id: run.projectID,
-                    name: run.projectName,
-                    appIconURL: run.appIconURL
-                )
-            }
-        }
-        return byID.values.sorted {
-            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-        }
-    }
-
     public func startPolling() {
         guard !isPreviewMode, pollTask == nil else { return }
         pollTask = Task { [weak self] in
@@ -354,8 +311,11 @@ public final class BuildMonitorStore {
         isRefreshing = true
         defer { isRefreshing = false }
 
+        let checkedAt = Date()
         var collected: [CloudBuildRun] = []
         var errors: [String] = []
+        var ascError: Error?
+        var ghError: Error?
         var attemptedAnySource = false
 
         if preferences.useAppStoreConnect, let creds = keychain.load(), creds.isComplete {
@@ -364,6 +324,7 @@ public final class BuildMonitorStore {
                 let ascRuns = try await ascClient.fetchAllBuildRuns(credentials: creds)
                 collected.append(contentsOf: ascRuns)
             } catch {
+                ascError = error
                 errors.append(error.localizedDescription)
             }
         }
@@ -377,6 +338,7 @@ public final class BuildMonitorStore {
                 let uniqueGH = ghRuns.filter { !ascProjectNames.contains($0.projectName.lowercased()) }
                 collected.append(contentsOf: uniqueGH)
             } catch {
+                ghError = error
                 errors.append(error.localizedDescription)
             }
         }
@@ -387,7 +349,7 @@ public final class BuildMonitorStore {
         }
 
         if collected.isEmpty && !errors.isEmpty {
-            lastError = errors.first
+            recordRefreshFailure(ascError: ascError, ghError: ghError, errors: errors, checkedAt: checkedAt)
             return
         }
 
@@ -410,9 +372,18 @@ public final class BuildMonitorStore {
         }
 
         builds = sorted
-        lastUpdated = Date()
+        lastUpdated = checkedAt
         lastError = errors.isEmpty ? nil : errors.first
-        try? eventBus.writeSnapshot(builds: sorted, updatedAt: lastUpdated ?? Date())
+        projectFreshness = FreshnessTracker.applyingFreshRuns(
+            sorted,
+            checkedAt: checkedAt,
+            existing: projectFreshness
+        )
+        try? eventBus.writeSnapshot(
+            builds: sorted,
+            updatedAt: checkedAt,
+            projectFreshness: projectFreshness
+        )
         agentWatches = currentWatches
 
         if !completions.isEmpty {
@@ -425,18 +396,6 @@ public final class BuildMonitorStore {
                 config: preferences.agentHooks
             )
             agentWatches = eventBus.loadWatches()
-        }
-    }
-
-    public static func sortRuns(_ runs: [CloudBuildRun]) -> [CloudBuildRun] {
-        runs.sorted { lhs, rhs in
-            if lhs.state.isActive != rhs.state.isActive {
-                return lhs.state.isActive
-            }
-            if lhs.state.isActive && lhs.state.sortPriority != rhs.state.sortPriority {
-                return lhs.state.sortPriority < rhs.state.sortPriority
-            }
-            return lhs.createdAt > rhs.createdAt
         }
     }
 }

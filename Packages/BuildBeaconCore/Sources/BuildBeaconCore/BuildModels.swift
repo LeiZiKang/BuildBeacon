@@ -252,14 +252,45 @@ public struct DashboardSummary: Equatable, Sendable {
     public let queuedCount: Int
     public let failedLatestProjects: Int
     public let totalProjects: Int
+    public let staleProjects: Int
+    public let hasAuthExpiration: Bool
+
+    public init(
+        runningCount: Int,
+        queuedCount: Int,
+        failedLatestProjects: Int,
+        totalProjects: Int,
+        staleProjects: Int = 0,
+        hasAuthExpiration: Bool = false
+    ) {
+        self.runningCount = runningCount
+        self.queuedCount = queuedCount
+        self.failedLatestProjects = failedLatestProjects
+        self.totalProjects = totalProjects
+        self.staleProjects = staleProjects
+        self.hasAuthExpiration = hasAuthExpiration
+    }
 
     public var activeCount: Int { runningCount + queuedCount }
 
+    /// True when every tracked project is stale (for example, ASC auth expired).
+    public var isAllStale: Bool {
+        totalProjects > 0 && staleProjects >= totalProjects
+    }
+
+    public var hasStaleProjects: Bool {
+        staleProjects > 0
+    }
+
     public var menuBarBadgeText: String? {
-        activeCount > 0 ? "\(activeCount)" : nil
+        guard !isAllStale else { return nil }
+        return activeCount > 0 ? "\(activeCount)" : nil
     }
 
     public var headline: String {
+        if isAllStale {
+            return hasAuthExpiration ? "ASC auth expired · Stale" : "Stale · \(totalProjects) cached"
+        }
         if runningCount > 0 && queuedCount > 0 {
             return "\(runningCount) running · \(queuedCount) queued"
         }
@@ -272,19 +303,31 @@ public struct DashboardSummary: Equatable, Sendable {
         if failedLatestProjects > 0 {
             return failedLatestProjects == 1 ? "1 project needs attention" : "\(failedLatestProjects) projects need attention"
         }
+        if hasStaleProjects {
+            return "\(staleProjects) stale · \(totalProjects) projects"
+        }
         return totalProjects > 0 ? "All clear across \(totalProjects) projects" : "No Xcode Cloud builds yet"
     }
 
-    public static func from(runs: [CloudBuildRun]) -> DashboardSummary {
+    public static func from(
+        runs: [CloudBuildRun],
+        freshness: [String: ProjectFreshness] = [:]
+    ) -> DashboardSummary {
         let groups = ProjectBuildGroup.group(runs)
-        let running = runs.filter { $0.state == .running }.count
-        let queued = runs.filter { $0.state == .queued }.count
-        let failed = groups.filter(\.hasFailure).count
+        let staleCount = groups.filter { freshness[$0.projectID]?.isStale == true }.count
+        let authExpired = groups.contains { freshness[$0.projectID]?.staleReason == .authExpired }
+        let freshGroups = groups.filter { freshness[$0.projectID]?.isStale != true }
+        let freshRuns = runs.filter { freshness[$0.projectID]?.isStale != true }
+        let running = freshRuns.filter { $0.state == .running }.count
+        let queued = freshRuns.filter { $0.state == .queued }.count
+        let failed = freshGroups.filter(\.hasFailure).count
         return DashboardSummary(
             runningCount: running,
             queuedCount: queued,
             failedLatestProjects: failed,
-            totalProjects: groups.count
+            totalProjects: groups.count,
+            staleProjects: staleCount,
+            hasAuthExpiration: authExpired
         )
     }
 }

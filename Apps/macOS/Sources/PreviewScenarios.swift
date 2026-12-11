@@ -63,6 +63,19 @@ private func previewUpdater() -> SparkleUpdater {
     .frame(width: 660, height: 520)
 }
 
+#Preview("Main Window · Stale (ASC Auth Expired)") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    WallboardView(
+        store: BuildMonitorStore.previewStaleAuthExpired(now: fixedPreviewNow),
+        selection: $selection,
+        liveTick: false,
+        fixedNow: fixedPreviewNow,
+        onOpenSettings: {},
+        onCheckForUpdates: {}
+    )
+    .frame(width: 660, height: 560)
+}
+
 #Preview("Main Window · Project Run History") {
     @Previewable @State var selection: MainWindowSelection = .project("proj-kestrel")
     WallboardView(
@@ -84,6 +97,7 @@ private func previewUpdater() -> SparkleUpdater {
             dockIconTile(label: "1 Running", state: .active(count: 1), isAnimating: isAnimating)
             dockIconTile(label: "All Passed", state: .succeeded, isAnimating: isAnimating)
             dockIconTile(label: "Build Failed", state: .failed(count: 1), isAnimating: isAnimating)
+            dockIconTile(label: "Stale / Auth", state: .stale, isAnimating: isAnimating)
             dockIconTile(label: "Idle", state: .idle, isAnimating: isAnimating)
         }
 

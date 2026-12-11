@@ -54,8 +54,9 @@ struct MenuBarPopoverView: View {
 
     private var headerBar: some View {
         HStack(spacing: 8) {
-            MinimalStatusMark(
-                state: headerStatusState,
+            HeaderFreshnessMark(
+                summary: store.summary,
+                fallbackState: headerStatusState,
                 isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
             )
 
@@ -64,7 +65,11 @@ struct MenuBarPopoverView: View {
                     .font(.system(size: 13, weight: .semibold))
                 Text(store.summary.headline)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(store.summary.activeCount > 0 ? headerTint : .secondary)
+                    .foregroundStyle(
+                        store.summary.isAllStale
+                            ? BeaconTheme.queued
+                            : (store.summary.activeCount > 0 ? headerTint : .secondary)
+                    )
                     .monospacedDigit()
             }
 
@@ -158,6 +163,8 @@ struct MenuBarPopoverView: View {
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
         let items = Array(group.builds.prefix(3))
+        let freshness = store.freshness(for: group.projectID)
+        let isStale = freshness?.isStale == true
         return VStack(alignment: .leading, spacing: 6) {
             Button {
                 if let onSelectProject {
@@ -168,15 +175,22 @@ struct MenuBarPopoverView: View {
             } label: {
                 HStack(spacing: 7) {
                     ProjectIconView(group: group, size: 17)
+                        .opacity(isStale ? 0.72 : 1.0)
                     Text(group.projectName)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.primary.opacity(0.92))
+                        .foregroundStyle(.primary.opacity(isStale ? 0.78 : 0.92))
                         .lineLimit(1)
                     Text(group.primaryBranch)
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
-                    Spacer()
+                    Spacer(minLength: 6)
+                    ProjectFreshnessLabel(
+                        freshness: freshness,
+                        liveTick: liveTick,
+                        fixedNow: fixedNow,
+                        compact: true
+                    )
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.tertiary)
@@ -193,6 +207,7 @@ struct MenuBarPopoverView: View {
                         build: build,
                         projectName: group.projectName,
                         watchedBy: store.matchingWatches(for: build).map(\.agentLabel),
+                        isStale: isStale,
                         liveTick: liveTick,
                         fixedNow: fixedNow
                     ) { url in

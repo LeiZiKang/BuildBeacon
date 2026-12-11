@@ -94,15 +94,21 @@ public struct BeaconStateSnapshot: Codable, Equatable, Sendable {
     public let failedLatestProjects: Int
     public let totalProjects: Int
     public let builds: [CloudBuildRun]
+    public let projectFreshness: [String: ProjectFreshness]?
 
-    public init(updatedAt: Date = Date(), builds: [CloudBuildRun]) {
-        let summary = DashboardSummary.from(runs: builds)
+    public init(
+        updatedAt: Date = Date(),
+        builds: [CloudBuildRun],
+        projectFreshness: [String: ProjectFreshness]? = nil
+    ) {
+        let summary = DashboardSummary.from(runs: builds, freshness: projectFreshness ?? [:])
         self.updatedAt = updatedAt
         self.runningCount = summary.runningCount
         self.queuedCount = summary.queuedCount
         self.failedLatestProjects = summary.failedLatestProjects
         self.totalProjects = summary.totalProjects
         self.builds = builds
+        self.projectFreshness = projectFreshness
     }
 }
 
@@ -130,9 +136,17 @@ public struct AgentEventBus: Sendable {
 
     // MARK: - Snapshot
 
-    public func writeSnapshot(builds: [CloudBuildRun], updatedAt: Date = Date()) throws {
+    public func writeSnapshot(
+        builds: [CloudBuildRun],
+        updatedAt: Date = Date(),
+        projectFreshness: [String: ProjectFreshness]? = nil
+    ) throws {
         try ensureDirectory()
-        let snapshot = BeaconStateSnapshot(updatedAt: updatedAt, builds: builds)
+        let snapshot = BeaconStateSnapshot(
+            updatedAt: updatedAt,
+            builds: builds,
+            projectFreshness: projectFreshness
+        )
         let data = try Self.makeEncoder(pretty: true).encode(snapshot)
         try data.write(to: stateFileURL, options: .atomic)
     }

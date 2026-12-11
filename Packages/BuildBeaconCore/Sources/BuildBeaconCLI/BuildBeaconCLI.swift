@@ -46,19 +46,28 @@ struct BuildBeaconCLI {
         }
 
         let runs = activeOnly ? snapshot.builds.filter(\.state.isActive) : snapshot.builds
+        let freshness = snapshot.projectFreshness ?? [:]
         if jsonOut {
-            let filtered = BeaconStateSnapshot(updatedAt: snapshot.updatedAt, builds: runs)
+            let filtered = BeaconStateSnapshot(
+                updatedAt: snapshot.updatedAt,
+                builds: runs,
+                projectFreshness: snapshot.projectFreshness
+            )
             printJSON(filtered)
             return
         }
 
-        let summary = DashboardSummary.from(runs: runs)
+        let summary = DashboardSummary.from(runs: runs, freshness: freshness)
         print("BuildBeacon · \(summary.headline) (updated \(snapshot.updatedAt.formatted()))")
         for run in runs {
             let num = run.buildNumber.map { "#\($0)" } ?? "—"
             let sha = run.shortSHA ?? "—"
             let branch = run.branch ?? "—"
-            print("  [\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
+            let projectMeta = freshness[run.projectID]
+            let staleTag = projectMeta?.isStale == true
+                ? "[STALE:\(projectMeta?.staleReason?.badgeLabel ?? "Stale")] "
+                : ""
+            print("  \(staleTag)[\(run.state.rawValue.uppercased())] \(run.projectName) · \(run.workflowName) \(num) (\(branch) @ \(sha)) · \(run.formattedDuration())")
         }
     }
 

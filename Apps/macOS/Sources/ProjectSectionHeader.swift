@@ -4,6 +4,9 @@ import SwiftUI
 /// Hoverable project group header above each project's build card in the Main Window.
 struct ProjectSectionHeader: View {
     let group: ProjectBuildGroup
+    var freshness: ProjectFreshness? = nil
+    var liveTick: Bool = true
+    var fixedNow: Date? = nil
     let action: () -> Void
 
     @State private var isHovering = false
@@ -12,13 +15,28 @@ struct ProjectSectionHeader: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 ProjectIconView(group: group, size: 18)
+                    .opacity(freshness?.isStale == true ? 0.72 : 1.0)
                 Text(group.projectName)
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.primary.opacity(isHovering ? 1.0 : 0.92))
+                    .foregroundStyle(.primary.opacity(isHovering ? 1.0 : (freshness?.isStale == true ? 0.78 : 0.92)))
+                    .lineLimit(1)
                 Text(group.primaryBranch)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.tertiary)
-                Spacer()
+                    .lineLimit(1)
+
+                Spacer(minLength: 8)
+
+                ProjectFreshnessLabel(
+                    freshness: freshness,
+                    liveTick: liveTick,
+                    fixedNow: fixedNow
+                )
+
+                Text("·")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.quaternary)
+
                 HStack(spacing: 4) {
                     Text("History")
                         .font(.system(size: 11, weight: .medium))
@@ -26,6 +44,7 @@ struct ProjectSectionHeader: View {
                         .font(.system(size: 9, weight: .semibold))
                 }
                 .foregroundStyle(isHovering ? .secondary : .tertiary)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
