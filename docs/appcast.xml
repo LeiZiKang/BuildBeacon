@@ -7,7 +7,7 @@
     <language>en</language>
     <item>
       <title>Version 0.5.10</title>
-      <pubDate>Fri, 11 Dec 2026 11:37:56 GMT</pubDate>
+      <pubDate>Fri, 11 Dec 2026 11:42:18 GMT</pubDate>
       <sparkle:version>18</sparkle:version>
       <sparkle:shortVersionString>0.5.10</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
@@ -15,8 +15,8 @@
       <description><![CDATA[<ul><li><strong>Menu Bar Only Visibility & Cold Launch (<code>NSStatusItem</code> App Lifecycle)</strong>: Moved <code>StatusBarController</code> and <code>AppPresentationCoordinator</code> synchronization into <code>AppPresentationDelegate</code> (driven by <code>applicationDidFinishLaunching</code> and <code>BuildMonitorStore.onPresentationInvalidated</code>), so switching to <strong>Menu Bar Only</strong> with the Main Window closed—or cold-launching in <strong>Menu Bar Only</strong> mode—always shows the top-right status bar icon and opens Main Window / Settings reliably. Assigned a dedicated <code>NSStatusItem</code> <code>autosaveName</code> (<code>io.github.leizikang.buildbeacon.statusitem</code>) and explicit <code>isVisible = true</code> to avoid stale macOS 26/27 <code>NSStatusItem VisibleCC Item-0 = 0</code> entries hiding the status icon.</li></ul>]]></description>
       <enclosure
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.10/BuildBeacon-v0.5.10-macOS.zip"
-        sparkle:edSignature="F4F6yashXxYhlYSNEKg5Bp4XoG3ayGp4/gC6SxLRZo/syJYIr9Z4oovJfSSGF+cuIcd3wTfK/i3rYdGU+STwDg=="
-        length="4211577"
+        sparkle:edSignature="NXk3OLK/ij2TRy4RQqZ0bt3RWiO926+kvwZisxTJ7SROArIdkkI7sH+VDSPzUa3ajq27PupkdmQ67Ml2V/gnDg=="
+        length="4130534"
         type="application/octet-stream"
       />
     </item>
