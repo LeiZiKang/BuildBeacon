@@ -81,6 +81,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var showComputeBudget: Bool
     public var computeBudgetHours: Int
     public var computeBudgetResetDay: Int
+    public var computeRatio: Double
+    public var computeCalibrationAnchor: ComputeCalibrationAnchor?
     public var customProjectIcons: [String: String]
 
     public init(
@@ -98,6 +100,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         showComputeBudget: Bool = true,
         computeBudgetHours: Int = 25,
         computeBudgetResetDay: Int = 1,
+        computeRatio: Double = ComputeBudgetSnapshot.defaultComputeRatio,
+        computeCalibrationAnchor: ComputeCalibrationAnchor? = nil,
         customProjectIcons: [String: String] = [:]
     ) {
         self.useAppStoreConnect = useAppStoreConnect
@@ -114,11 +118,13 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         self.showComputeBudget = showComputeBudget
         self.computeBudgetHours = max(1, computeBudgetHours)
         self.computeBudgetResetDay = max(1, min(computeBudgetResetDay, 31))
+        self.computeRatio = min(1.0, max(0.10, computeRatio))
+        self.computeCalibrationAnchor = computeCalibrationAnchor
         self.customProjectIcons = customProjectIcons
     }
 
     private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay, customProjectIcons
+        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay, computeRatio, computeCalibrationAnchor, customProjectIcons
     }
 
     public init(from decoder: Decoder) throws {
@@ -137,6 +143,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         showComputeBudget = try container.decodeIfPresent(Bool.self, forKey: .showComputeBudget) ?? true
         computeBudgetHours = max(1, try container.decodeIfPresent(Int.self, forKey: .computeBudgetHours) ?? 25)
         computeBudgetResetDay = max(1, min(try container.decodeIfPresent(Int.self, forKey: .computeBudgetResetDay) ?? 1, 31))
+        computeRatio = min(1.0, max(0.10, try container.decodeIfPresent(Double.self, forKey: .computeRatio) ?? ComputeBudgetSnapshot.defaultComputeRatio))
+        computeCalibrationAnchor = try container.decodeIfPresent(ComputeCalibrationAnchor.self, forKey: .computeCalibrationAnchor)
         customProjectIcons = try container.decodeIfPresent([String: String].self, forKey: .customProjectIcons) ?? [:]
     }
 }

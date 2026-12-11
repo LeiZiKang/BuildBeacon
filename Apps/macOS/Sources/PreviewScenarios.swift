@@ -198,3 +198,15 @@ private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool
     )
     .frame(width: 660, height: 620)
 }
+
+#Preview("Compute Budget · Visual Chart Popover") {
+    ComputeBudgetPopoverContent(
+        budget: SampleBuildFixtures.computeBudgetSnapshot(budgetHours: 25, resetDay: 27, now: fixedPreviewNow),
+        isRefreshing: false,
+        onRefresh: {},
+        onCalibrate: { _ in nil },
+        onResetCalibration: {},
+        onOpenSettings: {},
+        onDismiss: {}
+    )
+}

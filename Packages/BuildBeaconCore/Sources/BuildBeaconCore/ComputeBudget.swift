@@ -28,6 +28,26 @@ public enum ComputeBudgetTier: String, Codable, Equatable, Sendable {
     case critical
 }
 
+/// Optional user-supplied anchor from App Store Connect's Usage page used to calibrate wall-clock estimates.
+public struct ComputeCalibrationAnchor: Codable, Equatable, Hashable, Sendable {
+    public let cycleStart: Date
+    public let billedSeconds: Double
+    public let wallSecondsAtCalibration: Double
+    public let calibratedAt: Date
+
+    public init(
+        cycleStart: Date,
+        billedSeconds: Double,
+        wallSecondsAtCalibration: Double,
+        calibratedAt: Date = Date()
+    ) {
+        self.cycleStart = cycleStart
+        self.billedSeconds = max(0, billedSeconds)
+        self.wallSecondsAtCalibration = max(0, wallSecondsAtCalibration)
+        self.calibratedAt = calibratedAt
+    }
+}
+
 /// Billing cycle boundaries derived from the user's monthly reset day (1...31).
 public struct ComputeCycleWindow: Equatable, Sendable {
     public let start: Date
@@ -68,7 +88,7 @@ public struct ComputeCycleWindow: Equatable, Sendable {
     }
 }
 
-/// Cached immutable compute duration for one completed Xcode Cloud build run.
+/// Cached immutable wall-clock action duration for one completed Xcode Cloud build run.
 public struct CachedRunComputeUsage: Codable, Equatable, Sendable {
     public let runID: String
     public let projectID: String
@@ -94,7 +114,7 @@ public struct CachedRunComputeUsage: Codable, Equatable, Sendable {
     }
 }
 
-/// Aggregated compute usage for a single Xcode Cloud project within the active billing cycle.
+/// Aggregated estimated compute usage for a single Xcode Cloud project within the active cycle.
 public struct ProjectComputeUsage: Identifiable, Codable, Equatable, Hashable, Sendable {
     public var id: String { projectID }
     public let projectID: String
@@ -114,18 +134,39 @@ public struct ProjectComputeUsage: Identifiable, Codable, Equatable, Hashable, S
     }
 }
 
+/// Single day bucket for the compact daily activity chart inside the Compute Budget popover.
+public struct DailyComputeUsage: Identifiable, Codable, Equatable, Hashable, Sendable {
+    public let id: String
+    public let date: Date
+    public let computeSeconds: Double
+    public let runCount: Int
+
+    public init(id: String, date: Date, computeSeconds: Double, runCount: Int) {
+        self.id = id
+        self.date = date
+        self.computeSeconds = computeSeconds
+        self.runCount = runCount
+    }
+}
+
 /// Estimated monthly Xcode Cloud compute-hour usage aggregated from official App Store Connect API data.
 public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
+    /// Typical ratio of Apple-billed compute minutes to total action wall-clock time (excluding VM boot & upload wait).
+    public static let defaultComputeRatio: Double = 0.28
+    public static let ascUsageWebURL = URL(string: "https://appstoreconnect.apple.com/access/ci/usage")!
+
     public let updatedAt: Date
     public let cycleStart: Date
     public let nextReset: Date
     public let budgetHours: Int
     public let usedSeconds: Double
+    public let wallSeconds: Double
+    public let computeRatio: Double
+    public let isCalibrated: Bool
     public let totalRuns: Int
     public let projectBreakdown: [ProjectComputeUsage]
+    public let dailyBreakdown: [DailyComputeUsage]
     public let isEstimated: Bool
-
-    public static let ascUsageWebURL = URL(string: "https://appstoreconnect.apple.com/access/xcode-cloud/usage")!
 
     public init(
         updatedAt: Date = Date(),
@@ -133,8 +174,12 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
         nextReset: Date,
         budgetHours: Int,
         usedSeconds: Double,
+        wallSeconds: Double? = nil,
+        computeRatio: Double = ComputeBudgetSnapshot.defaultComputeRatio,
+        isCalibrated: Bool = false,
         totalRuns: Int,
         projectBreakdown: [ProjectComputeUsage] = [],
+        dailyBreakdown: [DailyComputeUsage] = [],
         isEstimated: Bool = true
     ) {
         self.updatedAt = updatedAt
@@ -142,28 +187,39 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
         self.nextReset = nextReset
         self.budgetHours = max(1, budgetHours)
         self.usedSeconds = max(0, usedSeconds)
+        self.wallSeconds = max(0, wallSeconds ?? usedSeconds)
+        self.computeRatio = min(1.0, max(0.10, computeRatio))
+        self.isCalibrated = isCalibrated
         self.totalRuns = max(0, totalRuns)
         self.projectBreakdown = projectBreakdown
+        self.dailyBreakdown = dailyBreakdown
         self.isEstimated = isEstimated
     }
 
-    public var budgetSeconds: Double {
-        Double(budgetHours) * 3600.0
+    private enum CodingKeys: String, CodingKey {
+        case updatedAt, cycleStart, nextReset, budgetHours, usedSeconds, wallSeconds, computeRatio, isCalibrated, totalRuns, projectBreakdown, dailyBreakdown, isEstimated
     }
 
-    public var remainingSeconds: Double {
-        max(0, budgetSeconds - usedSeconds)
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        cycleStart = try c.decode(Date.self, forKey: .cycleStart)
+        nextReset = try c.decode(Date.self, forKey: .nextReset)
+        budgetHours = max(1, try c.decode(Int.self, forKey: .budgetHours))
+        usedSeconds = max(0, try c.decode(Double.self, forKey: .usedSeconds))
+        wallSeconds = max(0, try c.decodeIfPresent(Double.self, forKey: .wallSeconds) ?? usedSeconds)
+        computeRatio = min(1.0, max(0.10, try c.decodeIfPresent(Double.self, forKey: .computeRatio) ?? Self.defaultComputeRatio))
+        isCalibrated = try c.decodeIfPresent(Bool.self, forKey: .isCalibrated) ?? false
+        totalRuns = max(0, try c.decode(Int.self, forKey: .totalRuns))
+        projectBreakdown = try c.decodeIfPresent([ProjectComputeUsage].self, forKey: .projectBreakdown) ?? []
+        dailyBreakdown = try c.decodeIfPresent([DailyComputeUsage].self, forKey: .dailyBreakdown) ?? []
+        isEstimated = try c.decodeIfPresent(Bool.self, forKey: .isEstimated) ?? true
     }
 
-    public var usedFraction: Double {
-        guard budgetSeconds > 0 else { return 0 }
-        return min(1.0, usedSeconds / budgetSeconds)
-    }
-
-    public var percentUsed: Int {
-        guard budgetSeconds > 0 else { return 0 }
-        return Int(((usedSeconds / budgetSeconds) * 100.0).rounded())
-    }
+    public var budgetSeconds: Double { Double(budgetHours) * 3600.0 }
+    public var remainingSeconds: Double { max(0, budgetSeconds - usedSeconds) }
+    public var usedFraction: Double { budgetSeconds > 0 ? min(1.0, usedSeconds / budgetSeconds) : 0 }
+    public var percentUsed: Int { budgetSeconds > 0 ? Int(((usedSeconds / budgetSeconds) * 100.0).rounded()) : 0 }
 
     public var tier: ComputeBudgetTier {
         let ratio = usedSeconds / budgetSeconds
@@ -172,13 +228,9 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
         return .normal
     }
 
-    public var formattedUsed: String {
-        Self.formatHoursMinutes(usedSeconds)
-    }
-
-    public var formattedRemaining: String {
-        Self.formatHoursMinutes(remainingSeconds)
-    }
+    public var formattedUsed: String { Self.formatHoursMinutes(usedSeconds) }
+    public var formattedWall: String { Self.formatHoursMinutes(wallSeconds) }
+    public var formattedRemaining: String { Self.formatHoursMinutes(remainingSeconds) }
 
     public func formattedResetDate(
         timeZone: TimeZone = .current,
@@ -196,29 +248,78 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
         let totalMinutes = Int((max(0, seconds) / 60.0).rounded())
         let hours = totalMinutes / 60
         let mins = totalMinutes % 60
-        if hours > 0 && mins > 0 {
-            return "\(hours)h \(mins)m"
-        }
-        if hours > 0 {
-            return "\(hours)h"
-        }
+        if hours > 0 && mins > 0 { return "\(hours)h \(mins)m" }
+        if hours > 0 { return "\(hours)h" }
         return "\(mins)m"
     }
 
-    /// Aggregates cycle records into a sorted snapshot.
+    /// Parses user calibration strings such as `"5h 22m"`, `"5.4"`, `"5:22"`, or `"322m"` into seconds.
+    public static func parseDurationInput(_ raw: String) -> Double? {
+        let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleaned.isEmpty else { return nil }
+
+        // "5:22" -> 5h 22m
+        if cleaned.contains(":") {
+            let parts = cleaned.split(separator: ":")
+            if parts.count == 2, let h = Double(parts[0]), let m = Double(parts[1]), h >= 0, m >= 0 {
+                return h * 3600 + m * 60
+            }
+            return nil
+        }
+
+        // "5h 22m", "5h", "22m"
+        let pattern = #"^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m)?$"#
+        if let regex = try? NSRegularExpression(pattern: pattern),
+           let match = regex.firstMatch(in: cleaned, range: NSRange(cleaned.startIndex..., in: cleaned)),
+           (match.range(at: 1).location != NSNotFound || match.range(at: 2).location != NSNotFound) {
+            var total = 0.0
+            if let r1 = Range(match.range(at: 1), in: cleaned), let h = Double(cleaned[r1]) {
+                total += h * 3600
+            }
+            if let r2 = Range(match.range(at: 2), in: cleaned), let m = Double(cleaned[r2]) {
+                total += m * 60
+            }
+            return total
+        }
+
+        // Plain decimal hours like "5.4"
+        if let hours = Double(cleaned), hours >= 0 {
+            return hours * 3600
+        }
+        return nil
+    }
+
+    /// Aggregates cycle records into a calibrated estimated compute snapshot with project and daily charts.
     public static func aggregate(
         records: [CachedRunComputeUsage],
         cycle: ComputeCycleWindow,
         budgetHours: Int,
-        updatedAt: Date = Date()
+        computeRatio: Double = ComputeBudgetSnapshot.defaultComputeRatio,
+        calibrationAnchor: ComputeCalibrationAnchor? = nil,
+        updatedAt: Date = Date(),
+        calendar: Calendar = .current
     ) -> ComputeBudgetSnapshot {
         let inCycle = records.filter { $0.startedAt >= cycle.start && $0.startedAt < cycle.nextReset }
-        let totalSeconds = inCycle.reduce(0.0) { $0 + max(0, $1.computeSeconds) }
+        let rawWallSeconds = inCycle.reduce(0.0) { $0 + max(0, $1.computeSeconds) }
+        let ratio = min(1.0, max(0.10, computeRatio))
+
+        let usedSeconds: Double
+        let calibrated: Bool
+        if let anchor = calibrationAnchor, abs(anchor.cycleStart.timeIntervalSince(cycle.start)) < 86_400 {
+            let deltaWall = max(0, rawWallSeconds - anchor.wallSecondsAtCalibration)
+            usedSeconds = anchor.billedSeconds + deltaWall * ratio
+            calibrated = true
+        } else {
+            usedSeconds = rawWallSeconds * ratio
+            calibrated = false
+        }
+
+        let scale = rawWallSeconds > 0 ? (usedSeconds / rawWallSeconds) : ratio
 
         let byProject = Dictionary(grouping: inCycle, by: \.projectID)
         let breakdown: [ProjectComputeUsage] = byProject.compactMap { projectID, items in
             guard let first = items.first else { return nil }
-            let sum = items.reduce(0.0) { $0 + max(0, $1.computeSeconds) }
+            let sum = items.reduce(0.0) { $0 + max(0, $1.computeSeconds) } * scale
             return ProjectComputeUsage(
                 projectID: projectID,
                 projectName: first.projectName,
@@ -227,21 +328,62 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
             )
         }
         .sorted { lhs, rhs in
-            if lhs.computeSeconds != rhs.computeSeconds {
-                return lhs.computeSeconds > rhs.computeSeconds
-            }
+            if lhs.computeSeconds != rhs.computeSeconds { return lhs.computeSeconds > rhs.computeSeconds }
             return lhs.projectName.localizedCaseInsensitiveCompare(rhs.projectName) == .orderedAscending
         }
+
+        let daily = buildDailyBuckets(
+            records: inCycle,
+            cycleStart: cycle.start,
+            upTo: min(updatedAt, cycle.nextReset),
+            scale: scale,
+            calendar: calendar
+        )
 
         return ComputeBudgetSnapshot(
             updatedAt: updatedAt,
             cycleStart: cycle.start,
             nextReset: cycle.nextReset,
             budgetHours: budgetHours,
-            usedSeconds: totalSeconds,
+            usedSeconds: usedSeconds,
+            wallSeconds: rawWallSeconds,
+            computeRatio: ratio,
+            isCalibrated: calibrated,
             totalRuns: inCycle.count,
             projectBreakdown: breakdown,
+            dailyBreakdown: daily,
             isEstimated: true
         )
+    }
+
+    private static func buildDailyBuckets(
+        records: [CachedRunComputeUsage],
+        cycleStart: Date,
+        upTo endDate: Date,
+        scale: Double,
+        calendar: Calendar
+    ) -> [DailyComputeUsage] {
+        let startDay = calendar.startOfDay(for: cycleStart)
+        let lastDay = calendar.startOfDay(for: max(cycleStart, endDate))
+        let grouped = Dictionary(grouping: records) { calendar.startOfDay(for: $0.startedAt) }
+
+        let idFmt = DateFormatter()
+        idFmt.calendar = Calendar(identifier: .gregorian)
+        idFmt.locale = Locale(identifier: "en_US_POSIX")
+        idFmt.timeZone = calendar.timeZone
+        idFmt.dateFormat = "yyyy-MM-dd"
+
+        var buckets: [DailyComputeUsage] = []
+        var cursor = startDay
+        var guardDays = 0
+        while cursor <= lastDay && guardDays < 35 {
+            let items = grouped[cursor] ?? []
+            let secs = items.reduce(0.0) { $0 + max(0, $1.computeSeconds) } * scale
+            buckets.append(DailyComputeUsage(id: idFmt.string(from: cursor), date: cursor, computeSeconds: secs, runCount: items.count))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
+            guardDays += 1
+        }
+        return buckets
     }
 }

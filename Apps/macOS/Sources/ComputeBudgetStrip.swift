@@ -7,9 +7,10 @@ struct ComputeBudgetStrip: View {
     let isRefreshing: Bool
     var compact: Bool = false
     var onRefresh: () -> Void
+    var onCalibrate: (String) -> String?
+    var onResetCalibration: () -> Void
     var onOpenSettings: () -> Void
 
-    @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingBreakdown = false
     @State private var isHovering = false
@@ -45,7 +46,7 @@ struct ComputeBudgetStrip: View {
                     progressBar
                         .frame(width: compact ? 48 : 66, height: 5)
 
-                    Text("\(budget.formattedUsed) / \(budget.budgetHours)h")
+                    Text("~\(budget.formattedUsed) / \(budget.budgetHours)h")
                         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                         .foregroundStyle(.primary.opacity(0.88))
 
@@ -56,21 +57,21 @@ struct ComputeBudgetStrip: View {
                     if !compact {
                         Text("·")
                             .foregroundStyle(.quaternary)
-                        Text("\(budget.formattedRemaining) left")
+                        Text("~\(budget.formattedRemaining) left")
                             .font(.system(size: 10.5, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
 
                     Spacer(minLength: 6)
 
-                    Text("Est. · Resets \(budget.formattedResetDate())")
+                    Text("\(budget.isCalibrated ? "Cal." : "Est.") · Resets \(budget.formattedResetDate())")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
 
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(isHovering ? .secondary : .tertiary)
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(isHovering ? .primary : .tertiary)
                 }
                 .padding(.horizontal, compact ? 14 : 22)
                 .padding(.vertical, compact ? 7 : 8)
@@ -80,9 +81,17 @@ struct ComputeBudgetStrip: View {
             .buttonStyle(.plain)
             .onHover { isHovering = $0 }
             .popover(isPresented: $showingBreakdown, arrowEdge: .top) {
-                breakdownPopover
+                ComputeBudgetPopoverContent(
+                    budget: budget,
+                    isRefreshing: isRefreshing,
+                    onRefresh: onRefresh,
+                    onCalibrate: onCalibrate,
+                    onResetCalibration: onResetCalibration,
+                    onOpenSettings: onOpenSettings,
+                    onDismiss: { showingBreakdown = false }
+                )
             }
-            .help("Estimated monthly Xcode Cloud compute usage. Click for per-project breakdown.")
+            .help("Estimated monthly Xcode Cloud compute usage. Click for daily chart, project share, and calibration.")
         }
     }
 
@@ -97,92 +106,5 @@ struct ComputeBudgetStrip: View {
                     .frame(width: max(4, proxy.size.width * fraction))
             }
         }
-    }
-
-    private var breakdownPopover: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Xcode Cloud Compute Budget")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Estimated from action compute time via official ASC API · \(budget.totalRuns) runs")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                progressBar.frame(height: 7)
-                HStack {
-                    Text("\(budget.formattedUsed) used (\(budget.percentUsed)%)")
-                        .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                    Spacer()
-                    Text("\(budget.formattedRemaining) remaining of \(budget.budgetHours)h")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if !budget.projectBreakdown.isEmpty {
-                Divider().opacity(0.5)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("BY PROJECT (CURRENT CYCLE)")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(.secondary)
-
-                    ForEach(budget.projectBreakdown.prefix(8)) { item in
-                        HStack(spacing: 8) {
-                            Text(item.projectName)
-                                .font(.system(size: 11.5, weight: .medium))
-                                .lineLimit(1)
-                            Spacer()
-                            Text("\(item.runCount) runs")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.tertiary)
-                            Text(item.formattedDuration)
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.primary)
-                                .frame(minWidth: 46, alignment: .trailing)
-                        }
-                    }
-                }
-            }
-
-            Divider().opacity(0.5)
-
-            HStack(spacing: 8) {
-                Button(action: onRefresh) {
-                    Label(isRefreshing ? "Updating…" : "Refresh", systemImage: "arrow.clockwise")
-                        .font(.system(size: 11))
-                }
-                .buttonStyle(.borderless)
-                .disabled(isRefreshing)
-
-                Button {
-                    showingBreakdown = false
-                    onOpenSettings()
-                } label: {
-                    Label("Plan & Reset Day", systemImage: "slider.horizontal.3")
-                        .font(.system(size: 11))
-                }
-                .buttonStyle(.borderless)
-
-                Spacer()
-
-                Button {
-                    showingBreakdown = false
-                    openURL(ComputeBudgetSnapshot.ascUsageWebURL)
-                } label: {
-                    Label("ASC Usage", systemImage: "arrow.up.right")
-                        .font(.system(size: 11, weight: .medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-        }
-        .padding(14)
-        .frame(width: 330)
     }
 }
