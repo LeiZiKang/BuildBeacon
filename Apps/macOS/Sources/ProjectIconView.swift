@@ -12,7 +12,9 @@ struct ProjectIconView: View {
     var body: some View {
         let radius = size * 0.23
         ZStack {
-            if let image = iconStore.icon(for: group.projectID) {
+            if let emoji = iconStore.customEmoji(for: group.projectID) {
+                emojiBadge(emoji, radius: radius)
+            } else if let image = iconStore.icon(for: group.projectID) {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
@@ -32,6 +34,22 @@ struct ProjectIconView: View {
         .task(id: group.projectID) {
             iconStore.resolveIfNeeded(for: group)
         }
+    }
+
+    private func emojiBadge(_ emoji: String, radius: CGFloat) -> some View {
+        let palette = Self.palette(for: group.projectName)
+        return RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [palette.top.opacity(0.28), palette.bottom.opacity(0.42)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .overlay {
+                Text(emoji)
+                    .font(.system(size: size * 0.62))
+            }
     }
 
     private func fallbackBadge(radius: CGFloat) -> some View {

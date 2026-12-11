@@ -60,6 +60,7 @@ enum MenuBarIconRenderer {
 
     static func appearance(
         state: MenuBarIconState,
+        glyph: MenuBarSourceGlyph = .cloud,
         displayCount: Int,
         budProgress: CGFloat,
         ringPhase: Double,
@@ -67,6 +68,7 @@ enum MenuBarIconRenderer {
     ) -> StatusItemAppearance {
         let image = makeDynamicMenuBarImage(
             state: state,
+            glyph: glyph,
             displayCount: displayCount,
             budProgress: budProgress,
             ringPhase: ringPhase
@@ -76,6 +78,7 @@ enum MenuBarIconRenderer {
 
     static func makeDynamicMenuBarImage(
         state: MenuBarIconState,
+        glyph: MenuBarSourceGlyph = .cloud,
         displayCount: Int,
         budProgress: CGFloat,
         ringPhase: Double
@@ -88,6 +91,7 @@ enum MenuBarIconRenderer {
                 in: ctx,
                 size: size,
                 state: state,
+                glyph: glyph,
                 displayCount: displayCount,
                 budProgress: budProgress,
                 ringPhase: ringPhase,
@@ -102,6 +106,7 @@ enum MenuBarIconRenderer {
     /// Deterministic `@2x` snapshot renderer used by Xcode Previews.
     static func renderPreviewImage(
         state: MenuBarIconState,
+        glyph: MenuBarSourceGlyph = .cloud,
         displayCount: Int? = nil,
         budProgress: CGFloat? = nil,
         ringPhase: Double = 0.0,
@@ -133,6 +138,7 @@ enum MenuBarIconRenderer {
             in: ctx,
             size: size,
             state: state,
+            glyph: glyph,
             displayCount: resolvedCount,
             budProgress: resolvedBud,
             ringPhase: ringPhase,
@@ -151,6 +157,7 @@ enum MenuBarIconRenderer {
         in ctx: CGContext,
         size: NSSize,
         state: MenuBarIconState,
+        glyph: MenuBarSourceGlyph,
         displayCount: Int,
         budProgress: CGFloat,
         ringPhase: Double,
@@ -158,7 +165,14 @@ enum MenuBarIconRenderer {
     ) {
         let t = max(0, min(1, budProgress))
         let cloudColor = cloudTint(for: state, isDarkMenuBar: isDarkMenuBar)
-        let cloudLayout = measureCloudSymbol(color: cloudColor)
+        let cloudLayout: (image: NSImage, size: CGSize)
+        switch glyph {
+        case .cloud:
+            cloudLayout = measureCloudSymbol(color: cloudColor)
+        case .github:
+            let img = GitHubGlyphRenderer.makeImage(color: cloudColor)
+            cloudLayout = (img, GitHubGlyphRenderer.targetSize)
+        }
 
         // Cloud sits centered when alone, and glides smoothly to the left edge as the circle buds out.
         let soloX = (MenuBarIconMetrics.cloudOnlyWidth - cloudLayout.size.width) * 0.5

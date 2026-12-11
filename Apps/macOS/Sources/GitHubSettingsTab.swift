@@ -69,25 +69,7 @@ struct GitHubSettingsTab: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(store.preferences.githubActionsRepos, id: \.self) { slug in
-                    HStack(spacing: 8) {
-                        Image(systemName: BuildDataSource.githubActions.symbolName)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        Text(slug)
-                            .font(.system(size: 12, weight: .medium, design: .monospaced))
-                            .lineLimit(1)
-                        Spacer()
-                        Button(role: .destructive) {
-                            store.removeGitHubActionsRepo(slug)
-                            triggerRefreshIfLive()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Stop monitoring \(slug)")
-                    }
+                    selectedRepoRow(slug)
                 }
             }
         } header: {
@@ -206,6 +188,70 @@ struct GitHubSettingsTab: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private static let emojiPresets = ["🌐", "📝", "🚀", "⚡", "🛠️", "📦", "🎨", "📱"]
+
+    private func selectedRepoRow(_ slug: String) -> some View {
+        let projectID = GitHubActionsProvider.projectID(for: slug)
+        let currentEmoji = store.preferences.customProjectIcons[projectID]
+        return HStack(spacing: 8) {
+            Menu {
+                Button("Auto (Favicon / Monogram)") {
+                    setCustomEmoji(nil, for: projectID)
+                }
+                Divider()
+                ForEach(Self.emojiPresets, id: \.self) { emoji in
+                    Button("\(emoji)  Use \(emoji)") {
+                        setCustomEmoji(emoji, for: projectID)
+                    }
+                }
+            } label: {
+                if let currentEmoji, !currentEmoji.isEmpty {
+                    Text(currentEmoji)
+                        .font(.system(size: 13))
+                        .frame(width: 22, height: 22)
+                        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                } else {
+                    Image(systemName: BuildDataSource.githubActions.symbolName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22, height: 22)
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Choose custom project icon (Auto uses repo favicon)")
+
+            Text(slug)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .lineLimit(1)
+
+            Spacer()
+
+            Button(role: .destructive) {
+                store.removeGitHubActionsRepo(slug)
+                triggerRefreshIfLive()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.borderless)
+            .help("Stop monitoring \(slug)")
+        }
+    }
+
+    private func setCustomEmoji(_ emoji: String?, for projectID: String) {
+        var updated = store.preferences
+        if let emoji, !emoji.isEmpty {
+            updated.customProjectIcons[projectID] = emoji
+        } else {
+            updated.customProjectIcons.removeValue(forKey: projectID)
+        }
+        store.savePreferences(updated)
+        ProjectIconStore.shared.syncCustomEmojis(updated.customProjectIcons)
     }
 
     private func addManualRepo() {

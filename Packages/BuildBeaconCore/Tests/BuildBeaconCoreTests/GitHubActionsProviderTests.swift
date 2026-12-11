@@ -190,4 +190,33 @@ final class GitHubActionsProviderTests: XCTestCase {
         store.toggleGitHubActionsRepo("octocat/portfolio")
         XCTAssertEqual(store.preferences.githubActionsRepos, [])
     }
+
+    func testDashboardSummaryPrefersGitHubGlyphOnlyWhenGitHubActionsExclusivelyActiveOrFailed() {
+        let now = Date(timeIntervalSince1970: 1_765_000_000)
+        let ghaRunning = CloudBuildRun(
+            id: "gha-1", projectID: "gha:demo/portfolio", projectName: "portfolio",
+            workflowName: "Deploy Pages", state: .running, createdAt: now, source: .githubActions
+        )
+        let xcSuccess = CloudBuildRun(
+            id: "xc-1", projectID: "p-1", projectName: "Kestrel",
+            workflowName: "Archive", state: .succeeded, createdAt: now, source: .appStoreConnect
+        )
+        let xcRunning = CloudBuildRun(
+            id: "xc-2", projectID: "p-1", projectName: "Kestrel",
+            workflowName: "Archive", state: .running, createdAt: now, source: .appStoreConnect
+        )
+        let ghaFailed = CloudBuildRun(
+            id: "gha-2", projectID: "gha:demo/portfolio", projectName: "portfolio",
+            workflowName: "Deploy Pages", state: .failed, createdAt: now, source: .githubActions
+        )
+
+        // Only GitHub Actions running -> GitHub glyph
+        XCTAssertTrue(DashboardSummary.from(runs: [ghaRunning, xcSuccess]).prefersGitHubGlyph)
+        // Mixed running -> Cloud glyph
+        XCTAssertFalse(DashboardSummary.from(runs: [ghaRunning, xcRunning]).prefersGitHubGlyph)
+        // Idle all-clear -> Cloud glyph
+        XCTAssertFalse(DashboardSummary.from(runs: [xcSuccess]).prefersGitHubGlyph)
+        // Idle with only GitHub Actions failing -> GitHub glyph
+        XCTAssertTrue(DashboardSummary.from(runs: [ghaFailed, xcSuccess]).prefersGitHubGlyph)
+    }
 }

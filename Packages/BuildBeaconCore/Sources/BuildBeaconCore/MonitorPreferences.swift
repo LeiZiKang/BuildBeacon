@@ -81,6 +81,7 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
     public var showComputeBudget: Bool
     public var computeBudgetHours: Int
     public var computeBudgetResetDay: Int
+    public var customProjectIcons: [String: String]
 
     public init(
         useAppStoreConnect: Bool = true,
@@ -96,7 +97,8 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         isWindowPinned: Bool = false,
         showComputeBudget: Bool = true,
         computeBudgetHours: Int = 25,
-        computeBudgetResetDay: Int = 1
+        computeBudgetResetDay: Int = 1,
+        customProjectIcons: [String: String] = [:]
     ) {
         self.useAppStoreConnect = useAppStoreConnect
         self.useGitHubFallback = useGitHubFallback
@@ -112,10 +114,11 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         self.showComputeBudget = showComputeBudget
         self.computeBudgetHours = max(1, computeBudgetHours)
         self.computeBudgetResetDay = max(1, min(computeBudgetResetDay, 31))
+        self.customProjectIcons = customProjectIcons
     }
 
     private enum CodingKeys: String, CodingKey {
-        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay
+        case useAppStoreConnect, useGitHubFallback, useGitHubActions, githubActionsRepos, activePollSeconds, idlePollSeconds, notifyOnCompletion, githubRepoLimit, agentHooks, displayMode, isWindowPinned, showComputeBudget, computeBudgetHours, computeBudgetResetDay, customProjectIcons
     }
 
     public init(from decoder: Decoder) throws {
@@ -134,5 +137,6 @@ public struct MonitorPreferences: Codable, Equatable, Sendable {
         showComputeBudget = try container.decodeIfPresent(Bool.self, forKey: .showComputeBudget) ?? true
         computeBudgetHours = max(1, try container.decodeIfPresent(Int.self, forKey: .computeBudgetHours) ?? 25)
         computeBudgetResetDay = max(1, min(try container.decodeIfPresent(Int.self, forKey: .computeBudgetResetDay) ?? 1, 31))
+        customProjectIcons = try container.decodeIfPresent([String: String].self, forKey: .customProjectIcons) ?? [:]
     }
 }
