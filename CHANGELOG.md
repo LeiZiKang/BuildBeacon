@@ -3,6 +3,11 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.10] — 2026-12-11
+
+### Fixed
+- **Menu Bar Only Visibility & Cold Launch (`NSStatusItem` App Lifecycle)**: Moved `StatusBarController` and `AppPresentationCoordinator` synchronization into `AppPresentationDelegate` (driven by `applicationDidFinishLaunching` and `BuildMonitorStore.onPresentationInvalidated`), so switching to **Menu Bar Only** with the Main Window closed—or cold-launching in **Menu Bar Only** mode—always shows the top-right status bar icon and opens Main Window / Settings reliably. Assigned a dedicated `NSStatusItem` `autosaveName` (`io.github.leizikang.buildbeacon.statusitem`) and explicit `isVisible = true` to avoid stale macOS 26/27 `NSStatusItem VisibleCC Item-0 = 0` entries hiding the status icon.
+
 ## [0.5.9] — 2026-12-11
 
 ### Added
