@@ -1,6 +1,15 @@
 {
-  "originHash" : "d1c2c2d891d7f6bc0ab5dd617d7c592b8e6915a478b0d591c2663abc87586e2a",
+  "originHash" : "725e823e8ae8befc07807d24adfd5e2bf22983b32885b5d1d9c45270936595e4",
   "pins" : [
+    {
+      "identity" : "macpresentationkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/LeiZiKang/MacPresentationKit",
+      "state" : {
+        "revision" : "4205dc411945f1240fdc1b112d455dee5133a4f1",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
