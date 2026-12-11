@@ -59,6 +59,7 @@ public final class BuildMonitorStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var needsFollowUpRefresh = false
     @ObservationIgnored public var onCompletions: (([BuildCompletionEvent]) -> Void)?
     @ObservationIgnored public var onPresentationInvalidated: (() -> Void)?
 
@@ -261,31 +262,6 @@ public final class BuildMonitorStore {
         return products.count
     }
 
-    /// Loads every Xcode Cloud product accessible to the saved (or supplied) ASC API key.
-    public func loadASCProducts(using credentials: ASCCredentials? = nil) async {
-        if isPreviewMode {
-            ascProducts = Self.deriveASCProducts(from: builds)
-            ascProductsError = nil
-            return
-        }
-        guard !isLoadingASCProducts else { return }
-        guard let creds = credentials ?? keychain.load(), creds.isComplete else {
-            ascProducts = []
-            ascProductsError = nil
-            return
-        }
-
-        isLoadingASCProducts = true
-        ascProductsError = nil
-        defer { isLoadingASCProducts = false }
-
-        do {
-            ascProducts = try await ascClient.fetchDiscoveredProducts(credentials: creds)
-        } catch {
-            ascProductsError = error.localizedDescription
-        }
-    }
-
     public func startPolling() {
         guard !isPreviewMode, pollTask == nil else { return }
         pollTask = Task { [weak self] in
@@ -306,9 +282,19 @@ public final class BuildMonitorStore {
     }
 
     public func refresh() async {
-        guard !isPreviewMode, !isRefreshing else { return }
+        guard !isPreviewMode else { return }
+        if isRefreshing {
+            needsFollowUpRefresh = true
+            return
+        }
         isRefreshing = true
-        defer { isRefreshing = false }
+        defer {
+            isRefreshing = false
+            if needsFollowUpRefresh {
+                needsFollowUpRefresh = false
+                Task { [weak self] in await self?.refresh() }
+            }
+        }
 
         let checkedAt = Date()
         var collected: [CloudBuildRun] = []

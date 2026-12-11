@@ -219,4 +219,27 @@ final class GitHubActionsProviderTests: XCTestCase {
         // Idle with only GitHub Actions failing -> GitHub glyph
         XCTAssertTrue(DashboardSummary.from(runs: [ghaFailed, xcSuccess]).prefersGitHubGlyph)
     }
+
+    func testRunProcessHandlesLargeOutputOverPipeBufferWithoutDeadlock() async throws {
+        let runner = GitHubChecksProvider()
+        let data = try await runner.runProcess(
+            executable: "/usr/bin/python3",
+            arguments: ["-c", "import sys; sys.stdout.write('A' * 200000)"],
+            timeout: 10
+        )
+        XCTAssertEqual(data.count, 200_000)
+    }
+
+    func testRunProcessEnforcesTimeoutOnHangingCommand() async {
+        let runner = GitHubChecksProvider()
+        let started = Date()
+        do {
+            _ = try await runner.runProcess(executable: "/bin/sleep", arguments: ["10"], timeout: 0.4)
+            XCTFail("Expected timeout error")
+        } catch {
+            let elapsed = Date().timeIntervalSince(started)
+            XCTAssertLessThan(elapsed, 4.0)
+            XCTAssertTrue(error.localizedDescription.lowercased().contains("timed out"))
+        }
+    }
 }
