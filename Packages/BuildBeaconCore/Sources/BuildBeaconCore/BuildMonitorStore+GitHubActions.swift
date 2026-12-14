@@ -60,16 +60,4 @@ extension BuildMonitorStore {
         let repo = GitHubActionsProvider.repoFullName(fromProjectID: projectID)
         return try await githubActionsProvider.fetchProjectHistory(repoFullName: repo, limit: limit)
     }
-
-    func fetchGitHubActionsRefreshRuns() async -> (runs: [CloudBuildRun], error: Error?) {
-        guard preferences.useGitHubActions, !preferences.githubActionsRepos.isEmpty else {
-            return ([], nil)
-        }
-        do {
-            let runs = try await githubActionsProvider.fetchWorkflowRuns(for: preferences.githubActionsRepos)
-            return (runs, nil)
-        } catch {
-            return ([], error)
-        }
-    }
 }

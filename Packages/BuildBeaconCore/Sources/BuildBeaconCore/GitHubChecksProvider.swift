@@ -24,6 +24,10 @@ public final class GitHubChecksProvider: Sendable {
     public init() {}
 
     public func fetchXcodeCloudRuns(repoLimit: Int = 15, now: Date = Date()) async throws -> [CloudBuildRun] {
+        try await pollChecks(repoLimit: repoLimit, now: now).values()
+    }
+
+    func pollChecks(repoLimit: Int, now: Date) async throws -> ProviderBatch {
         guard let ghPath = Self.locateGHExecutable() else {
             throw GitHubChecksError.ghNotInstalled
         }
@@ -39,19 +43,8 @@ public final class GitHubChecksProvider: Sendable {
 
         let repos = try JSONDecoder().decode([GHRepoEntry].self, from: repoJSON)
         let activeRepos = repos.filter { $0.defaultBranchRef?.name != nil }
-        guard !activeRepos.isEmpty else { return [] }
-
-        return await withTaskGroup(of: [CloudBuildRun].self) { group in
-            for repo in activeRepos {
-                group.addTask { [self] in
-                    await self.fetchRunsForRepo(ghPath: ghPath, repo: repo, now: now)
-                }
-            }
-            var result: [CloudBuildRun] = []
-            for await runs in group {
-                result.append(contentsOf: runs)
-            }
-            return result
+        return try await ProviderBatch.collect(activeRepos, id: { $0.nameWithOwner }) { [self] repo in
+            try await fetchRunsForRepo(ghPath: ghPath, repo: repo, now: now)
         }
     }
 
@@ -71,15 +64,15 @@ public final class GitHubChecksProvider: Sendable {
             name: repoName,
             defaultBranchRef: GHRepoEntry.BranchRef(name: branch)
         )
-        let commitsPath = "repos/\(repoID)/commits?sha=\(branch)&per_page=\(max(1, min(commitLimit, 25)))"
+        let commitsPath = "repos/\(repoID)/commits?sha=\(Self.encodedRef(branch))&per_page=\(max(1, min(commitLimit, 25)))"
         let commitsData = try await runProcess(executable: ghPath, arguments: ["api", commitsPath])
         let commits = try JSONDecoder().decode([GHCommitRef].self, from: commitsData)
         guard !commits.isEmpty else { return [] }
 
-        return await withTaskGroup(of: [CloudBuildRun].self) { group in
+        return try await withThrowingTaskGroup(of: [CloudBuildRun].self) { group in
             for (index, commit) in commits.enumerated() {
                 group.addTask { [self] in
-                    let snap = await self.fetchSnapshotForRef(
+                    let snap = try await self.fetchSnapshotForRef(
                         ghPath: ghPath,
                         repo: repo,
                         ref: commit.sha,
@@ -94,16 +87,16 @@ public final class GitHubChecksProvider: Sendable {
                 }
             }
             var collected: [CloudBuildRun] = []
-            for await runs in group {
+            for try await runs in group {
                 collected.append(contentsOf: runs)
             }
             return BuildMonitorStore.deduplicateAndSortHistory(collected)
         }
     }
 
-    private func fetchRunsForRepo(ghPath: String, repo: GHRepoEntry, now: Date) async -> [CloudBuildRun] {
+    private func fetchRunsForRepo(ghPath: String, repo: GHRepoEntry, now: Date) async throws -> [CloudBuildRun] {
         let branch = repo.defaultBranchRef?.name ?? "main"
-        let headSnapshot = await fetchSnapshotForRef(
+        let headSnapshot = try await fetchSnapshotForRef(
             ghPath: ghPath,
             repo: repo,
             ref: branch,
@@ -124,15 +117,13 @@ public final class GitHubChecksProvider: Sendable {
         // to every repo when the Xcode Cloud GitHub App has account-wide access — even repos with
         // no Xcode Cloud workflows at all. Verify recent parent commits have real Xcode Cloud runs
         // before trusting an empty queued suite or keeping the project card visible.
-        let commitsPath = "repos/\(repo.nameWithOwner)/commits?sha=\(branch)&per_page=4"
-        guard let commitsData = try? await runProcess(executable: ghPath, arguments: ["api", commitsPath]),
-              let commits = try? JSONDecoder().decode([GHCommitRef].self, from: commitsData) else {
-            return []
-        }
+        let commitsPath = "repos/\(repo.nameWithOwner)/commits?sha=\(Self.encodedRef(branch))&per_page=4"
+        let commitsData = try await runProcess(executable: ghPath, arguments: ["api", commitsPath])
+        let commits = try JSONDecoder().decode([GHCommitRef].self, from: commitsData)
 
         var historicalRuns: [CloudBuildRun] = []
         for commit in commits.dropFirst() {
-            let parent = await fetchSnapshotForRef(
+            let parent = try await fetchSnapshotForRef(
                 ghPath: ghPath,
                 repo: repo,
                 ref: commit.sha,
@@ -168,40 +159,24 @@ public final class GitHubChecksProvider: Sendable {
         repo: GHRepoEntry,
         ref: String,
         branchLabel: String
-    ) async -> (runs: [CloudBuildRun], suites: [CloudBuildRun]) {
-        let runsPath = "repos/\(repo.nameWithOwner)/commits/\(ref)/check-runs?per_page=20"
-        let suitesPath = "repos/\(repo.nameWithOwner)/commits/\(ref)/check-suites?per_page=10"
+    ) async throws -> (runs: [CloudBuildRun], suites: [CloudBuildRun]) {
+        let runsPath = "repos/\(repo.nameWithOwner)/commits/\(Self.encodedRef(ref))/check-runs?per_page=20"
+        let suitesPath = "repos/\(repo.nameWithOwner)/commits/\(Self.encodedRef(ref))/check-suites?per_page=10"
 
-        async let runsData = try? runProcess(executable: ghPath, arguments: ["api", runsPath])
-        async let suitesData = try? runProcess(executable: ghPath, arguments: ["api", suitesPath])
+        async let runsData = try runProcess(executable: ghPath, arguments: ["api", runsPath])
+        async let suitesData = try runProcess(executable: ghPath, arguments: ["api", suitesPath])
 
-        let decodedRuns: [CloudBuildRun]
-        if let data = await runsData,
-           let parsed = try? Self.decodeCheckRuns(
-            from: data,
-            repoName: repo.name,
-            repoID: repo.nameWithOwner,
-            branch: branchLabel
-           ) {
-            decodedRuns = parsed
-        } else {
-            decodedRuns = []
-        }
-
-        let decodedSuites: [CloudBuildRun]
-        if let data = await suitesData,
-           let parsed = try? Self.decodeCheckSuites(
-            from: data,
-            repoName: repo.name,
-            repoID: repo.nameWithOwner,
-            branch: branchLabel
-           ) {
-            decodedSuites = parsed
-        } else {
-            decodedSuites = []
-        }
-
+        let decodedRuns = try await Self.decodeCheckRuns(
+            from: runsData, repoName: repo.name, repoID: repo.nameWithOwner, branch: branchLabel
+        )
+        let decodedSuites = try await Self.decodeCheckSuites(
+            from: suitesData, repoName: repo.name, repoID: repo.nameWithOwner, branch: branchLabel
+        )
         return (decodedRuns, decodedSuites)
+    }
+
+    static func encodedRef(_ ref: String) -> String {
+        ref.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? ref
     }
 
     public static func decodeCheckRuns(

@@ -8,7 +8,7 @@ on:
 jobs:
   core-tests:
     name: BuildBeaconCore Tests & CLI
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Run BuildBeaconCore unit tests
@@ -17,24 +17,21 @@ jobs:
       - name: Build release buildbeacon CLI
         working-directory: Packages/BuildBeaconCore
         run: swift build -c release
+      - name: Check CLI against isolated fixtures
+        run: python3 scripts/test-cli.py Packages/BuildBeaconCore/.build/release/buildbeacon
 
   macos-app-build:
     name: Build macOS App
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        working-directory: Apps/macOS
-        run: xcodegen generate
       - name: Build BuildBeacon.app (unsigned CI verification)
         run: |
           xcodebuild \
             -workspace BuildBeacon.xcworkspace \
             -scheme BuildBeacon \
             -configuration Release \
-            -destination 'platform=macOS' \
+            -destination 'platform=macOS,arch=arm64' \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build

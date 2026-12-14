@@ -210,3 +210,61 @@ private func dockIconTile(label: String, state: DockIconState, isAnimating: Bool
         onDismiss: {}
     )
 }
+
+@MainActor
+private func filteredPreviewStore() -> BuildMonitorStore {
+    let store = previewStore(mode: .dockAndMenuBar)
+    store.preferences.menuBarPopoverHeight = 540
+    store.preferences.showComputeBudget = true
+    let run = CloudBuildRun(
+        id: "gha-42", projectID: "gha:example/kestrel", projectName: "Kestrel Notes",
+        workflowName: "Publish docs", buildNumber: 42, state: .running, branch: "main",
+        createdAt: fixedPreviewNow.addingTimeInterval(-90), source: .githubActions
+    )
+    store.builds.append(run)
+    store.projectFreshness[run.projectID] = ProjectFreshness(
+        projectID: run.projectID, lastCheckedAt: fixedPreviewNow.addingTimeInterval(-12), source: run.source
+    )
+    store.setProjectFilter(["proj-kestrel", run.projectID])
+    return store
+}
+
+#Preview("Main Window · Filtered by Project") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    WallboardView(store: filteredPreviewStore(), selection: $selection, liveTick: false,
+                  fixedNow: fixedPreviewNow, onOpenSettings: {})
+        .frame(width: 540, height: 600)
+        .environment(\.colorScheme, .light)
+}
+
+#Preview("Main Window · Filtered by Project · Dark") {
+    @Previewable @State var selection: MainWindowSelection = .overview
+    WallboardView(store: filteredPreviewStore(), selection: $selection, liveTick: false,
+                  fixedNow: fixedPreviewNow, onOpenSettings: {})
+        .frame(width: 660, height: 600)
+        .environment(\.colorScheme, .dark)
+}
+
+#Preview("Popover · Project Filter Tray") {
+    MenuBarPopoverView(store: filteredPreviewStore(), liveTick: false, fixedNow: fixedPreviewNow,
+                       onOpenMainWindow: {}, onOpenSettings: {}, isTrayExpanded: true)
+}
+
+#Preview("Popover · Filter Tray at Minimum Height") {
+    let store = filteredPreviewStore()
+    store.preferences.menuBarPopoverHeight = MonitorPreferences.minMenuBarPopoverHeight
+    store.filter = .failed
+    store.lastError = "One repository could not be refreshed."
+    return MenuBarPopoverView(store: store, liveTick: false, fixedNow: fixedPreviewNow,
+                              onOpenMainWindow: {}, onOpenSettings: {}, isTrayExpanded: true)
+}
+
+#Preview("Project Picker · Search and Multi-Select") {
+    let store = filteredPreviewStore()
+    store.builds.append(contentsOf: (1...10).map { index in
+        CloudBuildRun(id: "sample-\(index)", projectID: "demo-\(index)", projectName: "Demo \(index)",
+                      workflowName: "Archive", state: .succeeded,
+                      createdAt: fixedPreviewNow.addingTimeInterval(-6000), source: .appStoreConnect)
+    })
+    return ProjectFilterPopover(store: store)
+}

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 import XCTest
 @testable import BuildBeaconCore
 
@@ -328,5 +329,67 @@ final class ASCCredentialRotationTests: XCTestCase {
         // Even immediately after the superseded refresh exits, the old 401 must not mark stale.
         XCTAssertNil(store.freshness(for: "prod-beta")?.staleReason)
         XCTAssertFalse(store.summary.hasAuthExpiration)
+    }
+
+    @MainActor
+    func testClearingCredentialsDuringDiscoveryDiscardsLateProductsAndUsage() async throws {
+        let credentials = makeCredentials(keyID: "OLDKEY0004")
+        let started = AsyncSignal()
+        let release = DispatchSemaphore(value: 0)
+        let session = makeSession { request in
+            Task { await started.signal() }
+            _ = release.wait(timeout: .now() + 5)
+            let json = #"{"data":[{"id":"old","attributes":{"name":"Old"}}]}"#
+            return (Self.httpResponse(url: try XCTUnwrap(request.url), statusCode: 200), Data(json.utf8))
+        }
+        let name = "rotation-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let bus = AgentEventBus(baseDirectory: tempDir)
+        let store = BuildMonitorStore(keychain: InMemoryCredentialStore(credentials),
+                                      ascClient: ASCClient(session: session), eventBus: bus, defaults: defaults)
+        store.builds = SampleBuildFixtures.activeBoard() + [SampleBuildFixtures.githubActionsDemoRun()]
+        store.computeBudget = SampleBuildFixtures.computeBudgetSnapshot(budgetHours: 25, resetDay: 1)
+        let task = Task { await store.loadASCProducts() }
+        await started.wait()
+        XCTAssertTrue(store.clearCredentials())
+        release.signal()
+        await task.value
+        XCTAssertFalse(store.isLoadingASCProducts)
+        XCTAssertTrue(store.ascProducts.isEmpty)
+        XCTAssertNil(store.computeBudget)
+        XCTAssertNil(bus.readSnapshot()?.computeBudget)
+        XCTAssertEqual(store.builds.map(\.source), [.githubChecks, .githubActions])
+        XCTAssertEqual(bus.readSnapshot()?.builds.map(\.source), [.githubChecks, .githubActions])
+    }
+
+    @MainActor
+    func testConcurrentRequestsCoalesceToOneFollowUpWithoutPublishingRemovedRows() async {
+        let count = Mutex(0)
+        let started = AsyncSignal()
+        let release = DispatchSemaphore(value: 0)
+        let session = makeSession { request in
+            let number = count.withLock { value in value += 1; return value }
+            if number == 1 {
+                Task { await started.signal() }
+                _ = release.wait(timeout: .now() + 5)
+            }
+            return (Self.httpResponse(url: try XCTUnwrap(request.url), statusCode: 200), Data(#"{"data":[]}"#.utf8))
+        }
+        let store = BuildMonitorStore(
+            keychain: InMemoryCredentialStore(makeCredentials(keyID: "POLLTEST")),
+            ascClient: ASCClient(session: session), eventBus: AgentEventBus(baseDirectory: tempDir)
+        )
+        store.preferences = MonitorPreferences(useGitHubFallback: false, showComputeBudget: false)
+        store.builds = SampleBuildFixtures.activeBoard()
+        let first = Task { await store.refresh() }
+        await started.wait()
+        for _ in 0..<4 { await store.refresh() }
+        release.signal()
+        await first.value
+        XCTAssertFalse(store.isRefreshing)
+        XCTAssertTrue(store.builds.isEmpty)
+        XCTAssertEqual(count.withLock { $0 }, 2)
+        XCTAssertEqual(store.eventBus.readSnapshot()?.builds, [])
     }
 }

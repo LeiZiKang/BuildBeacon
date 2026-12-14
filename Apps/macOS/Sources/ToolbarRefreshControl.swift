@@ -39,7 +39,7 @@ struct ToolbarRefreshControl: View {
         .buttonStyle(.plain)
         .disabled(isRefreshing)
         .onHover { isHovering = $0 }
-        .help("Refresh Xcode Cloud build status now (⌘R)")
+        .help("Refresh build status now (⌘R)")
     }
 
     @ViewBuilder

@@ -35,11 +35,23 @@ extension BuildMonitorStore {
         if !force, !run.state.isActive, buildDetailsByRunID[run.id] != nil {
             return
         }
-        guard !loadingDetailRunIDs.contains(run.id) else { return }
+        let generation = ascCredentialGeneration
+        let request = UUID()
+        detailRequests[run.id] = request
+        func isCurrent() -> Bool {
+            !Task.isCancelled && detailRequests[run.id] == request
+                && (run.source != .appStoreConnect || generation == ascCredentialGeneration)
+                && latestRun(matching: run.id, fallback: run).state == run.state
+        }
 
         loadingDetailRunIDs.insert(run.id)
         detailErrors[run.id] = nil
-        defer { loadingDetailRunIDs.remove(run.id) }
+        defer {
+            if detailRequests[run.id] == request {
+                detailRequests[run.id] = nil
+                loadingDetailRunIDs.remove(run.id)
+            }
+        }
 
         do {
             let detail: BuildRunDetail
@@ -55,8 +67,10 @@ extension BuildMonitorStore {
             case .githubChecks:
                 detail = try await githubProvider.fetchBuildDetail(for: run)
             }
+            guard isCurrent() else { return }
             buildDetailsByRunID[run.id] = detail
         } catch {
+            guard isCurrent() else { return }
             detailErrors[run.id] = error.localizedDescription
         }
     }

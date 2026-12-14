@@ -3,6 +3,16 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Filter multiple projects by provider and project ID in the main window and the inline menu bar picker. Search and status filters apply to the same selection in both views.
+
+### Fixed
+- Align tab counts with matching runs, clear removed projects and refresh run details on state changes.
+- Retain stale rows only for failed projects, discard superseded refreshes and preserve compute estimates across snapshot writes.
+- Keep CLI watch updates consistent across processes, clean up temporary waits and reject invalid options and non-failed diagnostic requests.
+
 ## [0.6.3] — 2026-12-12
 
 ### Fixed

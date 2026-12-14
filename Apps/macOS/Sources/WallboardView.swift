@@ -4,8 +4,6 @@ import SwiftUI
 /// Navigation destination inside BuildBeacon's single-column Editorial Main Window.
 enum MainWindowSelection: Hashable {
     case overview
-    case active
-    case failed
     case project(String)
     case build(CloudBuildRun, returnToProjectID: String?)
 }
@@ -25,56 +23,19 @@ struct WallboardView: View {
     @State private var isSearchVisible = false
     @FocusState private var isSearchFocused: Bool
 
-    private enum FilterTab: Hashable {
-        case all
-        case active
-        case failed
-    }
-
-    private var activeTabBinding: Binding<FilterTab> {
-        Binding(
-            get: {
-                switch selection {
-                case .active: return .active
-                case .failed: return .failed
-                case .overview, .project, .build: return .all
-                }
-            },
-            set: { newTab in
-                withAnimation(.easeOut(duration: 0.14)) {
-                    switch newTab {
-                    case .all: selection = .overview
-                    case .active: selection = .active
-                    case .failed: selection = .failed
-                    }
-                }
-            }
-        )
-    }
-
-    private var allProjectGroups: [ProjectBuildGroup] {
-        ProjectBuildGroup.group(store.builds)
-    }
-
-    private var visibleGroups: [ProjectBuildGroup] {
-        let base: [CloudBuildRun]
+    private var selectedID: String? {
         switch selection {
-        case .active:
-            base = store.builds.filter(\.state.isActive)
-        case .failed:
-            base = store.builds.filter { $0.state == .failed }
-        case .overview, .project, .build:
-            base = store.builds
+        case .project(let id): return id
+        case .build(let run, _): return run.projectID
+        case .overview: return nil
         }
-        let filtered = store.isSearching
-            ? base.filter { $0.matchesSearch(store.searchQuery, watchedBy: store.matchingWatches(for: $0).map(\.agentLabel)) }
-            : base
-        return ProjectBuildGroup.group(filtered)
     }
+
+    private var visibleGroups: [ProjectBuildGroup] { store.projectGroups }
 
     private var selectedProjectGroup: ProjectBuildGroup? {
         guard case .project(let id) = selection else { return nil }
-        return allProjectGroups.first { $0.projectID == id }
+        return store.availableProjects.first { $0.projectID == id }
     }
 
     var body: some View {
@@ -114,8 +75,14 @@ struct WallboardView: View {
                         }
                     }
                 )
+                .id(projectGroup.id)
             } else {
                 editorialOverview
+            }
+        }
+        .onChange(of: selectedID.map { id in store.builds.contains { $0.projectID == id } }, initial: true) {
+            if let id = selectedID, !store.builds.contains(where: { $0.projectID == id }) {
+                selection = .overview
             }
         }
         .frame(minWidth: 540, minHeight: 460)
@@ -126,6 +93,10 @@ struct WallboardView: View {
     private var editorialOverview: some View {
         VStack(spacing: 0) {
             topControlBar
+
+            if store.isFilteringProjects {
+                ProjectFilterChips(store: store)
+            }
 
             if isSearchVisible || store.isSearching {
                 inlineSearchBar
@@ -139,7 +110,7 @@ struct WallboardView: View {
                 emptyStateView
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
+                    LazyVStack(alignment: .leading, spacing: 24) {
                         ForEach(visibleGroups) { group in
                             projectSection(group)
                         }
@@ -173,60 +144,54 @@ struct WallboardView: View {
         }
     }
 
-    private var filterSegments: [EditorialSegmentItem<FilterTab>] {
-        [
-            EditorialSegmentItem(value: .all, title: "All"),
-            EditorialSegmentItem(
-                value: .active,
-                title: "Active",
-                count: store.summary.activeCount,
-                dotTint: BeaconTheme.running
-            ),
-            EditorialSegmentItem(
-                value: .failed,
-                title: "Failed",
-                count: store.summary.failedLatestProjects,
-                dotTint: BeaconTheme.failed
-            )
-        ]
+    private var topControlBar: some View {
+        ViewThatFits(in: .horizontal) {
+            toolbar(compact: false)
+            toolbar(compact: true)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 12)
     }
 
-    private var topControlBar: some View {
-        HStack(spacing: 8) {
-            WallboardStatusSummary(
-                summary: store.summary,
-                isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
-            )
-            .fixedSize(horizontal: true, vertical: false)
-
-            Spacer(minLength: 6)
-
-            EditorialSegmentedControl(
-                items: filterSegments,
-                selection: activeTabBinding
-            )
-            .fixedSize(horizontal: true, vertical: false)
-
-            Spacer(minLength: 6)
-
+    private func toolbar(compact: Bool) -> some View {
+        HStack(spacing: 4) {
+            if compact {
+                HeaderFreshnessMark(summary: store.listSummary, fallbackState: headerState)
+                    .help(store.listSummary.headline)
+            } else {
+                WallboardStatusSummary(
+                    summary: store.listSummary,
+                    isAnimating: liveTick && fixedNow == nil && store.listSummary.activeCount > 0
+                )
+                .fixedSize()
+            }
+            Spacer(minLength: 0)
+            BuildFilterSegments(store: store, compact: compact)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
-                ToolbarRefreshControl(
-                    lastUpdated: store.lastUpdated,
-                    isRefreshing: store.isRefreshing,
-                    liveTick: liveTick,
-                    fixedNow: fixedNow,
-                    onRefresh: {
+                if compact {
+                    EditorialIconButton(systemName: "arrow.clockwise", helpText: "Refresh now (⌘R)") {
                         Task { await store.refresh() }
                     }
-                )
+                    .disabled(store.isRefreshing)
+                } else {
+                    ToolbarRefreshControl(
+                        lastUpdated: store.lastUpdated,
+                        isRefreshing: store.isRefreshing,
+                        liveTick: liveTick,
+                        fixedNow: fixedNow,
+                        onRefresh: { Task { await store.refresh() } }
+                    )
+                }
 
+                ProjectFilterButton(store: store)
                 EditorialIconButton(
                     systemName: "magnifyingglass",
                     isActive: isSearchVisible || store.isSearching,
                     helpText: "Search projects and workflows (⌘F)"
                 ) {
                     withAnimation(.easeOut(duration: 0.15)) {
-                        isSearchVisible.toggle()
+                        isSearchVisible = !(isSearchVisible || store.isSearching)
                         if isSearchVisible {
                             isSearchFocused = true
                         } else {
@@ -253,8 +218,12 @@ struct WallboardView: View {
                 )
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 12)
+    }
+
+    private var headerState: BuildState {
+        if store.listSummary.runningCount > 0 { return .running }
+        if store.listSummary.queuedCount > 0 { return .queued }
+        return store.listSummary.failedLatestProjects > 0 ? .failed : .succeeded
     }
 
     private func togglePinWindow() {
@@ -298,7 +267,7 @@ struct WallboardView: View {
     }
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
-        let items = Array(group.builds.prefix(3))
+        let items = group.builds
         let freshness = store.freshness(for: group.projectID)
         let isStale = freshness?.isStale == true
         return VStack(alignment: .leading, spacing: 7) {
@@ -352,35 +321,24 @@ struct WallboardView: View {
 
     @ViewBuilder
     private var emptyStateView: some View {
-        if store.isSearching {
+        if store.hasFilters {
             ContentUnavailableView {
-                Label("No Matching Projects", systemImage: "magnifyingglass")
-            } description: {
-                Text("No projects match \"\(store.searchQuery)\".")
+                Label("No Matching Builds", systemImage: "line.3.horizontal.decrease")
             } actions: {
-                Button("Clear Search") {
-                    store.searchQuery = ""
+                if store.isFilteringProjects {
+                    Button("Clear Project Filter", action: store.clearProjectFilter)
                 }
-                .buttonStyle(.borderedProminent)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if !store.builds.isEmpty {
-            ContentUnavailableView {
-                Label("All Clear", systemImage: "checkmark.circle.fill")
-            } description: {
-                Text("No builds currently match this filter.")
-            } actions: {
-                Button("Show All") {
-                    selection = .overview
+                if store.isSearching || store.filter != .all {
+                    Button("Show All", action: store.showAllBuilds)
+                        .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {
                 Label("No Builds Tracked", systemImage: "cloud")
             } description: {
-                Text("Connect a read-only App Store Connect key or enable GitHub CLI mode in Settings.")
+                Text("Configure Xcode Cloud or GitHub Actions in Settings.")
             } actions: {
                 Button("Open Settings", action: onOpenSettings)
                     .buttonStyle(.borderedProminent)

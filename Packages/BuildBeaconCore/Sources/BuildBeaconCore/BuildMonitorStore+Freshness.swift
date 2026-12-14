@@ -14,56 +14,10 @@ extension BuildMonitorStore {
     }
 
     public func sendTestAgentEvent() async -> HookDispatchSummary {
-        await hookDispatcher.sendTestEvent(bus: eventBus, config: preferences.agentHooks)
-    }
-
-    func recordRefreshFailure(
-        ascError: Error?,
-        ghError: Error?,
-        ghaError: Error? = nil,
-        errors: [String],
-        checkedAt: Date
-    ) {
-        var updatedFreshness = projectFreshness
-        let fallbackTimestamp = lastUpdated ?? checkedAt
-        if let ascError {
-            updatedFreshness = FreshnessTracker.markingSourceStale(
-                existing: updatedFreshness,
-                builds: builds,
-                source: .appStoreConnect,
-                reason: FreshnessTracker.classify(error: ascError),
-                errorMessage: ascError.localizedDescription,
-                fallbackCheckedAt: fallbackTimestamp
-            )
+        guard !isPreviewMode else {
+            return HookDispatchSummary(eventsLogged: 0, webhooksSent: 0, shellHooksRun: 0, retiredWatchIDs: [])
         }
-        if let ghError {
-            updatedFreshness = FreshnessTracker.markingSourceStale(
-                existing: updatedFreshness,
-                builds: builds,
-                source: .githubChecks,
-                reason: FreshnessTracker.classify(error: ghError),
-                errorMessage: ghError.localizedDescription,
-                fallbackCheckedAt: fallbackTimestamp
-            )
-        }
-        if let ghaError {
-            updatedFreshness = FreshnessTracker.markingSourceStale(
-                existing: updatedFreshness,
-                builds: builds,
-                source: .githubActions,
-                reason: FreshnessTracker.classify(error: ghaError),
-                errorMessage: ghaError.localizedDescription,
-                fallbackCheckedAt: fallbackTimestamp
-            )
-        }
-        projectFreshness = updatedFreshness
-        lastError = errors.first
-        try? eventBus.writeSnapshot(
-            builds: builds,
-            updatedAt: lastUpdated ?? checkedAt,
-            projectFreshness: updatedFreshness
-        )
-        onPresentationInvalidated?()
+        return await hookDispatcher.sendTestEvent(bus: eventBus, config: preferences.agentHooks)
     }
 
     func recordHistoryFreshness(projectID: String, source: BuildDataSource, error: Error?) {
@@ -78,17 +32,10 @@ extension BuildMonitorStore {
                 staleReason: reason,
                 errorMessage: error.localizedDescription
             )
-            onPresentationInvalidated?()
-        } else {
-            projectFreshness[projectID] = ProjectFreshness(
-                projectID: projectID,
-                lastCheckedAt: Date(),
-                source: source,
-                staleReason: nil,
-                errorMessage: nil
-            )
+            persistSnapshot()
             onPresentationInvalidated?()
         }
+        // Only a successful poll can vouch for the displayed rows.
     }
 
     public static func previewActive(now: Date = Date()) -> BuildMonitorStore {

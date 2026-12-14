@@ -17,7 +17,7 @@ permissions:
 jobs:
   release:
     name: Build Universal, Sign, Notarize & Publish Release
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,16 +25,16 @@ jobs:
 
       - name: Resolve release metadata
         id: meta
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            TAG="${{ inputs.tag }}"
-          fi
+          set -euo pipefail
           VERSION="${TAG#v}"
-          BUILD_NUM=$(awk '/CURRENT_PROJECT_VERSION:/ { gsub(/"/, "", $2); print $2 }' Apps/macOS/project.yml)
+          PROJECT="Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj"
+          BUILD_NUM=$(python3 scripts/project-version.py "$PROJECT" --expect "$VERSION")
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "build=${BUILD_NUM:-1}" >> "$GITHUB_OUTPUT"
+          echo "build=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
 
       - name: Run Core Tests & Build Universal Release CLI
         id: cli
@@ -45,12 +45,6 @@ jobs:
           BIN_DIR=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)
           lipo -info "${BIN_DIR}/buildbeacon"
           echo "bin_path=${BIN_DIR}/buildbeacon" >> "$GITHUB_OUTPUT"
-
-      - name: Install XcodeGen & Generate Project
-        working-directory: Apps/macOS
-        run: |
-          brew install xcodegen
-          xcodegen generate
 
       - name: Build Universal Release BuildBeacon.app (with Sparkle 2)
         run: |

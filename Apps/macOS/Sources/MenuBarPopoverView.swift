@@ -14,25 +14,14 @@ struct MenuBarPopoverView: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
-    @State private var liveHeight: CGFloat?
-    @State private var dragStartHeight: CGFloat?
+    @State private var showsBudget = false
+    @State var isTrayExpanded = false
+    @GestureState private var heightDelta: CGFloat = 0
     @State private var isHoveringResizeHandle = false
-    @State private var isCursorPushed = false
 
     private var effectivePopoverHeight: CGFloat {
-        let raw = liveHeight ?? CGFloat(store.preferences.menuBarPopoverHeight)
-        return clampedHeight(raw)
-    }
-
-    private func clampedHeight(_ candidate: CGFloat) -> CGFloat {
-        let screenCap: CGFloat = {
-            if let visibleHeight = NSScreen.main?.visibleFrame.height {
-                return max(CGFloat(MonitorPreferences.minMenuBarPopoverHeight), visibleHeight - 64)
-            }
-            return CGFloat(MonitorPreferences.maxMenuBarPopoverHeight)
-        }()
-        let upper = min(CGFloat(MonitorPreferences.maxMenuBarPopoverHeight), screenCap)
-        return min(upper, max(CGFloat(MonitorPreferences.minMenuBarPopoverHeight), candidate))
+        let raw = PopoverSizing.clampedHeight(CGFloat(store.preferences.menuBarPopoverHeight)) + heightDelta
+        return PopoverSizing.clampedHeight(raw)
     }
 
     var body: some View {
@@ -42,40 +31,22 @@ struct MenuBarPopoverView: View {
                 .fill(BeaconTheme.hairline(for: colorScheme))
                 .frame(height: 1)
 
-            controlsArea
-
-            if store.projectGroups.isEmpty {
-                emptyState
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
+            if showsBudget, let budget = store.computeBudget,
+               store.hasASCCredentials, store.preferences.showComputeBudget {
+                Button("Back to Builds") { showsBudget = false }
+                    .buttonStyle(.borderless)
+                    .padding(.top, 6)
                 ScrollView {
-                    LazyVStack(spacing: 16) {
-                        ForEach(store.projectGroups) { group in
-                            projectSection(group)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+                    ComputeBudgetPopoverContent(
+                        budget: budget, isRefreshing: store.isRefreshingBudget,
+                        onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
+                        onCalibrate: { store.calibrateComputeBudget(realUsedInput: $0) },
+                        onResetCalibration: { store.resetComputeCalibration() },
+                        onOpenSettings: onOpenSettings, onDismiss: { showsBudget = false }
+                    )
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            if let error = store.lastError {
-                errorBanner(error)
-            }
-
-            if store.preferences.showComputeBudget,
-               store.hasASCCredentials,
-               let budget = store.computeBudget {
-                ComputeBudgetStrip(
-                    budget: budget,
-                    isRefreshing: store.isRefreshingBudget,
-                    compact: true,
-                    onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
-                    onCalibrate: { store.calibrateComputeBudget(realUsedInput: $0) },
-                    onResetCalibration: { store.resetComputeCalibration() },
-                    onOpenSettings: onOpenSettings
-                )
+            } else {
+                buildsContent
             }
 
             Rectangle()
@@ -88,30 +59,82 @@ struct MenuBarPopoverView: View {
         .background(BeaconTheme.canvasBackground(for: colorScheme))
         .background(PopoverPreferredSizeSync(size: CGSize(width: 396, height: effectivePopoverHeight)))
         .onDisappear {
-            if isCursorPushed {
-                NSCursor.pop()
-                isCursorPushed = false
+            isHoveringResizeHandle = false
+            isTrayExpanded = false
+            showsBudget = false
+        }
+    }
+
+    private var trayListHeight: CGFloat {
+        let reserved: CGFloat = store.lastError == nil ? 276 : 312
+        return min(130, max(26, effectivePopoverHeight - reserved))
+    }
+
+    @ViewBuilder
+    private var buildsContent: some View {
+        controlsArea
+
+        if isTrayExpanded {
+            ProjectFilterPopover(store: store, inline: true, listHeight: trayListHeight)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+
+        if store.projectGroups.isEmpty {
+            ScrollView {
+                emptyState
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    ForEach(store.projectGroups) { group in
+                        projectSection(group)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+
+        if let error = store.lastError {
+            errorBanner(error)
+        }
+
+        if store.preferences.showComputeBudget,
+           store.hasASCCredentials,
+           let budget = store.computeBudget {
+            ComputeBudgetStrip(
+                budget: budget,
+                isRefreshing: store.isRefreshingBudget,
+                compact: true,
+                onRefresh: { Task { await store.refreshComputeBudget(force: true) } },
+                onCalibrate: { store.calibrateComputeBudget(realUsedInput: $0) },
+                onResetCalibration: { store.resetComputeCalibration() },
+                onOpenSettings: onOpenSettings,
+                onShowInline: { showsBudget = true }
+            )
         }
     }
 
     private var headerBar: some View {
         HStack(spacing: 8) {
             HeaderFreshnessMark(
-                summary: store.summary,
+                summary: store.listSummary,
                 fallbackState: headerStatusState,
-                isAnimating: liveTick && fixedNow == nil && store.summary.activeCount > 0
+                isAnimating: liveTick && fixedNow == nil && store.listSummary.activeCount > 0
             )
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("BuildBeacon")
                     .font(.system(size: 13, weight: .semibold))
-                Text(store.summary.headline)
+                Text(store.listSummary.headline)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(
-                        store.summary.isAllStale
+                        store.listSummary.isAllStale
                             ? BeaconTheme.queued
-                            : (store.summary.activeCount > 0 ? headerTint : .secondary)
+                            : (store.listSummary.activeCount > 0 ? headerTint : .secondary)
                     )
                     .monospacedDigit()
             }
@@ -147,26 +170,9 @@ struct MenuBarPopoverView: View {
     private var controlsArea: some View {
         VStack(spacing: 8) {
             HStack {
-                EditorialSegmentedControl(
-                    items: [
-                        EditorialSegmentItem(value: BuildFilter.all, title: "All", count: store.builds.count),
-                        EditorialSegmentItem(
-                            value: BuildFilter.active,
-                            title: "Active",
-                            count: store.summary.activeCount,
-                            dotTint: BeaconTheme.running
-                        ),
-                        EditorialSegmentItem(
-                            value: BuildFilter.failed,
-                            title: "Failed",
-                            count: store.builds.filter { $0.state == .failed }.count,
-                            dotTint: BeaconTheme.failed
-                        )
-                    ],
-                    selection: $store.filter,
-                    compact: true
-                )
+                BuildFilterSegments(store: store, compact: true)
                 Spacer(minLength: 0)
+                ProjectFilterPill(store: store, expanded: $isTrayExpanded)
             }
 
             HStack(spacing: 6) {
@@ -205,7 +211,7 @@ struct MenuBarPopoverView: View {
     }
 
     private func projectSection(_ group: ProjectBuildGroup) -> some View {
-        let items = Array(group.builds.prefix(3))
+        let items = group.builds
         let freshness = store.freshness(for: group.projectID)
         let isStale = freshness?.isStale == true
         return VStack(alignment: .leading, spacing: 6) {
@@ -279,43 +285,26 @@ struct MenuBarPopoverView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: store.isSearching ? "magnifyingglass" : (store.builds.isEmpty ? "cloud.fill" : "checkmark.circle.fill"))
-                .font(.system(size: 26))
-                .foregroundStyle(store.isSearching || store.builds.isEmpty ? Color.secondary : BuildState.succeeded.tint)
-            Text(
-                store.isSearching
-                    ? "No matching projects"
-                    : (store.builds.isEmpty ? "No Xcode Cloud builds discovered" : "All clear")
-            )
-            .font(.system(size: 13, weight: .semibold))
-            Text(
-                store.isSearching
-                    ? "No project blocks match \"\(store.searchQuery)\"."
-                    : (store.builds.isEmpty
-                        ? "Connect a read-only App Store Connect API key or enable GitHub CLI mode in Settings."
-                        : "Nothing currently matches this filter.")
-            )
-            .font(.system(size: 11.5))
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 280)
-
-            if store.isSearching {
-                Button("Clear Search") { store.searchQuery = "" }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .padding(.top, 2)
-            } else if store.builds.isEmpty {
-                Button("Open Settings", action: onOpenSettings)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .padding(.top, 2)
+        let tight = isTrayExpanded && effectivePopoverHeight < 420
+        let layout = tight ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 10))
+        return layout {
+            Text(store.hasFilters ? "No Matching Builds" : "No Builds Discovered")
+                .font(.system(size: 13, weight: .semibold))
+            HStack {
+                if store.hasFilters {
+                    if store.isFilteringProjects && !tight {
+                        Button("Clear Project Filter", action: store.clearProjectFilter)
+                    }
+                    Button("Show All", action: store.showAllBuilds)
+                } else {
+                    Button("Open Settings", action: onOpenSettings)
+                }
             }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
-        .padding(.horizontal, 20)
+        .padding(.vertical, tight ? 3 : 12)
     }
 
     private func errorBanner(_ text: String) -> some View {
@@ -369,48 +358,25 @@ struct MenuBarPopoverView: View {
     private var resizeHandleBar: some View {
         ZStack {
             Capsule(style: .continuous)
-                .fill(Color.primary.opacity(isHoveringResizeHandle || dragStartHeight != nil ? 0.36 : 0.14))
+                .fill(Color.primary.opacity(isHoveringResizeHandle || heightDelta != 0 ? 0.36 : 0.14))
                 .frame(width: 34, height: 3.5)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 11)
         .contentShape(Rectangle())
-        .onHover { hovering in
-            isHoveringResizeHandle = hovering
-            if hovering && !isCursorPushed {
-                NSCursor.resizeUpDown.push()
-                isCursorPushed = true
-            } else if !hovering && dragStartHeight == nil && isCursorPushed {
-                NSCursor.pop()
-                isCursorPushed = false
-            }
-        }
+        .background(ResizeCursorRegion())
+        .onHover { isHoveringResizeHandle = $0 }
         .gesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                .onChanged { value in
-                    if dragStartHeight == nil {
-                        dragStartHeight = effectivePopoverHeight
-                    }
-                    let base = dragStartHeight ?? effectivePopoverHeight
-                    liveHeight = clampedHeight(base + value.translation.height)
-                }
+                .updating($heightDelta) { value, delta, _ in delta = value.translation.height }
                 .onEnded { value in
-                    let base = dragStartHeight ?? effectivePopoverHeight
-                    let finalHeight = clampedHeight(base + value.translation.height)
-                    liveHeight = finalHeight
-                    dragStartHeight = nil
-                    if !isHoveringResizeHandle && isCursorPushed {
-                        NSCursor.pop()
-                        isCursorPushed = false
-                    }
                     var updated = store.preferences
-                    updated.menuBarPopoverHeight = Double(finalHeight.rounded())
+                    let height = PopoverSizing.clampedHeight(CGFloat(updated.menuBarPopoverHeight)) + value.translation.height
+                    updated.menuBarPopoverHeight = Double(PopoverSizing.clampedHeight(height).rounded())
                     store.savePreferences(updated)
                 }
         )
         .onTapGesture(count: 2) {
-            let resetHeight = CGFloat(MonitorPreferences.defaultMenuBarPopoverHeight)
-            liveHeight = resetHeight
             var updated = store.preferences
             updated.menuBarPopoverHeight = MonitorPreferences.defaultMenuBarPopoverHeight
             store.savePreferences(updated)
@@ -419,48 +385,13 @@ struct MenuBarPopoverView: View {
     }
 
     private var headerStatusState: BuildState {
-        if store.summary.runningCount > 0 { return .running }
-        if store.summary.queuedCount > 0 { return .queued }
-        if store.summary.failedLatestProjects > 0 { return .failed }
+        if store.listSummary.runningCount > 0 { return .running }
+        if store.listSummary.queuedCount > 0 { return .queued }
+        if store.listSummary.failedLatestProjects > 0 { return .failed }
         return .succeeded
     }
 
     private var headerTint: Color {
         headerStatusState.tint
-    }
-}
-
-/// Keeps the hosting `NSPopover`'s content view controller preferred size synced while resizing.
-private struct PopoverPreferredSizeSync: NSViewRepresentable {
-    let size: CGSize
-
-    final class Coordinator {
-        var lastAppliedSize: CGSize = .zero
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    func makeNSView(context: Context) -> NSView {
-        NSView(frame: .zero)
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        guard !AppPresentationCoordinator.isRunningInPreview else { return }
-        let coordinator = context.coordinator
-        guard abs(coordinator.lastAppliedSize.height - size.height) > 0.5
-            || abs(coordinator.lastAppliedSize.width - size.width) > 0.5 else {
-            return
-        }
-        coordinator.lastAppliedSize = size
-        DispatchQueue.main.async {
-            guard let window = nsView.window,
-                  String(describing: type(of: window)).contains("Popover"),
-                  let controller = window.contentViewController else {
-                return
-            }
-            controller.preferredContentSize = size
-        }
     }
 }

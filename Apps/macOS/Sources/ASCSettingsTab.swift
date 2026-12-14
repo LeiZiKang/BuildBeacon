@@ -111,7 +111,12 @@ struct ASCSettingsTab: View {
                 Spacer()
 
                 Button("Remove", role: .destructive) {
-                    store.clearCredentials()
+                    guard store.clearCredentials() else {
+                        connectionStatus = "Could not remove credentials from Keychain."
+                        connectionIsError = true
+                        return
+                    }
+                    Task { await store.refresh() }
                     issuerID = ""
                     keyID = ""
                     privateKeyPEM = ""
@@ -293,6 +298,7 @@ struct ASCSettingsTab: View {
             connectionStatus = "Connected — discovered \(count) Xcode Cloud product\(count == 1 ? "" : "s")."
             connectionIsError = false
         } catch {
+            if error is CancellationError { return }
             connectionStatus = error.localizedDescription
             connectionIsError = true
         }

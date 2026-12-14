@@ -19,35 +19,42 @@ extension ASCClient {
         let products = try await fetchDiscoveredProducts(credentials: credentials, now: now)
         guard !products.isEmpty else {
             let empty = ComputeBudgetSnapshot.aggregate(records: [], cycle: cycle, budgetHours: budgetHours, updatedAt: now)
-            return (empty, existingCache)
+            return (empty, [:])
         }
 
-        let runsInCycle = await withTaskGroup(of: [CloudBuildRun].self) { group in
+        let runsInCycle = try await withThrowingTaskGroup(of: [CloudBuildRun].self) { group in
             for product in products {
                 group.addTask { [self] in
-                    let runs = (try? await self.fetchProjectBuildRuns(
-                        credentials: credentials,
-                        productID: product.id,
-                        productName: product.name,
-                        limit: maxRunsPerProduct,
-                        now: now
-                    )) ?? []
+                    let runs: [CloudBuildRun]
+                    do {
+                        runs = try await self.fetchProjectBuildRuns(
+                            credentials: credentials,
+                            productID: product.id,
+                            productName: product.name,
+                            limit: maxRunsPerProduct,
+                            now: now
+                        )
+                    } catch ASCClientError.httpError(404, _) {
+                        return []
+                    }
                     return runs.filter { $0.effectiveStartDate >= cycle.start && $0.effectiveStartDate < cycle.nextReset }
                 }
             }
             var all: [CloudBuildRun] = []
-            for await batch in group {
+            for try await batch in group {
                 all.append(contentsOf: batch)
             }
             return all
         }
 
-        var cache = existingCache
+        let valid = Set(products.map(\.id))
+        var cache = existingCache.filter { valid.contains($0.value.projectID) }
         let completedUncached = runsInCycle.filter { !$0.state.isActive && cache[$0.id] == nil }
 
         // Fetch per-action compute durations in bounded batches so we stay polite to ASC rate limits.
         let batchSize = 8
         for startIdx in stride(from: 0, to: completedUncached.count, by: batchSize) {
+            try Task.checkCancellation()
             let slice = completedUncached[startIdx..<min(startIdx + batchSize, completedUncached.count)]
             let resolvedBatch = await withTaskGroup(of: CachedRunComputeUsage.self) { group in
                 for run in slice {

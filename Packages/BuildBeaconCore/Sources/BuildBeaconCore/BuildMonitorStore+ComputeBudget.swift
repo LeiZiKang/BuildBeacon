@@ -10,20 +10,25 @@ extension BuildMonitorStore {
             ascProductsError = nil
             return
         }
-        guard !isLoadingASCProducts else { return }
         guard let creds = credentials ?? keychain.load(), creds.isComplete else {
             ascProducts = []
             ascProductsError = nil
             return
         }
 
+        let generation = ascCredentialGeneration
+        let request = UUID()
+        productRequest = request
         isLoadingASCProducts = true
         ascProductsError = nil
-        defer { isLoadingASCProducts = false }
+        defer { if productRequest == request { isLoadingASCProducts = false } }
 
         do {
-            ascProducts = try await ascClient.fetchDiscoveredProducts(credentials: creds)
+            let products = try await ascClient.fetchDiscoveredProducts(credentials: creds)
+            guard generation == ascCredentialGeneration, productRequest == request, !Task.isCancelled else { return }
+            ascProducts = products
         } catch {
+            guard generation == ascCredentialGeneration, productRequest == request, !Task.isCancelled else { return }
             ascProductsError = error.localizedDescription
         }
     }
@@ -44,17 +49,23 @@ extension BuildMonitorStore {
               creds.isComplete else {
             return
         }
-        guard !isRefreshingBudget else { return }
+        guard force || !isRefreshingBudget else { return }
+        let cycle = ComputeCycleWindow.current(resetDay: preferences.computeBudgetResetDay, now: now)
         if !force,
            let last = computeBudget,
+           last.cycleStart == cycle.start, last.nextReset == cycle.nextReset,
            last.budgetHours == preferences.computeBudgetHours,
            !(last.dailyBreakdown.isEmpty && last.totalRuns > 0),
            now.timeIntervalSince(last.updatedAt) < Self.budgetRefreshInterval {
             return
         }
 
+        let generation = ascCredentialGeneration
+        let request = UUID()
+        budgetRequest = request
+        let settings = preferences
         isRefreshingBudget = true
-        defer { isRefreshingBudget = false }
+        defer { if budgetRequest == request { isRefreshingBudget = false } }
 
         let existingCache = eventBus.readComputeUsageCache()
         if let result = try? await ascClient.fetchCycleComputeUsage(
@@ -66,14 +77,15 @@ extension BuildMonitorStore {
             existingCache: existingCache,
             now: now
         ) {
+            guard !Task.isCancelled, request == budgetRequest, generation == ascCredentialGeneration,
+                  preferences.showComputeBudget, preferences.useAppStoreConnect,
+                  settings.computeBudgetResetDay == preferences.computeBudgetResetDay,
+                  settings.computeBudgetHours == preferences.computeBudgetHours,
+                  settings.computeRatio == preferences.computeRatio,
+                  settings.computeCalibrationAnchor == preferences.computeCalibrationAnchor else { return }
             computeBudget = result.snapshot
             try? eventBus.writeComputeUsageCache(result.updatedCache)
-            try? eventBus.writeSnapshot(
-                builds: builds,
-                updatedAt: lastUpdated ?? now,
-                projectFreshness: projectFreshness,
-                computeBudget: result.snapshot
-            )
+            persistSnapshot()
         }
     }
 
@@ -82,7 +94,7 @@ extension BuildMonitorStore {
     func recalculateLegacyBudgetIfNeeded(now: Date = Date()) {
         guard let existing = computeBudget,
               existing.dailyBreakdown.isEmpty,
-              existing.totalRuns > 0 else {
+              existing.totalRuns > 0, !eventBus.readComputeUsageCache().isEmpty else {
             return
         }
         recalculateComputeBudgetFromCache(now: now)
@@ -99,7 +111,6 @@ extension BuildMonitorStore {
             return
         }
         let cached = eventBus.readComputeUsageCache()
-        guard !cached.isEmpty else { return }
         let cycle = ComputeCycleWindow.current(resetDay: preferences.computeBudgetResetDay, now: now)
         let updated = ComputeBudgetSnapshot.aggregate(
             records: Array(cached.values),
@@ -110,12 +121,7 @@ extension BuildMonitorStore {
             updatedAt: computeBudget?.updatedAt ?? now
         )
         computeBudget = updated
-        try? eventBus.writeSnapshot(
-            builds: builds,
-            updatedAt: lastUpdated ?? now,
-            projectFreshness: projectFreshness,
-            computeBudget: updated
-        )
+        persistSnapshot()
     }
 
     /// Calibrates the compute estimator against the exact figure shown on Apple's Xcode Cloud Usage page
@@ -127,8 +133,8 @@ extension BuildMonitorStore {
         }
         let cycle = ComputeCycleWindow.current(resetDay: preferences.computeBudgetResetDay, now: now)
         let wallNow: Double
-        if let existingWall = computeBudget?.wallSeconds, existingWall > 0 {
-            wallNow = existingWall
+        if let budget = computeBudget, budget.cycleStart == cycle.start, budget.wallSeconds > 0 {
+            wallNow = budget.wallSeconds
         } else {
             let cached = eventBus.readComputeUsageCache().values.filter { $0.startedAt >= cycle.start && $0.startedAt < cycle.nextReset }
             wallNow = cached.reduce(0.0) { $0 + max(0, $1.computeSeconds) }

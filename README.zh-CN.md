@@ -20,6 +20,7 @@
 
 - **实时动态 Dock 图标与默认仅 Dock 模式**：默认仅驻留 Dock，彻底释放顶部菜单栏空间；构建运行中 Dock 图标显示旋转蓝环与并发数，完成后切为绿色 `✓` 或红色 `✕`（空闲零定时器开销）。随时可在设置中切换 **仅 Dock / Dock + 菜单栏 / 仅菜单栏**。
 - **Editorial 单栏极简主窗口与窗口置顶固定**：参考 Linear / Things 3 的克制排版——黑白低饱和分段筛选、精准 `running · queued` 状态头、2px 左侧状态细条、自动解析各项目真实 App Icon、`⌘F` 秒级搜索，以及工具栏 **Pin 置顶按钮**（`⇧⌘P`）随时将窗口固定在所有窗口最上方。
+- 在主窗口使用 **Filter by Project**，或在菜单栏点 **Projects**，可多选项目、按来源区分同名项目，再叠加搜索与状态筛选。标签数字表示当前快照中匹配的构建条数。筛选仅在本次会话内生效，不影响后台监测、通知或 CLI。
 - **点击钻取完整 Run History**：点击任意项目标题行即可查看该项目的完整 Xcode Cloud 历史记录——包含成功率、平均耗时、14 次历史健康柱状条、工作流与状态筛选以及直达日志链接。
 - **单把 ASC 只读密钥（自动发现项目）或零配置 `gh` CLI**：在 **Settings › ASC API** 导入只读 `.p8` 密钥即可自动列出团队下所有 Xcode Cloud 项目，也可直接复用本机已登录的 `gh` CLI 开箱即用。
 - **Sparkle 2 自动更新与开机自启动**：内置 Ed25519 签名的 Sparkle 2 自动检查（`appcast.xml`）与原生 `SMAppService` 开机自启动。
@@ -76,7 +77,7 @@ cd BuildBeacon
 ./scripts/ship.sh --local-only   # 仅更新本机 App 与 CLI
 ```
 推送 `main` 与 `v*` tag 后，GitHub Actions 会自动执行：
-1. **CI**（`.github/workflows/ci.yml`）：`swift test` + Release CLI + XcodeGen + macOS App 构建验证；
+1. **CI**（`.github/workflows/ci.yml`）：`swift test` + Release CLI 测试 + 原生 macOS 工程构建验证；
 2. **Release**（`.github/workflows/release.yml`）：自动打包上传 App / CLI 压缩包、`SHA256SUMS.txt` 与 Ed25519 签名的 `docs/appcast.xml`；
 3. **Pages**（`.github/workflows/pages.yml`）：自动更新 `https://leizikang.github.io/BuildBeacon/`。
 
