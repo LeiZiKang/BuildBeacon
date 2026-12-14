@@ -8,7 +8,7 @@ on:
 jobs:
   core-tests:
     name: BuildBeaconCore Tests & CLI
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Run BuildBeaconCore unit tests
@@ -22,7 +22,7 @@ jobs:
 
   macos-app-build:
     name: Build macOS App
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Build BuildBeacon.app (unsigned CI verification)
@@ -31,7 +31,7 @@ jobs:
             -workspace BuildBeacon.xcworkspace \
             -scheme BuildBeacon \
             -configuration Release \
-            -destination 'platform=macOS' \
+            -destination 'platform=macOS,arch=arm64' \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
