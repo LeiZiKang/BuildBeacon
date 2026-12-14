@@ -17,7 +17,10 @@ final class ChildCommand: @unchecked Sendable {
         let command = ChildCommand()
         command.process.executableURL = URL(fileURLWithPath: executable)
         command.process.arguments = arguments
-        command.process.environment = environment
+        // Leave the default environment intact so gh can locate its configuration.
+        if let environment {
+            command.process.environment = environment
+        }
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
