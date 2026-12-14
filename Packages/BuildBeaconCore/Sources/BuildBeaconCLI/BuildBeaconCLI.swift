@@ -11,13 +11,14 @@ struct BuildBeaconCLI {
         }
         let rest = Array(args.dropFirst())
 
+        validateOptions(command, rest)
         switch command {
         case "status":
             runStatus(args: rest)
         case "errors", "logs":
             runErrors(args: rest)
         case "wait":
-            await runWait(args: rest)
+            Foundation.exit(await runWait(args: rest))
         case "watch":
             runWatch(args: rest)
         case "simulate-complete":
@@ -53,7 +54,7 @@ struct BuildBeaconCLI {
             let filtered = BeaconStateSnapshot(
                 updatedAt: snapshot.updatedAt,
                 builds: runs,
-                projectFreshness: snapshot.projectFreshness
+                projectFreshness: snapshot.projectFreshness, computeBudget: snapshot.computeBudget
             )
             printJSON(filtered)
             return
@@ -81,13 +82,19 @@ struct BuildBeaconCLI {
 
     // MARK: - wait
 
-    private static func runWait(args: [String]) async {
+    private static func runWait(args: [String]) async -> Int32 {
         let bus = makeBus(from: args)
         let project = flagValue("--project", in: args)
         let commit = flagValue("--commit", in: args)
         let branch = flagValue("--branch", in: args)
         let agent = flagValue("--agent", in: args) ?? "CLI Agent"
-        let timeoutSec = Double(flagValue("--timeout", in: args) ?? "1800") ?? 1800
+        guard let timeoutSec = Double(flagValue("--timeout", in: args) ?? "1800"),
+              timeoutSec.isFinite, timeoutSec >= 0, timeoutSec < Double(Int.max) else {
+            fputs("Invalid timeout. Use a non-negative number of seconds.\n", stderr)
+            return 2
+        }
+        var seenEventCount = bus.readEvents().count
+        let started = ContinuousClock.now
         let startTime = Date()
 
         let rule = AgentWatchRule(
@@ -99,33 +106,20 @@ struct BuildBeaconCLI {
         )
 
         // Register a temporary watch so BuildBeacon's UI displays that an agent is waiting on this build.
-        _ = try? bus.addWatch(rule)
+        do { try bus.addWatch(rule) }
+        catch {
+            fputs("Failed to register watch: \(error.localizedDescription)\n", stderr)
+            return 1
+        }
         defer { _ = try? bus.removeWatch(id: rule.id) }
 
-        // If a specific commit was requested and is already terminal in state.json, return immediately.
-        if commit != nil, let snapshot = bus.readSnapshot(),
-           let alreadyDone = snapshot.builds.first(where: { !($0.state.isActive) && rule.matches($0) }) {
-            let diagnostics = alreadyDone.state == .failed ? bus.readDiagnostics(forRunID: alreadyDone.id) : nil
-            let event = AgentBuildEvent(
-                emittedAt: Date(),
-                build: alreadyDone,
-                previousState: .running,
-                matchedWatchID: rule.id,
-                matchedAgentLabel: agent,
-                diagnostics: diagnostics
-            )
-            printJSON(event)
-            Foundation.exit(alreadyDone.state == .succeeded ? 0 : 1)
-        }
-
-        var seenEventCount = bus.readEvents().count
-
-        while Date().timeIntervalSince(startTime) < timeoutSec {
+        repeat {
             let events = bus.readEvents()
+            if events.count < seenEventCount { seenEventCount = 0 }
             if events.count > seenEventCount {
                 let fresh = events[seenEventCount...]
                 seenEventCount = events.count
-                if let match = fresh.first(where: { rule.matches($0.build) }) {
+                if let match = fresh.first(where: { !$0.build.state.isActive && rule.matches($0.build) }) {
                     let enriched: AgentBuildEvent
                     if match.diagnostics == nil, match.build.state == .failed,
                        let diag = bus.readDiagnostics(forRunID: match.build.id) {
@@ -142,7 +136,7 @@ struct BuildBeaconCLI {
                         enriched = match
                     }
                     printJSON(enriched)
-                    Foundation.exit(enriched.build.state == .succeeded ? 0 : 1)
+                    return enriched.build.state == .succeeded ? 0 : 1
                 }
             }
 
@@ -150,7 +144,8 @@ struct BuildBeaconCLI {
             // between two idle polls without an intermediate `running` transition.
             if let snapshot = bus.readSnapshot(),
                let terminal = snapshot.builds.first(where: { run in
-                   guard !run.state.isActive && rule.matches(run) else { return false }
+                   guard !run.state.isActive, rule.matches(run),
+                         snapshot.projectFreshness?[run.projectID]?.isStale != true else { return false }
                    if commit != nil { return true }
                    let doneAt = run.finishedAt ?? run.createdAt
                    return doneAt >= startTime.addingTimeInterval(-5)
@@ -165,14 +160,16 @@ struct BuildBeaconCLI {
                     diagnostics: diagnostics
                 )
                 printJSON(fallbackEvent)
-                Foundation.exit(terminal.state == .succeeded ? 0 : 1)
+                return terminal.state == .succeeded ? 0 : 1
             }
 
-            try? await Task.sleep(for: .milliseconds(250))
-        }
+            let remaining = Duration.seconds(timeoutSec) - (ContinuousClock.now - started)
+            if remaining <= .zero { break }
+            try? await Task.sleep(for: min(remaining, .milliseconds(250)))
+        } while !Task.isCancelled
 
-        fputs("Timed out after \(Int(timeoutSec))s waiting for matching Xcode Cloud build.\n", stderr)
-        Foundation.exit(124)
+        fputs("Timed out after \(timeoutSec)s waiting for a matching build.\n", stderr)
+        return 124
     }
 
     // MARK: - watch
@@ -213,7 +210,8 @@ struct BuildBeaconCLI {
             }
 
         case "list":
-            let watches = bus.loadWatches()
+            let watches: [AgentWatchRule]
+            do { watches = try bus.readWatches() } catch { failWatch(error) }
             if hasFlag("--json", in: rest) {
                 printJSON(watches)
                 return
@@ -232,11 +230,16 @@ struct BuildBeaconCLI {
                 fputs("Usage: buildbeacon watch remove <watch-id>\n", stderr)
                 Foundation.exit(2)
             }
-            _ = try? bus.removeWatch(id: id)
+            do {
+                guard try bus.removeExistingWatch(id: id) else {
+                    fputs("Watch not found.\n", stderr)
+                    Foundation.exit(1)
+                }
+            } catch { failWatch(error) }
             print("Removed watch \(id).")
 
         case "clear":
-            try? bus.saveWatches([])
+            do { try bus.saveWatches([]) } catch { failWatch(error) }
             print("Cleared all watches.")
 
         default:
@@ -254,7 +257,10 @@ struct BuildBeaconCLI {
         let branch = flagValue("--branch", in: args) ?? "main"
         let commit = flagValue("--commit", in: args) ?? "a91f4c2"
         let stateRaw = flagValue("--state", in: args) ?? "succeeded"
-        let state = BuildState(rawValue: stateRaw.lowercased()) ?? .succeeded
+        guard let state = BuildState(rawValue: stateRaw.lowercased()), !state.isActive else {
+            fputs("Expected succeeded, failed or canceled.\n", stderr)
+            Foundation.exit(2)
+        }
         let buildNum = Int(flagValue("--build", in: args) ?? "42") ?? 42
         let webhook = flagValue("--webhook", in: args) ?? ""
         let allowShell = hasFlag("--allow-shell", in: args)
@@ -350,7 +356,7 @@ struct BuildBeaconCLI {
           watch list [--json]
           watch remove <id>
           watch clear
-              Manage targeted completion watchers in ~/.buildbeacon/watches.json.
+              Manage targeted completion watchers. Each subcommand accepts --dir <path>.
 
           simulate-complete --project <name> [--commit <sha>] [--state succeeded|failed] [--allow-shell] [--dir <path>]
               Emit a synthetic completion event (with sample diagnostics when failed) to test

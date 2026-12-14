@@ -148,6 +148,7 @@ struct ProjectDetailView: View {
             }
         }
         .background(BeaconTheme.canvasBackground(for: colorScheme))
+        .onChange(of: workflowOptions) { if !workflowOptions.contains(selectedWorkflow) { selectedWorkflow = "All Workflows" } }
         .task(id: group.projectID) {
             await store.loadHistory(for: group)
         }
@@ -331,7 +332,7 @@ struct ProjectDetailView: View {
                 ContentUnavailableView {
                     Label("No Runs Match Filter", systemImage: "line.3.horizontal.decrease.circle")
                 } description: {
-                    Text("Switch the status or workflow filter to inspect earlier Xcode Cloud runs.")
+                    Text("Switch the status or workflow filter to inspect earlier builds.")
                 } actions: {
                     Button("Reset Filters") {
                         stateFilter = .all

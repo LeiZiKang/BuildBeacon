@@ -7,6 +7,14 @@ public protocol ASCCredentialStoring: Sendable {
     @discardableResult
     func save(_ credentials: ASCCredentials) -> Bool
     func clear()
+    func removeCredentials() -> Bool
+}
+
+extension ASCCredentialStoring {
+    public func removeCredentials() -> Bool {
+        clear()
+        return load() == nil
+    }
 }
 
 /// Stores App Store Connect API credentials securely in the local macOS Keychain.
@@ -45,7 +53,9 @@ public struct KeychainCredentialStore: ASCCredentialStoring, Sendable {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
-        SecItemDelete(baseQuery as CFDictionary)
+        let attributes = [kSecValueData as String: data]
+        let status = SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
 
         var addQuery = baseQuery
         addQuery[kSecValueData as String] = data
@@ -54,11 +64,16 @@ public struct KeychainCredentialStore: ASCCredentialStoring, Sendable {
     }
 
     public func clear() {
+        _ = removeCredentials()
+    }
+
+    public func removeCredentials() -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 }

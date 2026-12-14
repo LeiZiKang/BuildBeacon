@@ -10,20 +10,6 @@ extension BuildBeaconCLI {
         let runID = flagValue("--run", in: args)
         let jsonOut = hasFlag("--json", in: args)
 
-        if let runID {
-            if let cached = bus.readDiagnostics(forRunID: runID) {
-                emitDiagnostics(cached, jsonOut: jsonOut)
-                return
-            }
-            if let snapshot = bus.readSnapshot(),
-               let matchedRun = snapshot.builds.first(where: { $0.id == runID }) {
-                emitFallbackDiagnostics(for: matchedRun, jsonOut: jsonOut)
-                return
-            }
-            emitNoFailedBuild(jsonOut: jsonOut, filterHint: "run \(runID)")
-            Foundation.exit(1)
-        }
-
         let matcher = AgentWatchRule(
             agentLabel: "CLI",
             project: project,
@@ -31,8 +17,31 @@ extension BuildBeaconCLI {
             commitPrefix: commit
         )
 
-        if let snapshot = bus.readSnapshot() {
-            let failedRuns = snapshot.builds
+        let current = bus.readSnapshot()?.builds ?? []
+        if let runID {
+            if let run = current.first(where: { $0.id == runID }) {
+                guard run.state == .failed, matcher.matches(run) else {
+                    emitNoFailedBuild(jsonOut: jsonOut, filterHint: "run \(runID)")
+                    Foundation.exit(1)
+                }
+                if let cached = bus.readDiagnostics(forRunID: runID) {
+                    emitDiagnostics(cached, jsonOut: jsonOut)
+                } else {
+                    emitFallbackDiagnostics(for: run, jsonOut: jsonOut)
+                }
+                return
+            }
+            if let cached = bus.readDiagnostics(forRunID: runID),
+               matchesDiagnostics(cached, project: project, branch: branch, commit: commit) {
+                emitDiagnostics(cached, jsonOut: jsonOut)
+                return
+            }
+            emitNoFailedBuild(jsonOut: jsonOut, filterHint: "run \(runID)")
+            Foundation.exit(1)
+        }
+
+        if !current.isEmpty {
+            let failedRuns = current
                 .filter { $0.state == .failed && matcher.matches($0) }
                 .sorted { ($0.finishedAt ?? $0.createdAt) > ($1.finishedAt ?? $1.createdAt) }
 
@@ -49,7 +58,7 @@ extension BuildBeaconCLI {
         // Fall back to cached diagnostics on disk in case the failed run aged out of state.json.
         let cachedList = bus.readAllDiagnostics().values
             .filter { diag in
-                matchesDiagnostics(diag, project: project, branch: branch, commit: commit)
+                !current.contains { $0.id == diag.runID } && matchesDiagnostics(diag, project: project, branch: branch, commit: commit)
             }
             .sorted { $0.fetchedAt > $1.fetchedAt }
 
@@ -116,9 +125,9 @@ extension BuildBeaconCLI {
         if jsonOut {
             print(#"{"error":"no_matching_failed_build"}"#)
         } else if let filterHint {
-            fputs("No failed Xcode Cloud build found matching \(filterHint).\n", stderr)
+            fputs("No failed build found matching \(filterHint).\n", stderr)
         } else {
-            fputs("No failed Xcode Cloud builds found in ~/.buildbeacon/state.json or diagnostics cache.\n", stderr)
+            fputs("No failed builds found in ~/.buildbeacon/state.json or diagnostics cache.\n", stderr)
         }
     }
 }

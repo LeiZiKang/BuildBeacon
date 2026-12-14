@@ -81,7 +81,7 @@ public struct DashboardSummary: Equatable, Sendable {
         if hasStaleProjects {
             return "\(staleProjects) stale · \(totalProjects) projects"
         }
-        return totalProjects > 0 ? "All clear across \(totalProjects) projects" : "No Xcode Cloud builds yet"
+        return totalProjects > 0 ? "All clear across \(totalProjects) projects" : "No builds yet"
     }
 
     public static func from(

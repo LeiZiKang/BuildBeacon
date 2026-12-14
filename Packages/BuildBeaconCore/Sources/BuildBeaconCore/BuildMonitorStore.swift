@@ -7,7 +7,7 @@ public enum BuildTransitionDetector {
         previous: [CloudBuildRun],
         current: [CloudBuildRun]
     ) -> [BuildCompletionEvent] {
-        let prevByID = Dictionary(uniqueKeysWithValues: previous.map { ($0.id, $0.state) })
+        let prevByID = Dictionary(previous.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
         return current.compactMap { run in
             guard let oldState = prevByID[run.id],
                   oldState.isActive,
@@ -23,7 +23,14 @@ public enum BuildTransitionDetector {
 @MainActor
 @Observable
 public final class BuildMonitorStore {
-    public var builds: [CloudBuildRun]
+    public var builds: [CloudBuildRun] {
+        didSet {
+            if !selectedProjectIDs.isEmpty {
+                selectedProjectIDs.formIntersection(builds.map(\.projectID))
+            }
+        }
+    }
+    public var selectedProjectIDs: Set<String> = []
     public var filter: BuildFilter
     public var searchQuery: String
     public var preferences: MonitorPreferences
@@ -59,8 +66,11 @@ public final class BuildMonitorStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var needsFollowUpRefresh = false
-    @ObservationIgnored private var ascCredentialGeneration: UInt64 = 0
+    @ObservationIgnored var detailRequests: [String: UUID] = [:]
+    @ObservationIgnored var productRequest: UUID?
+    @ObservationIgnored var budgetRequest: UUID?
+    @ObservationIgnored var needsFollowUpRefresh = false
+    @ObservationIgnored var ascCredentialGeneration: UInt64 = 0
     @ObservationIgnored public var onCompletions: (([BuildCompletionEvent]) -> Void)?
     @ObservationIgnored public var onPresentationInvalidated: (() -> Void)?
 
@@ -114,7 +124,7 @@ public final class BuildMonitorStore {
         self.isLoadingGitHubRepos = false
         self.githubReposError = nil
 
-        if let data = defaults.data(forKey: Self.preferencesKey),
+        if previewBuilds == nil, let data = defaults.data(forKey: Self.preferencesKey),
            let decoded = try? JSONDecoder().decode(MonitorPreferences.self, from: data) {
             self.preferences = decoded
         } else {
@@ -149,26 +159,9 @@ public final class BuildMonitorStore {
         DashboardSummary.from(runs: builds, freshness: projectFreshness)
     }
 
-    public var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    public var filteredBuilds: [CloudBuildRun] {
-        let stateFiltered: [CloudBuildRun]
-        switch filter {
-        case .all: stateFiltered = builds
-        case .active: stateFiltered = builds.filter(\.state.isActive)
-        case .failed: stateFiltered = builds.filter { $0.state == .failed }
-        }
-        guard isSearching else { return stateFiltered }
-        return stateFiltered.filter { build in
-            build.matchesSearch(searchQuery, watchedBy: matchingWatches(for: build).map(\.agentLabel))
-        }
-    }
-
-    public var projectGroups: [ProjectBuildGroup] { ProjectBuildGroup.group(filteredBuilds) }
-    public var totalProjectCount: Int { ProjectBuildGroup.group(builds).count }
-
     public func savePreferences(_ updated: MonitorPreferences) {
         preferences = updated
+        guard !isPreviewMode else { return }
         if let data = try? JSONEncoder().encode(updated) {
             defaults.set(data, forKey: Self.preferencesKey)
         }
@@ -176,25 +169,49 @@ public final class BuildMonitorStore {
     }
 
     public func loadCredentials() -> ASCCredentials? {
-        keychain.load()
+        isPreviewMode ? nil : keychain.load()
     }
 
     @discardableResult
     public func saveCredentials(_ credentials: ASCCredentials) -> Bool {
-        let saved = keychain.save(credentials)
-        hasASCCredentials = saved && credentials.isComplete
-        if saved {
-            ascCredentialGeneration &+= 1
-        }
-        return saved
+        guard !isPreviewMode, credentials.isComplete else { return false }
+        let previous = keychain.load()
+        guard keychain.save(credentials) else { return false }
+        hasASCCredentials = true
+        invalidateASC(resetUsage: previous?.issuerID != credentials.issuerID)
+        return true
     }
 
-    public func clearCredentials() {
-        keychain.clear()
+    @discardableResult
+    public func clearCredentials() -> Bool {
+        guard !isPreviewMode, keychain.removeCredentials() else { return false }
         hasASCCredentials = false
+        invalidateASC(resetUsage: true)
+        return true
+    }
+
+    private func invalidateASC(resetUsage: Bool) {
+        ascCredentialGeneration &+= 1
+        productRequest = nil
+        budgetRequest = nil
+        isRefreshingBudget = false
+        isLoadingASCProducts = false
         ascProducts = []
         ascProductsError = nil
-        ascCredentialGeneration &+= 1
+        if resetUsage {
+            computeBudget = nil
+            try? eventBus.writeComputeUsageCache([:])
+            var next = preferences
+            next.computeCalibrationAnchor = nil
+            next.computeRatio = ComputeBudgetSnapshot.defaultComputeRatio
+            savePreferences(next)
+            let retained = builds.filter { $0.source != .appStoreConnect }
+            reconcileCaches(with: retained)
+            builds = retained
+            projectFreshness = projectFreshness.filter { $0.value.source != .appStoreConnect }
+            persistSnapshot()
+            onPresentationInvalidated?()
+        }
     }
 
     public func reloadWatches() {
@@ -214,7 +231,8 @@ public final class BuildMonitorStore {
 
     /// Returns cached full run history merged with live polled builds for a project.
     public func historyRuns(for group: ProjectBuildGroup) -> [CloudBuildRun] {
-        let cached = projectHistories[group.projectID] ?? []
+        let liveIDs = Set(group.builds.map(\.id))
+        let cached = (projectHistories[group.projectID] ?? []).filter { !liveIDs.contains($0.id) }
         return Self.deduplicateAndSortHistory(group.builds + cached)
     }
 
@@ -237,14 +255,20 @@ public final class BuildMonitorStore {
 
         loadingHistoryProjectIDs.insert(projectID)
         historyErrors[projectID] = nil
-        let capturedASCGeneration = ascCredentialGeneration
+        let generation = ascCredentialGeneration
+        let startedAt = Date()
+        func current() -> Bool {
+            !Task.isCancelled && (group.primarySource != .appStoreConnect || generation == ascCredentialGeneration)
+                && builds.contains { $0.projectID == projectID }
+        }
         defer { loadingHistoryProjectIDs.remove(projectID) }
 
         do {
             let fetched: [CloudBuildRun]
             if group.primarySource == .githubActions {
                 fetched = try await fetchGitHubActionsHistory(projectID: projectID, limit: 25)
-            } else if group.primarySource == .appStoreConnect, let creds = keychain.load(), creds.isComplete {
+            } else if group.primarySource == .appStoreConnect {
+                guard let creds = keychain.load(), creds.isComplete else { throw ASCJWTError.emptyCredentials }
                 fetched = try await ascClient.fetchProjectBuildRuns(
                     credentials: creds, productID: projectID, productName: group.projectName, appIconURL: group.appIconURL, limit: 25
                 )
@@ -253,24 +277,31 @@ public final class BuildMonitorStore {
                     repoID: projectID, repoName: group.projectName, branch: group.primaryBranch, commitLimit: 12
                 )
             }
-            if group.primarySource == .appStoreConnect && capturedASCGeneration != ascCredentialGeneration {
-                return
-            }
-            projectHistories[projectID] = Self.deduplicateAndSortHistory(group.builds + fetched)
-            recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: nil)
+            guard current() else { return }
+            projectHistories[projectID] = Self.deduplicateAndSortHistory(fetched)
         } catch {
-            if group.primarySource == .appStoreConnect && capturedASCGeneration != ascCredentialGeneration {
-                return
-            }
+            guard current() else { return }
             historyErrors[projectID] = error.localizedDescription
-            recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: error)
+            if (projectFreshness[projectID]?.lastCheckedAt ?? .distantPast) <= startedAt {
+                recordHistoryFreshness(projectID: projectID, source: group.primarySource, error: error)
+            }
         }
     }
 
     public func testASCConnection(_ credentials: ASCCredentials) async throws -> Int {
-        let products = try await ascClient.fetchDiscoveredProducts(credentials: credentials)
-        ascProducts = products
-        ascProductsError = nil
+        if isPreviewMode { return ascProducts.count }
+        let generation = ascCredentialGeneration
+        let products: [ASCProduct]
+        do { products = try await ascClient.fetchDiscoveredProducts(credentials: credentials) }
+        catch {
+            guard generation == ascCredentialGeneration else { throw CancellationError() }
+            throw error
+        }
+        guard generation == ascCredentialGeneration, !Task.isCancelled else { throw CancellationError() }
+        if keychain.load() == credentials {
+            ascProducts = products
+            ascProductsError = nil
+        }
         return products.count
     }
 
@@ -278,171 +309,19 @@ public final class BuildMonitorStore {
         guard !isPreviewMode, pollTask == nil else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self else { return }
-                await self.refresh()
-                let seconds = self.summary.activeCount > 0
-                    ? max(10, self.preferences.activePollSeconds)
-                    : max(15, self.preferences.idlePollSeconds)
+                await self?.refresh()
+                guard let seconds = self?.pollDelay else { return }
                 try? await Task.sleep(for: .seconds(seconds))
             }
         }
     }
 
+    private var pollDelay: Int {
+        summary.activeCount > 0 ? max(10, preferences.activePollSeconds) : max(15, preferences.idlePollSeconds)
+    }
+
     public func stopPolling() {
         pollTask?.cancel()
         pollTask = nil
-    }
-
-    public func refresh() async {
-        guard !isPreviewMode else { return }
-        if isRefreshing {
-            needsFollowUpRefresh = true
-            return
-        }
-        isRefreshing = true
-        defer {
-            isRefreshing = false
-            if needsFollowUpRefresh {
-                needsFollowUpRefresh = false
-                Task { [weak self] in await self?.refresh() }
-            }
-        }
-
-        let checkedAt = Date()
-        var collected: [CloudBuildRun] = []
-        var errors: [String] = []
-        var ascError: Error?
-        var ghError: Error?
-        var ghaError: Error?
-        var attemptedAnySource = false
-
-        let ascCredentials = keychain.load()
-        let capturedASCGeneration = ascCredentialGeneration
-        var ascAttemptWasSuperseded = false
-        if preferences.useAppStoreConnect, let creds = ascCredentials, creds.isComplete {
-            attemptedAnySource = true
-            do {
-                let ascRuns = try await ascClient.fetchAllBuildRuns(credentials: creds)
-                if capturedASCGeneration == ascCredentialGeneration {
-                    collected.append(contentsOf: ascRuns)
-                } else {
-                    ascAttemptWasSuperseded = true
-                    needsFollowUpRefresh = true
-                }
-            } catch {
-                if capturedASCGeneration == ascCredentialGeneration {
-                    ascError = error
-                    errors.append(error.localizedDescription)
-                } else {
-                    // Credentials rotated or cleared while this request was in flight; discard late 401/error.
-                    ascAttemptWasSuperseded = true
-                    needsFollowUpRefresh = true
-                }
-            }
-        }
-
-        if preferences.useGitHubFallback && (collected.isEmpty || !hasASCCredentials) {
-            attemptedAnySource = true
-            do {
-                let ghRuns = try await githubProvider.fetchXcodeCloudRuns(repoLimit: preferences.githubRepoLimit)
-                let ascNames = Set(collected.map { $0.projectName.lowercased() })
-                collected.append(contentsOf: ghRuns.filter { !ascNames.contains($0.projectName.lowercased()) })
-            } catch {
-                ghError = error
-                errors.append(error.localizedDescription)
-            }
-        }
-
-        if preferences.useGitHubActions && !preferences.githubActionsRepos.isEmpty {
-            attemptedAnySource = true
-            let result = await fetchGitHubActionsRefreshRuns()
-            collected.append(contentsOf: result.runs)
-            if let error = result.error {
-                ghaError = error
-                errors.append(error.localizedDescription)
-            }
-        }
-
-        if !attemptedAnySource {
-            lastError = "Configure an App Store Connect key, select GitHub Actions repos, or enable GitHub CLI mode in Settings."
-            return
-        }
-
-        if collected.isEmpty && errors.isEmpty && ascAttemptWasSuperseded {
-            return
-        }
-
-        if collected.isEmpty && !errors.isEmpty {
-            recordRefreshFailure(ascError: ascError, ghError: ghError, ghaError: ghaError, errors: errors, checkedAt: checkedAt)
-            return
-        }
-
-        // Preserve cached runs for any source that failed during a partial multi-source refresh
-        // so those projects stay visible and explicitly marked stale instead of vanishing.
-        var mergedRuns = collected
-        if ascError != nil || ascAttemptWasSuperseded {
-            let cachedASC = builds.filter { $0.source == .appStoreConnect }
-            mergedRuns.append(contentsOf: cachedASC)
-        }
-        if ghaError != nil {
-            let cachedGHA = builds.filter { $0.source == .githubActions }
-            mergedRuns.append(contentsOf: cachedGHA)
-        }
-
-        let sorted = await attachFailureDiagnostics(to: Self.sortRuns(mergedRuns), credentials: ascCredentials, checkedAt: checkedAt)
-        let currentWatches = eventBus.loadWatches()
-        var completions = BuildTransitionDetector.detectCompletions(previous: builds, current: sorted)
-
-        // Also emit completions for terminal builds matching an active watch that finished after
-        // the watch was registered (catches builds that completed between idle polls or across restarts).
-        let alreadyCompletedIDs = Set(completions.map(\.build.id))
-        let previousTerminalIDs = Set(builds.filter { !$0.state.isActive }.map(\.id))
-        for run in sorted where !run.state.isActive && !alreadyCompletedIDs.contains(run.id) && !previousTerminalIDs.contains(run.id) {
-            let finishedAt = run.finishedAt ?? run.createdAt
-            let matchedWatch = currentWatches.contains { watch in
-                watch.matches(run) && finishedAt >= watch.createdAt.addingTimeInterval(-5)
-            }
-            if matchedWatch {
-                completions.append(BuildCompletionEvent(build: run, previousState: .running))
-            }
-        }
-
-        builds = sorted
-        lastUpdated = checkedAt
-        lastError = errors.isEmpty ? nil : errors.first
-        var updatedFreshness = FreshnessTracker.applyingFreshRuns(collected, checkedAt: checkedAt, existing: projectFreshness)
-        let fallbackTimestamp = lastUpdated ?? checkedAt
-        if let ascError {
-            updatedFreshness = FreshnessTracker.markingSourceStale(
-                existing: updatedFreshness,
-                builds: sorted,
-                source: .appStoreConnect,
-                reason: FreshnessTracker.classify(error: ascError),
-                errorMessage: ascError.localizedDescription,
-                fallbackCheckedAt: fallbackTimestamp
-            )
-        }
-        if let ghaError {
-            updatedFreshness = FreshnessTracker.markingSourceStale(
-                existing: updatedFreshness,
-                builds: sorted,
-                source: .githubActions,
-                reason: FreshnessTracker.classify(error: ghaError),
-                errorMessage: ghaError.localizedDescription,
-                fallbackCheckedAt: fallbackTimestamp
-            )
-        }
-        projectFreshness = updatedFreshness
-        try? eventBus.writeSnapshot(builds: sorted, updatedAt: checkedAt, projectFreshness: projectFreshness, computeBudget: computeBudget)
-        onPresentationInvalidated?()
-        agentWatches = currentWatches
-
-        let hasASCCompletion = completions.contains { $0.build.source == .appStoreConnect }
-        if !completions.isEmpty {
-            if preferences.notifyOnCompletion { onCompletions?(completions) }
-            _ = await hookDispatcher.dispatch(completions: completions, bus: eventBus, config: preferences.agentHooks)
-            agentWatches = eventBus.loadWatches()
-        }
-        await refreshComputeBudget(force: hasASCCompletion, now: checkedAt)
     }
 }

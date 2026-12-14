@@ -57,14 +57,14 @@ public final class AgentHookDispatcher: Sendable {
             return HookDispatchSummary(eventsLogged: 0, webhooksSent: 0, shellHooksRun: 0, retiredWatchIDs: [])
         }
 
-        var watches = bus.loadWatches()
+        let watches = bus.loadWatches()
         var retiredIDs = Set<String>()
         var eventsLogged = 0
         var webhooksSent = 0
         var shellHooksRun = 0
 
         for completion in completions {
-            let matchingWatches = watches.filter { $0.matches(completion.build) }
+            let matchingWatches = watches.filter { !retiredIDs.contains($0.id) && $0.matches(completion.build) }
             let primaryWatch = matchingWatches.first
             let cachedDiagnostics = completion.build.state == .failed
                 ? bus.readDiagnostics(forRunID: completion.build.id)
@@ -83,6 +83,7 @@ public final class AgentHookDispatcher: Sendable {
                 eventsLogged += 1
             }
 
+            retiredIDs.formUnion(matchingWatches.filter(\.oneShot).map(\.id))
             guard config.enabled else { continue }
 
             // 1. Targeted agent watches (each owning a specific project / branch / commit).
@@ -105,9 +106,6 @@ public final class AgentHookDispatcher: Sendable {
                         shellHooksRun += 1
                     }
                 }
-                if watch.oneShot {
-                    retiredIDs.insert(watch.id)
-                }
             }
 
             // 2. Global webhook / shell hook.
@@ -125,8 +123,7 @@ public final class AgentHookDispatcher: Sendable {
         }
 
         if !retiredIDs.isEmpty {
-            watches.removeAll { retiredIDs.contains($0.id) }
-            try? bus.saveWatches(watches)
+            do { try bus.removeWatches(ids: retiredIDs) } catch { retiredIDs.removeAll() }
         }
 
         return HookDispatchSummary(
@@ -193,37 +190,22 @@ public final class AgentHookDispatcher: Sendable {
             jsonString = "{}"
         }
 
-        return await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            process.arguments = ["-c", command]
+        var env = ProcessInfo.processInfo.environment
+        env["BUILDBEACON_EVENT"] = event.event
+        env["BUILDBEACON_PROJECT"] = event.build.projectName
+        env["BUILDBEACON_WORKFLOW"] = event.build.workflowName
+        env["BUILDBEACON_STATE"] = event.build.state.rawValue
+        env["BUILDBEACON_PREVIOUS_STATE"] = event.previousState.rawValue
+        env["BUILDBEACON_BRANCH"] = event.build.branch ?? ""
+        env["BUILDBEACON_COMMIT"] = event.build.commitSHA ?? ""
+        env["BUILDBEACON_BUILD_NUMBER"] = event.build.buildNumber.map(String.init) ?? ""
+        env["BUILDBEACON_URL"] = event.build.webURL?.absoluteString ?? ""
+        env["BUILDBEACON_AGENT"] = event.matchedAgentLabel ?? ""
+        env["BUILDBEACON_FAILURE_SUMMARY"] = event.diagnostics?.oneLineSummary ?? event.build.failureSummary ?? ""
+        env["BUILDBEACON_JSON"] = jsonString
 
-            var env = ProcessInfo.processInfo.environment
-            env["BUILDBEACON_EVENT"] = event.event
-            env["BUILDBEACON_PROJECT"] = event.build.projectName
-            env["BUILDBEACON_WORKFLOW"] = event.build.workflowName
-            env["BUILDBEACON_STATE"] = event.build.state.rawValue
-            env["BUILDBEACON_PREVIOUS_STATE"] = event.previousState.rawValue
-            env["BUILDBEACON_BRANCH"] = event.build.branch ?? ""
-            env["BUILDBEACON_COMMIT"] = event.build.commitSHA ?? ""
-            env["BUILDBEACON_BUILD_NUMBER"] = event.build.buildNumber.map(String.init) ?? ""
-            env["BUILDBEACON_URL"] = event.build.webURL?.absoluteString ?? ""
-            env["BUILDBEACON_AGENT"] = event.matchedAgentLabel ?? ""
-            env["BUILDBEACON_FAILURE_SUMMARY"] = event.diagnostics?.oneLineSummary ?? event.build.failureSummary ?? ""
-            env["BUILDBEACON_JSON"] = jsonString
-            process.environment = env
-
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            process.terminationHandler = { proc in
-                continuation.resume(returning: proc.terminationStatus == 0)
-            }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: false)
-            }
-        }
+        return (try? await ChildCommand.run(
+            "/bin/zsh", arguments: ["-c", command], environment: env, captureOutput: false
+        )) != nil
     }
 }

@@ -255,13 +255,18 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
 
     /// Parses user calibration strings such as `"5h 22m"`, `"5.4"`, `"5:22"`, or `"322m"` into seconds.
     public static func parseDurationInput(_ raw: String) -> Double? {
+        guard let seconds = parseSeconds(raw), seconds.isFinite, seconds < Double(Int.max) else { return nil }
+        return seconds
+    }
+
+    private static func parseSeconds(_ raw: String) -> Double? {
         let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !cleaned.isEmpty else { return nil }
 
         // "5:22" -> 5h 22m
         if cleaned.contains(":") {
-            let parts = cleaned.split(separator: ":")
-            if parts.count == 2, let h = Double(parts[0]), let m = Double(parts[1]), h >= 0, m >= 0 {
+            let parts = cleaned.split(separator: ":", omittingEmptySubsequences: false)
+            if parts.count == 2, let h = Double(parts[0]), let m = Double(parts[1]), h >= 0, m >= 0, m < 60 {
                 return h * 3600 + m * 60
             }
             return nil

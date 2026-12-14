@@ -25,6 +25,7 @@ When you maintain multiple iOS, watchOS, or macOS apps in parallel, tracking Xco
 **BuildBeacon** solves this in one quiet, native SwiftUI macOS app:
 - **Live Animated Dock Icon & Dock-Only Mode**: Runs in **Dock Only** mode by default so your menu bar stays clean. The Dock icon animates a spinning progress ring with your active build count, then settles to a crisp emerald `✓` or coral `✕` (0 timer overhead when idle). Switch to **Dock & Menu Bar** or **Menu Bar Only** anytime in Settings.
 - **Single-Column Editorial Main Window & Always-on-Top Pin**: Inspired by Linear and Things 3 — monochrome segmented filters, accurate `running · queued` status header, 2px left status accents, real per-project App Icons, instant `⌘F` search, and a toolbar **Pin** toggle (`⇧⌘P`) to keep the window floating above other apps.
+- **Filter by Project** in the main window or choose **Projects** in the menu bar. Select multiple projects, distinguish matching names by provider, and combine the selection with search and status. Tab counts include every matching run in the snapshot. Filters last for the current session and leave monitoring, notifications and the CLI unchanged.
 - **Clickable Project Run History**: Click any project header to drill into its chronological Xcode Cloud Run History — success rate, average duration, 14-run health timeline, workflow/status filters, and 1-click browser log links.
 - **One Read-Only ASC Key (with Auto-Discovery) or Zero-Config `gh` CLI**: Drop a read-only App Store Connect `.p8` key into **Settings › ASC API** to automatically list every discovered Xcode Cloud product in your team, or start zero-config with your local authenticated `gh` CLI.
 - **Sparkle 2 Auto-Updates & Launch at Login**: Built-in Ed25519-signed Sparkle 2 updates via GitHub Pages `appcast.xml` and native `SMAppService` Launch at Login.
@@ -89,7 +90,7 @@ swift test --package-path Packages/BuildBeaconCore
 ## Unified Local + Public CI/CD
 
 BuildBeacon ships with a synchronized local + public release pipeline:
-- **`.github/workflows/ci.yml`**: Runs `swift test`, release CLI build, XcodeGen, and macOS app build verification on every push & PR.
+- **`.github/workflows/ci.yml`**: Runs `swift test`, release CLI checks and a macOS build of the committed workspace on pull requests and pushes to `main`.
 - **`.github/workflows/release.yml`**: Triggered on version tags (`v*`) to package and publish `BuildBeacon-vX.Y.Z-macOS.zip`, `buildbeacon-cli-vX.Y.Z-macOS.zip`, `SHA256SUMS.txt`, and Ed25519-signed Sparkle `docs/appcast.xml`.
 - **`.github/workflows/pages.yml`**: Auto-deploys `docs/` to `https://leizikang.github.io/BuildBeacon/`.
 - **`scripts/ship.sh`**: Updates local + public together in one command:

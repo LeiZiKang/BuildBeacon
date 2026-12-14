@@ -26,7 +26,9 @@ extension BuildMonitorStore {
         loadingDiagnosticRunIDs.insert(run.id)
         defer { loadingDiagnosticRunIDs.remove(run.id) }
 
-        if let fetched = await fetchDiagnostics(for: run, credentials: keychain.load()) {
+        let scope = refreshScope
+        if let fetched = await fetchDiagnostics(for: run, credentials: keychain.load()),
+           scope == refreshScope, !Task.isCancelled, latestRun(matching: run.id, fallback: run).state == .failed {
             diagnosticsByRunID[run.id] = fetched
             try? eventBus.writeDiagnostics(fetched)
             applySummaryToStoredRuns(runID: run.id, summary: fetched.oneLineSummary)
@@ -34,14 +36,19 @@ extension BuildMonitorStore {
     }
 
     /// Ensures every failed run in the polled batch has cached diagnostics on disk and a single-line summary.
-    /// Each failed run ID is fetched at most once across polls so steady-state API overhead is zero.
+    /// Retry incomplete results after a delay so transient job/log failures do not stick forever.
     func attachFailureDiagnostics(
         to runs: [CloudBuildRun],
         credentials: ASCCredentials?,
         checkedAt: Date
     ) async -> [CloudBuildRun] {
+        let scope = refreshScope
         let failedRuns = runs.filter { $0.state == .failed }
-        let uncached = failedRuns.filter { diagnosticsByRunID[$0.id] == nil }
+        let uncached = failedRuns.filter { run in
+            guard let cached = diagnosticsByRunID[run.id] else { return true }
+            return run.source != .githubChecks && cached.actions.isEmpty && cached.issues.isEmpty && cached.testFailures.isEmpty
+                && checkedAt.timeIntervalSince(cached.fetchedAt) > 300
+        }
 
         if !uncached.isEmpty {
             let fetched = await withTaskGroup(of: (String, BuildFailureDiagnostics?).self) { group in
@@ -60,14 +67,12 @@ extension BuildMonitorStore {
                 return collected
             }
 
+            guard refreshScope == scope, !Task.isCancelled else { return runs }
             for (id, diag) in fetched {
                 diagnosticsByRunID[id] = diag
                 try? eventBus.writeDiagnostics(diag)
             }
         }
-
-        let activeRunIDs = Set(runs.map(\.id))
-        eventBus.pruneDiagnostics(keepingRunIDs: activeRunIDs)
 
         return runs.map { run in
             guard run.state == .failed else { return run }
@@ -117,10 +122,26 @@ extension BuildMonitorStore {
                 projectHistories[projectID] = runs.map { $0.id == runID ? $0.withFailureSummary(summary) : $0 }
             }
         }
-        try? eventBus.writeSnapshot(
-            builds: builds,
-            updatedAt: lastUpdated ?? Date(),
-            projectFreshness: projectFreshness
-        )
+        persistSnapshot()
+    }
+
+    func reconcileCaches(with runs: [CloudBuildRun]) {
+        let projects = Set(runs.map(\.projectID))
+        projectHistories = projectHistories.filter { projects.contains($0.key) }
+        historyErrors = historyErrors.filter { projects.contains($0.key) }
+        let live = Set(runs.map(\.id))
+        let history = projectHistories.values.flatMap { $0 }.filter { !live.contains($0.id) }
+        let known = Set(history.map(\.id)).union(live)
+        let failed = Set((runs + history).filter { $0.state == .failed }.map(\.id))
+        let previous = Dictionary(builds.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
+        let changed = Set(runs.filter { previous[$0.id] != $0.state }.map(\.id))
+        buildDetailsByRunID = buildDetailsByRunID.filter { known.contains($0.key) && !changed.contains($0.key) }
+        detailErrors = detailErrors.filter { known.contains($0.key) && !changed.contains($0.key) }
+        diagnosticsByRunID = diagnosticsByRunID.filter { failed.contains($0.key) }
+        guard !isPreviewMode else { return }
+        for run in runs where run.state != .failed && previous[run.id] == .failed {
+            eventBus.removeDiagnostics(forRunID: run.id)
+        }
+        eventBus.pruneDiagnostics(keepingRunIDs: failed)
     }
 }

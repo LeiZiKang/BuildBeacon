@@ -193,7 +193,7 @@ public struct CloudBuildRun: Identifiable, Codable, Hashable, Sendable {
 
     public func duration(now: Date = Date()) -> TimeInterval? {
         let anchor = effectiveStartDate
-        let end = state.isActive ? now : (finishedAt ?? now)
+        guard let end = state.isActive ? now : finishedAt else { return nil }
         let delta = end.timeIntervalSince(anchor)
         return delta >= 0 ? delta : nil
     }

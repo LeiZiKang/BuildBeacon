@@ -27,7 +27,7 @@ public struct BuildStepDetail: Identifiable, Codable, Equatable, Hashable, Senda
 
     public func duration(now: Date = Date()) -> TimeInterval? {
         guard let startedAt else { return nil }
-        let end = state.isActive ? now : (finishedAt ?? now)
+        guard let end = state.isActive ? now : finishedAt else { return nil }
         let delta = end.timeIntervalSince(startedAt)
         return delta >= 0 ? delta : nil
     }
@@ -100,7 +100,7 @@ public struct BuildActionDetail: Identifiable, Codable, Equatable, Hashable, Sen
 
     public func duration(now: Date = Date()) -> TimeInterval? {
         guard let startedAt else { return nil }
-        let end = state.isActive ? now : (finishedAt ?? now)
+        guard let end = state.isActive ? now : finishedAt else { return nil }
         let delta = end.timeIntervalSince(startedAt)
         return delta >= 0 ? delta : nil
     }
@@ -137,6 +137,15 @@ public struct BuildRunDetail: Codable, Equatable, Hashable, Sendable {
         self.issues = issues
         self.testFailures = testFailures
         self.rawSummary = rawSummary
+    }
+
+    public func diagnosticStatus(for state: BuildState) -> String {
+        switch state {
+        case .queued, .running: return "In progress"
+        case .failed: return "Failed"
+        case .canceled: return "Canceled"
+        case .succeeded: return "Clean"
+        }
     }
 
     public var errorIssues: [BuildIssueDiagnostic] {

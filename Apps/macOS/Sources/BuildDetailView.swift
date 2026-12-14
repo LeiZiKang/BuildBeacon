@@ -58,7 +58,7 @@ struct BuildDetailView: View {
             }
         }
         .background(BeaconTheme.canvasBackground(for: colorScheme))
-        .task(id: liveRun.id) {
+        .task(id: liveRun) {
             await store.loadBuildDetail(for: liveRun)
             guard liveTick && fixedNow == nil else { return }
             while !Task.isCancelled && liveRun.state.isActive {
@@ -243,7 +243,7 @@ struct BuildDetailView: View {
         if detail.totalWarningCount > 0 {
             return "\(detail.totalWarningCount) warning\(detail.totalWarningCount == 1 ? "" : "s")"
         }
-        return liveRun.state.isActive ? "In progress" : "Clean"
+        return detail.diagnosticStatus(for: liveRun.state)
     }
 
     private var diagnosticsTint: Color {

@@ -203,31 +203,60 @@ public struct AgentEventBus: Sendable {
     // MARK: - Watches
 
     public func loadWatches() -> [AgentWatchRule] {
-        guard let data = try? Data(contentsOf: watchesFileURL) else { return [] }
-        return (try? Self.makeDecoder().decode([AgentWatchRule].self, from: data)) ?? []
+        (try? readWatches()) ?? []
     }
 
-    public func saveWatches(_ watches: [AgentWatchRule]) throws {
+    public func readWatches() throws -> [AgentWatchRule] {
+        guard FileManager.default.fileExists(atPath: watchesFileURL.path) else { return [] }
+        return try Self.makeDecoder().decode([AgentWatchRule].self, from: Data(contentsOf: watchesFileURL))
+    }
+
+    // Use a stable lock file because atomic replacement changes the watches file's inode.
+    private func withWatchLock<T>(_ operation: () throws -> T) throws -> T {
         try ensureDirectory()
+        let fd = open(baseDirectory.appending(path: ".watches.lock").path, O_CREAT | O_RDWR, 0o600)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(fd) }
+        guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return try operation()
+    }
+
+    private func writeWatches(_ watches: [AgentWatchRule]) throws {
         let data = try Self.makeEncoder(pretty: true).encode(watches)
         try data.write(to: watchesFileURL, options: .atomic)
     }
 
-    @discardableResult
-    public func addWatch(_ rule: AgentWatchRule) throws -> [AgentWatchRule] {
-        var existing = loadWatches()
-        existing.removeAll { $0.id == rule.id }
-        existing.append(rule)
-        try saveWatches(existing)
-        return existing
+    public func saveWatches(_ watches: [AgentWatchRule]) throws {
+        try withWatchLock { try writeWatches(watches) }
     }
 
     @discardableResult
+    public func addWatch(_ rule: AgentWatchRule) throws -> [AgentWatchRule] {
+        try withWatchLock {
+            var existing = try readWatches().filter { $0.id != rule.id }
+            existing.append(rule)
+            try writeWatches(existing)
+            return existing
+        }
+    }
+
     public func removeWatch(id: String) throws -> [AgentWatchRule] {
-        var existing = loadWatches()
-        existing.removeAll { $0.id == id }
-        try saveWatches(existing)
-        return existing
+        try removeWatches(ids: [id]).remaining
+    }
+
+    public func removeExistingWatch(id: String) throws -> Bool {
+        try removeWatches(ids: [id]).removed
+    }
+
+    @discardableResult
+    func removeWatches(ids: Set<String>) throws -> (remaining: [AgentWatchRule], removed: Bool) {
+        try withWatchLock {
+            let existing = try readWatches()
+            let remaining = existing.filter { !ids.contains($0.id) }
+            let changed = remaining.count != existing.count
+            if changed { try writeWatches(remaining) }
+            return (remaining, changed)
+        }
     }
 
     public func readComputeUsageCache() -> [String: CachedRunComputeUsage] {
@@ -251,7 +280,12 @@ public struct AgentEventBus: Sendable {
 
     public func readDiagnostics(forRunID runID: String) -> BuildFailureDiagnostics? {
         guard let data = try? Data(contentsOf: diagnosticsFileURL(forRunID: runID)) else { return nil }
-        return try? Self.makeDecoder().decode(BuildFailureDiagnostics.self, from: data)
+        let result = try? Self.makeDecoder().decode(BuildFailureDiagnostics.self, from: data)
+        return result?.runID == runID ? result : nil
+    }
+
+    func removeDiagnostics(forRunID id: String) {
+        try? FileManager.default.removeItem(at: diagnosticsFileURL(forRunID: id))
     }
 
     public func readAllDiagnostics() -> [String: BuildFailureDiagnostics] {

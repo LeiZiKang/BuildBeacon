@@ -31,57 +31,21 @@ public final class ASCClient: Sendable {
         runsPerProduct: Int = 5,
         now: Date = Date()
     ) async throws -> [CloudBuildRun] {
+        try await pollProducts(credentials: credentials, runsPerProduct: runsPerProduct, now: now).values()
+    }
+
+    func pollProducts(credentials: ASCCredentials, runsPerProduct: Int = 5, now: Date = Date()) async throws -> ProviderBatch {
         let token = try ASCJWTGenerator.makeToken(credentials: credentials, now: now)
         let products = try await fetchProducts(token: token)
-        guard !products.isEmpty else { return [] }
-
-        enum ProductFetchOutcome: Sendable {
-            case success([CloudBuildRun])
-            case notFound
-            case failure(Error)
-        }
-
-        let outcomes = await withTaskGroup(of: ProductFetchOutcome.self) { group in
-            for product in products {
-                group.addTask { [self] in
-                    let iconURL = await self.fetchAppIconURL(appID: product.appID, token: token)
-                    let enriched = ASCProduct(id: product.id, name: product.name, appID: product.appID, appIconURL: iconURL)
-                    do {
-                        let runs = try await self.fetchBuildRuns(for: enriched, limit: runsPerProduct, token: token)
-                        return .success(runs)
-                    } catch ASCClientError.httpError(404, _) {
-                        return .notFound
-                    } catch {
-                        return .failure(error)
-                    }
-                }
-            }
-            var collected: [ProductFetchOutcome] = []
-            for await outcome in group {
-                collected.append(outcome)
-            }
-            return collected
-        }
-
-        var allRuns: [CloudBuildRun] = []
-        var succeededCount = 0
-        var firstError: Error?
-        for outcome in outcomes {
-            switch outcome {
-            case .success(let runs):
-                succeededCount += 1
-                allRuns.append(contentsOf: runs)
-            case .notFound:
-                continue
-            case .failure(let error):
-                if firstError == nil { firstError = error }
+        return try await ProviderBatch.collect(products, id: { $0.id }) { [self] product in
+            let icon = await fetchAppIconURL(appID: product.appID, token: token)
+            let enriched = ASCProduct(id: product.id, name: product.name, appID: product.appID, appIconURL: icon)
+            do {
+                return try await fetchBuildRuns(for: enriched, limit: runsPerProduct, token: token)
+            } catch ASCClientError.httpError(404, _) {
+                throw ProviderBatch.Disappeared()
             }
         }
-
-        if succeededCount == 0, let firstError {
-            throw firstError
-        }
-        return allRuns
     }
 
     /// Fetches all Xcode Cloud products visible to the API key, sorted alphabetically by name.
@@ -217,7 +181,11 @@ public final class ASCClient: Sendable {
             }
         }
 
-        return envelope.data.map { raw in
+        return try envelope.data.map { raw in
+            if raw.attributes.executionProgress?.uppercased() == "COMPLETE",
+               !["SUCCEEDED", "CANCELED", "SKIPPED", "FAILED", "ERRORED"].contains(raw.attributes.completionStatus?.uppercased() ?? "") {
+                throw ASCClientError.decodingFailed("Unrecognized completion status for run \(raw.id)")
+            }
             let workflowID = raw.relationships?.workflow?.data?.id
             let branchID = raw.relationships?.sourceBranchOrTag?.data?.id
             let workflowName = workflowID.flatMap { workflows[$0] } ?? "Xcode Cloud"

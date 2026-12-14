@@ -275,6 +275,7 @@ struct GitHubSettingsTab: View {
                 var updated = store.preferences
                 updated[keyPath: keyPath] = newValue
                 store.savePreferences(updated)
+                triggerRefreshIfLive()
             }
         )
     }

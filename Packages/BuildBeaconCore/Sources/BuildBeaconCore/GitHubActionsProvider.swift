@@ -94,54 +94,21 @@ public final class GitHubActionsProvider: Sendable {
         for repos: [String],
         runsPerRepo: Int = 5
     ) async throws -> [CloudBuildRun] {
+        try await pollRepositories(repos, runsPerRepo: runsPerRepo).values()
+    }
+
+    func pollRepositories(_ repos: [String], runsPerRepo: Int = 5) async throws -> ProviderBatch {
         let normalized = Self.uniqueNormalizedRepos(repos)
-        guard !normalized.isEmpty else { return [] }
+        guard !normalized.isEmpty else { return ProviderBatch() }
         guard let ghPath = GitHubChecksProvider.locateGHExecutable() else {
             throw GitHubChecksError.ghNotInstalled
         }
-
-        enum RepoOutcome: Sendable {
-            case success([CloudBuildRun])
-            case failure(Error)
-        }
-
         let perPage = max(1, min(runsPerRepo, 30))
-        let outcomes = await withTaskGroup(of: RepoOutcome.self) { group in
-            for repo in normalized {
-                group.addTask { [self] in
-                    let path = "repos/\(repo)/actions/runs?per_page=\(perPage)"
-                    do {
-                        let data = try await self.processRunner.runProcess(executable: ghPath, arguments: ["api", path])
-                        let runs = try Self.decodeWorkflowRuns(from: data, repoFullName: repo)
-                        return .success(runs)
-                    } catch {
-                        return .failure(error)
-                    }
-                }
-            }
-            var collected: [RepoOutcome] = []
-            for await outcome in group {
-                collected.append(outcome)
-            }
-            return collected
+        return try await ProviderBatch.collect(normalized, id: { Self.projectID(for: $0) }) { [self] repo in
+            let path = "repos/\(repo)/actions/runs?per_page=\(perPage)"
+            let data = try await processRunner.runProcess(executable: ghPath, arguments: ["api", path])
+            return try Self.decodeWorkflowRuns(from: data, repoFullName: repo)
         }
-
-        var allRuns: [CloudBuildRun] = []
-        var succeeded = 0
-        var firstError: Error?
-        for outcome in outcomes {
-            switch outcome {
-            case .success(let runs):
-                succeeded += 1
-                allRuns.append(contentsOf: runs)
-            case .failure(let error):
-                if firstError == nil { firstError = error }
-            }
-        }
-        if succeeded == 0, let firstError {
-            throw firstError
-        }
-        return allRuns
     }
 
     /// Fetches deeper GitHub Actions run history for a single repository in ProjectDetailView.
