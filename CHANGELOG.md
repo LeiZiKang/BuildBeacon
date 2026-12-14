@@ -3,15 +3,21 @@
 All notable changes to BuildBeacon are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.6.4] — 2026-12-15
 
 ### Added
-- Filter multiple projects by provider and project ID in the main window and the inline menu bar picker. Search and status filters apply to the same selection in both views.
+- Select one or more projects in the main window or menu bar. Search and status filters follow the same selection in both views. Use Active Only to select projects with builds in progress.
+- Identify Xcode Cloud and GitHub Actions projects by their source badges, even when they share a name.
+- Drag the bottom edge of the menu bar popover to resize it. BuildBeacon remembers the height. Double-click the edge to reset it.
 
 ### Fixed
-- Align tab counts with matching runs, clear removed projects and refresh run details on state changes.
-- Retain stale rows only for failed projects, discard superseded refreshes and preserve compute estimates across snapshot writes.
-- Keep CLI watch updates consistent across processes, clean up temporary waits and reject invalid options and non-failed diagnostic requests.
+- Ignore late App Store Connect responses after key rotation so an old authorization error cannot mark a healthy project as expired.
+- Count matching runs consistently, clear removed projects from filters, and update open build details when a run finishes.
+- Keep cached builds visible for projects that fail to refresh, flag stale data, and preserve compute estimates across snapshot updates.
+- Clean up temporary CLI watches on completion and timeout, preserve concurrent watch updates, and reject invalid options and diagnostic requests for successful builds.
+
+### Changed
+- Build and release directly from the native Xcode 26 project, with version checks across Debug and Release configurations.
 
 ## [0.6.3] — 2026-12-12
 
