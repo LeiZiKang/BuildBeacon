@@ -220,6 +220,22 @@ final class GitHubActionsProviderTests: XCTestCase {
         XCTAssertTrue(DashboardSummary.from(runs: [ghaFailed, xcSuccess]).prefersGitHubGlyph)
     }
 
+    func testGitHubProcessInheritsHomeForAuthentication() async throws {
+        let expected = try XCTUnwrap(ProcessInfo.processInfo.environment["HOME"])
+        let output = try await GitHubChecksProvider().runProcess(
+            executable: "/usr/bin/printenv", arguments: ["HOME"]
+        )
+        XCTAssertTrue(String(decoding: output, as: UTF8.self).trimmingCharacters(in: .newlines) == expected)
+    }
+
+    func testChildCommandRespectsExplicitHookEnvironment() async throws {
+        let output = try await ChildCommand.run(
+            "/usr/bin/printenv", arguments: ["BUILDBEACON_EVENT"],
+            environment: ["BUILDBEACON_EVENT": "synthetic"]
+        )
+        XCTAssertEqual(String(decoding: output, as: UTF8.self), "synthetic\n")
+    }
+
     func testRunProcessHandlesLargeOutputOverPipeBufferWithoutDeadlock() async throws {
         let runner = GitHubChecksProvider()
         let data = try await runner.runProcess(
