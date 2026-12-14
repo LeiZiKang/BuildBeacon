@@ -15,7 +15,7 @@ set -euo pipefail
 #   ./scripts/release-local.sh --republish 0.5.7  # Re-package & upload an already-bumped version tag
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT_YML="$ROOT/Apps/macOS/project.yml"
+PROJECT="$ROOT/Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj"
 NOTARY_PROFILE="${BUILD_BEACON_NOTARY_PROFILE:-buildbeacon-notary}"
 SIGN_IDENTITY="${BUILD_BEACON_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { print $2; exit }')}"
 REPO_SLUG="${BUILD_BEACON_REPO_SLUG:-LeiZiKang/BuildBeacon}"
@@ -43,23 +43,12 @@ TAG="v${VERSION}"
 cd "$ROOT"
 
 if [[ "$REPUBLISH" -eq 0 ]]; then
-  CURRENT_BUILD=$(awk '/CURRENT_PROJECT_VERSION:/ { gsub(/"/, "", $2); print $2 }' "$PROJECT_YML")
-  NEXT_BUILD=$((CURRENT_BUILD + 1))
-  echo "==> Bumping version to ${VERSION} (build ${NEXT_BUILD})"
-  python3 - "$PROJECT_YML" "$VERSION" "$NEXT_BUILD" <<'PY'
-import re, sys
-path, ver, build = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(path, "r", encoding="utf-8").read()
-text = re.sub(r'MARKETING_VERSION:\s*"[^"]+"', f'MARKETING_VERSION: "{ver}"', text)
-text = re.sub(r'CURRENT_PROJECT_VERSION:\s*"[^"]+"', f'CURRENT_PROJECT_VERSION: "{build}"', text)
-open(path, "w", encoding="utf-8").write(text)
-PY
+  BUILD_NUM=$(python3 scripts/project-version.py "$PROJECT" --bump "$VERSION")
+else
+  BUILD_NUM=$(python3 scripts/project-version.py "$PROJECT" --expect "$VERSION")
 fi
-
-BUILD_NUM=$(awk '/CURRENT_PROJECT_VERSION:/ { gsub(/"/, "", $2); print $2 }' "$PROJECT_YML")
 echo "==> Local Notarized Universal Release: ${TAG} (build ${BUILD_NUM})"
 
-(cd "$ROOT/Apps/macOS" && xcodegen generate)
 (cd "$ROOT/Packages/BuildBeaconCore" && swift test)
 
 echo "--> Building Universal CLI (arm64 + x86_64)"

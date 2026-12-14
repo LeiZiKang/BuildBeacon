@@ -13,7 +13,7 @@ set -euo pipefail
 #   ./scripts/ship.sh 0.3.0 --dry-run    # Print planned actions without mutating files
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT_YML="$ROOT/Apps/macOS/project.yml"
+PROJECT="$ROOT/Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj"
 CLI_INSTALL_PATH="${BUILD_BEACON_CLI_PATH:-$HOME/.local/bin/buildbeacon}"
 APP_INSTALL_PATH="${BUILD_BEACON_APP_PATH:-/Applications/BuildBeacon.app}"
 
@@ -58,23 +58,13 @@ cd "$ROOT"
 echo "==> BuildBeacon Unified Ship (local + public)"
 
 if [[ -n "$VERSION" ]]; then
-  CURRENT_BUILD=$(awk '/CURRENT_PROJECT_VERSION:/ { gsub(/"/, "", $2); print $2 }' "$PROJECT_YML")
-  NEXT_BUILD=$((CURRENT_BUILD + 1))
-  echo "--> Bumping version to ${VERSION} (build ${NEXT_BUILD})"
-  if [[ "$DRY_RUN" -eq 0 ]]; then
-    python3 - "$PROJECT_YML" "$VERSION" "$NEXT_BUILD" <<'PY'
-import re, sys
-path, ver, build = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(path, "r", encoding="utf-8").read()
-text = re.sub(r'MARKETING_VERSION:\s*"[^"]+"', f'MARKETING_VERSION: "{ver}"', text)
-text = re.sub(r'CURRENT_PROJECT_VERSION:\s*"[^"]+"', f'CURRENT_PROJECT_VERSION: "{build}"', text)
-open(path, "w", encoding="utf-8").write(text)
-PY
+  VERSION_ARGS=("$PROJECT" --bump "$VERSION")
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    VERSION_ARGS+=(--dry-run)
   fi
+  NEXT_BUILD=$(python3 scripts/project-version.py "${VERSION_ARGS[@]}")
+  echo "--> Bumping version to ${VERSION} (build ${NEXT_BUILD})"
 fi
-
-echo "--> Generating Xcode project via XcodeGen"
-run bash -c "cd '$ROOT/Apps/macOS' && xcodegen generate"
 
 echo "--> Running BuildBeaconCore unit tests"
 run bash -c "cd '$ROOT/Packages/BuildBeaconCore' && swift test"
