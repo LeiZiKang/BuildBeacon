@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Ignore late App Store Connect responses after key rotation so an old authorization error cannot mark a healthy project as expired.
 - Count matching runs consistently, clear removed projects from filters, and update open build details when a run finishes.
 - Keep cached builds visible for projects that fail to refresh, flag stale data, and preserve compute estimates across snapshot updates.
+- Preserve the existing GitHub CLI login when refreshing Actions and Checks, including when BuildBeacon starts from Finder.
 - Clean up temporary CLI watches on completion and timeout, preserve concurrent watch updates, and reject invalid options and diagnostic requests for successful builds.
 
 ### Changed
