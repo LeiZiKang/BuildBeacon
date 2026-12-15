@@ -1,10 +1,11 @@
 name: Sign the BuildBeacon 0.6.4 update
 on:
   push:
-    branches: ['release/sign-v0.6.4-9499f76299d2']
+    branches: ['release/sign-v0.6.4-9499f76299d2-draft']
 
 permissions:
-  contents: read
+  # Draft release downloads require push access. Only the GET step receives the token.
+  contents: write
 
 jobs:
   sign:
