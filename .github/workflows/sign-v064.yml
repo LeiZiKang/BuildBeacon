@@ -1,0 +1,50 @@
+name: Sign the BuildBeacon 0.6.4 update
+on:
+  push:
+    branches: ['release/sign-v0.6.4-9499f76299d2']
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.event.created && github.repository == 'LeiZiKang/BuildBeacon' && github.actor == 'LeiZiKang'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the notarized release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/LeiZiKang/BuildBeacon/releases/assets/882420853 \
+            -H 'Accept: application/octet-stream' > BuildBeacon.zip
+          echo '9499f76299d2b2cfd21d153a4d39c8b0f476b6fb9a058ed9714b103dd07ec76a  BuildBeacon.zip' | sha256sum --check
+
+      - name: Sign only the verified archive and check against the embedded public key
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          node <<'JS'
+          const crypto = require('node:crypto');
+          const archive = require('node:fs').readFileSync('BuildBeacon.zip');
+          if (crypto.createHash('sha256').update(archive).digest('hex') !== '9499f76299d2b2cfd21d153a4d39c8b0f476b6fb9a058ed9714b103dd07ec76a') {
+            throw new Error('Archive mismatch');
+          }
+          const seed = Buffer.from(process.env.SPARKLE_ED_PRIVATE_KEY || '', 'base64');
+          if (seed.length !== 32) throw new Error('Expected a Sparkle Ed25519 seed');
+          const signingKey = crypto.createPrivateKey({
+            key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]),
+            format: 'der', type: 'pkcs8'
+          });
+          const publicKey = crypto.createPublicKey({
+            key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'),
+                                Buffer.from('0oUiautz621Wm9rntdyX3veUqRBWxcwCk2zQUmDKnXQ=', 'base64')]),
+            format: 'der', type: 'spki'
+          });
+          const signature = crypto.sign(null, archive, signingKey);
+          if (!crypto.verify(null, archive, publicKey, signature)) {
+            throw new Error('Signature does not match the release public key');
+          }
+          console.log('SparkleEdSignature=' + signature.toString('base64'));
+          JS
