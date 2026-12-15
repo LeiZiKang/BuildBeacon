@@ -6,6 +6,21 @@
     <description>Signed Sparkle 2 automatic updates for BuildBeacon (macOS 15+).</description>
     <language>en</language>
     <item>
+      <title>Version 0.6.4</title>
+      <pubDate>Tue, 15 Dec 2026 00:11:39 GMT</pubDate>
+      <sparkle:version>25</sparkle:version>
+      <sparkle:shortVersionString>0.6.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.6.4</link>
+      <description><![CDATA[<ul><li>Select one or more projects in the main window or menu bar. Search and status filters follow the same selection in both views. Use Active Only to select projects with builds in progress.</li><li>Identify Xcode Cloud and GitHub Actions projects by their source badges, even when they share a name.</li><li>Drag the bottom edge of the menu bar popover to resize it. BuildBeacon remembers the height. Double-click the edge to reset it.</li><li>Ignore late App Store Connect responses after key rotation so an old authorization error cannot mark a healthy project as expired.</li><li>Count matching runs consistently, clear removed projects from filters, and update open build details when a run finishes.</li><li>Keep cached builds visible for projects that fail to refresh, flag stale data, and preserve compute estimates across snapshot updates.</li><li>Preserve the existing GitHub CLI login when refreshing Actions and Checks, including when BuildBeacon starts from Finder.</li><li>Clean up temporary CLI watches on completion and timeout, preserve concurrent watch updates, and reject invalid options and diagnostic requests for successful builds.</li><li>Build and release directly from the native Xcode 26 project, with version checks across Debug and Release configurations.</li></ul>]]></description>
+      <enclosure
+        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.6.4/BuildBeacon-v0.6.4-macOS.zip"
+        sparkle:edSignature="eYru9bjISjZQ5r3/e7jvVkgMhwx0riW9ZHNjnv5BpuVAMMO7aT3jU6LAlneqkG3v2A9VUgeQnfPt3KLGYLCWDw=="
+        length="5905570"
+        type="application/octet-stream"
+      />
+    </item>
+    <item>
       <title>Version 0.6.3</title>
       <pubDate>Fri, 11 Dec 2026 17:01:59 GMT</pubDate>
       <sparkle:version>24</sparkle:version>
@@ -137,21 +152,6 @@
         url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.8/BuildBeacon-v0.5.8-macOS.zip"
         sparkle:edSignature="rvru4TrAWLw/ag55GEQUFFd9ESmBwiyxo0ytZA2UtP+Jdovme5dxH6dkZt/ZRx6oIldAF1lGNxRxMHo/9q5oDQ=="
         length="4017105"
-        type="application/octet-stream"
-      />
-    </item>
-    <item>
-      <title>Version 0.5.7</title>
-      <pubDate>Thu, 10 Dec 2026 18:14:14 GMT</pubDate>
-      <sparkle:version>15</sparkle:version>
-      <sparkle:shortVersionString>0.5.7</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/LeiZiKang/BuildBeacon/releases/tag/v0.5.7</link>
-      <description><![CDATA[<ul><li><strong>Native AppKit Menu Bar (<code>NSStatusItem</code> + <code>NSPopover</code>)</strong>: Replaced SwiftUI <code>MenuBarExtra(isInserted:)</code> with <code>StatusBarController</code> and dispatched AppKit presentation updates asynchronously off SwiftUI view transactions, fixing a macOS 27 <code>AppKitWindowController.updateRootHost</code> ↔ <code>AppGraph.graphDidChange</code> stack-overflow crash when launching macOS 15 SDK-linked CI builds in the foreground.</li></ul>]]></description>
-      <enclosure
-        url="https://github.com/LeiZiKang/BuildBeacon/releases/download/v0.5.7/BuildBeacon-v0.5.7-macOS.zip"
-        sparkle:edSignature="esgNSTdQITXr5O+2VhaeQcaYS/y0h0NEjRvJ4DxacfWotDi3VRD0aDzLa01It/MaKwF0XF+aRv7EOflY6p19Dw=="
-        length="4013697"
         type="application/octet-stream"
       />
     </item>
