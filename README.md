@@ -6,7 +6,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [Website](https://leizikang.github.io/BuildBeacon/) · [Usage Guide](https://leizikang.github.io/BuildBeacon/guide.html) · [Changelog](CHANGELOG.md)
 
-**A free, MIT-licensed, 100% local macOS monitor for Xcode Cloud across every app in your team.**
+**A free, MITNC-1.1-licensed, 100% local macOS monitor for Xcode Cloud across every app in your team.**
 
 > **Interactive Web Preview:** https://leizikang.github.io/BuildBeacon/ · **Step-by-Step Guide:** https://leizikang.github.io/BuildBeacon/guide.html
 
@@ -157,6 +157,6 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT + No Capture License (`MITNC-1.1`) — see [LICENSE](LICENSE).
 
 *BuildBeacon is an independent open-source project and is not affiliated with Apple Inc.*

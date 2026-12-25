@@ -1,9 +1,9 @@
 # BuildBeacon
 
-> Free, MIT-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud builds across every app in an Apple Developer team — with a live animated Dock icon, single-column Editorial wallboard, project run history, and zero-token coding-agent wakeup CLI & Skill.
+> Free, MITNC-1.1-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud builds across every app in an Apple Developer team — with a live animated Dock icon, single-column Editorial wallboard, project run history, and zero-token coding-agent wakeup CLI & Skill.
 
 ## Key Facts
-- **License & Price**: Free & open-source under the MIT License (no subscriptions, no paid tiers, no telemetry, no relay servers).
+- **License & Price**: Free & source-available under the MITNC-1.1 License (no subscriptions, no paid tiers, no telemetry, no relay servers).
 - **Platform**: macOS 15.0+ Universal (`arm64` Apple Silicon & `x86_64` Intel), Apple Developer ID signed & notarized.
 - **Tech Stack**: Pure Swift 6 + SwiftUI + AppKit (`BuildBeacon.app`), SwiftPM core (`BuildBeaconCore`), companion CLI (`buildbeacon`), Sparkle 2 + Ed25519 automatic updates via GitHub Pages `appcast.xml`.
 - **Official Links**:

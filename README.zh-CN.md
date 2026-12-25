@@ -6,7 +6,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [在线官网](https://leizikang.github.io/BuildBeacon/) · [使用指南](https://leizikang.github.io/BuildBeacon/guide.html) · [更新日志](CHANGELOG.md)
 
-**免费、MIT 开源、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
+**免费、MITNC-1.1、100% 本机运行的 macOS Xcode Cloud 多项目构建监视器。**
 
 > **在线交互预览：** https://leizikang.github.io/BuildBeacon/ · **完整上手指南：** https://leizikang.github.io/BuildBeacon/guide.html
 
@@ -123,6 +123,6 @@ ln -sfn "$(pwd)/skills/buildbeacon" ~/.codex/skills/buildbeacon
 
 ## 开源协议
 
-MIT License — 详见 [LICENSE](LICENSE)。
+MIT + No Capture License (`MITNC-1.1`) — 详见 [LICENSE](LICENSE)。
 
 *BuildBeacon 为独立开源项目，与 Apple Inc. 无关。*
