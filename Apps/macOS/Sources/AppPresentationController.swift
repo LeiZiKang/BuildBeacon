@@ -56,6 +56,7 @@ final class AppPresentationDelegate: NSObject, NSApplicationDelegate {
         fallbackSettingsContentBuilder: @escaping () -> AnyView
     ) {
         self.store = store
+        ProjectIconStore.shared.syncCustomEmojis(store.preferences.customProjectIcons)
         // Keep BuildBeaconCore's preferences aligned with the resolved kit mode on first launch.
         let resolvedAppMode = AppDisplayMode(kitMode: engine.displayMode)
         if store.preferences.displayMode != resolvedAppMode {

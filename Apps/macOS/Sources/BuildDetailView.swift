@@ -255,6 +255,11 @@ struct BuildDetailView: View {
 
     @ViewBuilder
     private func detailBody(_ detail: BuildRunDetail) -> some View {
+        let summary = detail.rawSummary?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if detail.actions.isEmpty && detail.issues.isEmpty && detail.testFailures.isEmpty && summary?.isEmpty != false {
+            emptyDetailCard
+        }
+
         if !detail.actions.isEmpty {
             BuildActionTimelineCard(
                 actions: detail.actions,
@@ -283,7 +288,7 @@ struct BuildDetailView: View {
             )
         }
 
-        if let raw = detail.rawSummary?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+        if let raw = summary, !raw.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("OUTPUT SUMMARY")
                     .font(.system(size: 10, weight: .semibold))

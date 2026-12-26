@@ -70,6 +70,7 @@ struct BuildBeaconApp: App {
                             updater: sparkle,
                             launchAtLogin: loginController
                         )
+                        .registerSceneOpeners(with: delegate)
                     )
                 }
             )
@@ -84,7 +85,6 @@ struct BuildBeaconApp: App {
                 navigation: navigation,
                 delegate: appDelegate
             )
-            .registerSceneOpeners(with: appDelegate)
         }
         .defaultSize(width: 660, height: 600)
         .defaultLaunchBehavior(initialOpensMainWindowOnLaunch ? .presented : .suppressed)
@@ -116,6 +116,7 @@ struct BuildBeaconApp: App {
                 onOpenSettings: { delegate.presentSettingsWindow() },
                 onCheckForUpdates: { updater.checkForUpdates() }
             )
+            .registerSceneOpeners(with: delegate)
         )
     }
 

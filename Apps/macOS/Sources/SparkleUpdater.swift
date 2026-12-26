@@ -11,12 +11,16 @@ final class SparkleUpdater {
     var canCheckForUpdates: Bool
     var automaticallyChecksForUpdates: Bool {
         didSet {
-            updaterController?.updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
+            if let updater = updaterController?.updater, updater.automaticallyChecksForUpdates != automaticallyChecksForUpdates {
+                updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
+            }
         }
     }
     var automaticallyDownloadsUpdates: Bool {
         didSet {
-            updaterController?.updater.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
+            if let updater = updaterController?.updater, updater.automaticallyDownloadsUpdates != automaticallyDownloadsUpdates {
+                updater.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
+            }
         }
     }
     var lastUpdateCheckDate: Date?
@@ -50,6 +54,17 @@ final class SparkleUpdater {
         self.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
         self.automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
         self.lastUpdateCheckDate = updater.lastUpdateCheckDate
+
+        updater.publisher(for: \.automaticallyChecksForUpdates, options: [.new])
+            .merge(with: updater.publisher(for: \.automaticallyDownloadsUpdates, options: [.new]))
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                // Read both current values so a queued notification cannot undo a newer toggle.
+                guard let self, let updater = self.updaterController?.updater else { return }
+                self.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
+                self.automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
+            }
+            .store(in: &cancellables)
 
         updater.publisher(for: \.canCheckForUpdates)
             .receive(on: RunLoop.main)
