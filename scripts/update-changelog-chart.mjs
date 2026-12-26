@@ -23,18 +23,19 @@ function readGitDates() {
   return raw ? raw.split(/\r?\n/).filter(Boolean) : [];
 }
 
-function readMilestones() {
-  const map = new Map();
+function readReleases() {
+  const milestones = new Map();
+  const versions = new Set();
   const clPath = path.join(root, "CHANGELOG.md");
-  if (!fs.existsSync(clPath)) return map;
-  for (const line of fs.readFileSync(clPath, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^## \[([^\]]+)\]\s*[—–-]\s*(\d{4}-\d{2}-\d{2})/);
-    if (m) {
-      const label = m[1].startsWith("v") ? m[1] : `v${m[1]}`;
-      map.set(m[2], map.has(m[2]) ? `${map.get(m[2])} / ${label}` : label);
-    }
+  const changelog = fs.existsSync(clPath) ? fs.readFileSync(clPath, "utf8") : "";
+  for (const line of changelog.split(/\r?\n/)) {
+    const m = line.match(/^## \[v?(\d[^\]]*)\](?:\s*[—–-]\s*(\d{4}-\d{2}-\d{2}))?/);
+    if (!m || versions.has(m[1])) continue;
+    versions.add(m[1]);
+    const date = m[2];
+    if (date) milestones.set(date, [milestones.get(date), `v${m[1]}`].filter(Boolean).join(" / "));
   }
-  return map;
+  return { milestones, totalReleases: versions.size };
 }
 
 function addDays(ymd, delta) {
@@ -60,11 +61,11 @@ const firstDate = sortedUnique[0];
 const latestDate = sortedUnique[sortedUnique.length - 1];
 const totalCommits = dates.length;
 const activeDays = sortedUnique.length;
-const milestones = readMilestones();
+const { milestones, totalReleases } = readReleases();
 
 const span = diffDays(firstDate, latestDate) + 1;
 const windowDays = Math.max(14, Math.min(30, span));
-const startDate = span >= windowDays ? addDays(latestDate, -(windowDays - 1)) : firstDate;
+const startDate = addDays(latestDate, -(windowDays - 1));
 
 let running = 0;
 for (const [d, c] of counts.entries()) {
@@ -149,7 +150,7 @@ fs.writeFileSync(outSvg, svg, "utf8");
 if (fs.existsSync(path.dirname(outJson))) {
   fs.writeFileSync(
     outJson,
-    JSON.stringify({ generatedAt: new Date().toISOString().slice(0, 10), startDate, latestDate, totalCommits, activeDays, windowDays, days }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: new Date().toISOString().slice(0, 10), startDate, latestDate, totalCommits, activeDays, totalReleases, windowDays, days }, null, 2) + "\n",
     "utf8"
   );
 }
