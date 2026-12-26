@@ -43,6 +43,9 @@
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
+      chartBars: "Commits",
+      chartLine: "Cumulative",
+      chartDot: "Release",
       cl057:
         "Replaced SwiftUI MenuBarExtra with a native AppKit NSStatusItem + NSPopover controller to eliminate foreground launch recursion crashes on macOS 27.",
       cl056:
@@ -107,6 +110,9 @@
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
+      chartBars: "提交次数",
+      chartLine: "累计提交",
+      chartDot: "版本发布",
       cl057:
         "将 SwiftUI MenuBarExtra 替换为原生 AppKit NSStatusItem + NSPopover 控制器并异步派发呈现更新，彻底解决 macOS 27 前台启动时的 AppGraph 递归闪退。",
       cl056:
@@ -510,6 +516,9 @@
   const $langBtn = document.getElementById("langToggle");
   const $themeBtn = document.getElementById("themeToggle");
 
+  const chart = document.getElementById("cadenceChart");
+  let cadenceData;
+
   function applyLang(lang) {
     const dict = I18N[lang] || I18N.en;
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
@@ -519,6 +528,7 @@
     });
     if ($langBtn) $langBtn.textContent = lang === "zh" ? "EN" : "中文";
     localStorage.setItem("bb_lang", lang);
+    if (cadenceData) renderCadence(cadenceData);
   }
 
   function applyTheme(theme) {
@@ -540,42 +550,88 @@
   applyTheme(localStorage.getItem("bb_theme") || "dark");
   applyLang(localStorage.getItem("bb_lang") || "en");
 
-  // Render Update Cadence Chart from docs/changelog-activity.json
-  fetch("changelog-activity.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      const el = document.getElementById("cadenceChart");
-      if (!el || !data || !Array.isArray(data.weeks)) return;
-      const weeks = data.weeks.slice(-16);
-      const maxCount = Math.max(1, ...weeks.map((w) => w.commits || 0));
-      const barW = 28;
-      const gap = 10;
-      const chartH = 72;
-      const totalW = weeks.length * (barW + gap);
-      const bars = weeks
-        .map((w, i) => {
-          const c = w.commits || 0;
-          const h = Math.max(4, Math.round((c / maxCount) * (chartH - 12)));
-          const x = i * (barW + gap);
-          const y = chartH - h;
-          const fill = c > 0 ? "var(--running)" : "var(--border-strong)";
-          return `<g>
-            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${fill}" opacity="${c > 0 ? 0.85 : 0.45}">
-              <title>${w.week || w.label}: ${c} commits</title>
-            </rect>
-            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="ui-monospace, monospace">${c}</text>
-          </g>`;
-        })
-        .join("");
+  // Build SVG nodes directly so dates and milestone names stay plain text.
+  function svgNode(tag, attrs, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text != null) node.textContent = text;
+    return node;
+  }
 
-      el.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
-          <span style="font-size:12px;font-weight:600;">Commit &amp; Release Activity</span>
-          <span class="mono" style="font-size:11px;color:var(--text-3);">${data.totalCommits || ""} commits · ${data.totalReleases || ""} releases</span>
-        </div>
-        <svg viewBox="0 0 ${Math.max(totalW, 120)} ${chartH + 22}" width="100%" height="${chartH + 22}" role="img" aria-label="Weekly commit activity">
-          ${bars}
-        </svg>`;
+  function renderCadence(data) {
+    const daily = Array.isArray(data.days);
+    const days = daily ? data.days : data.weeks;
+    if (!chart || !Array.isArray(days) || !days.length) return;
+
+    const zh = document.documentElement.lang === "zh-CN";
+    const releases = data.totalReleases;
+    const summary = zh
+      ? `${data.totalCommits || 0} 次提交 · ${data.activeDays || 0} 个活跃日${releases ? " · " + releases + " 次发布" : ""}`
+      : `${data.totalCommits || 0} commits · ${data.activeDays || 0} active days${releases ? " · " + releases + " releases" : ""}`;
+    chart.hidden = false;
+    document.getElementById("cadenceSummary").textContent = summary;
+    const svg = chart.querySelector("svg");
+    const label = zh ? (daily ? "每日提交与累计趋势" : "每周提交与累计趋势")
+      : (daily ? "Daily commits and cumulative trend" : "Weekly commits and cumulative trend");
+    svg.setAttribute("aria-label", `${label} · ${summary}`);
+
+    // Older weekly snapshots only supplied per-period counts.
+    let total = 0;
+    const totals = days.map(d => (total = d.cumulative ?? total + (d.commits || 0)));
+    const maxCount = Math.max(1, ...days.map(d => d.commits || 0));
+    const maxTotal = Math.max(1, ...totals);
+    const width = chart.clientWidth;
+    if (width < 44) return;
+    // Reserve half a date label at either end, even on a narrow screen.
+    const step = Math.min(width / days.length, (width - 44) / Math.max(1, days.length - 1));
+    const barWidth = Math.min(32, step * 0.6);
+    const baseline = 108;
+    const points = [];
+    const markers = [];
+    const plot = document.createDocumentFragment();
+    plot.append(svgNode("line", { x1: 0, x2: width, y1: baseline, y2: baseline, stroke: "var(--border-strong)" }));
+
+    let lastTick = -Infinity;
+    days.forEach((d, i) => {
+      const commits = d.commits || 0;
+      const date = String(d.date || d.week || d.label || "");
+      const title = `${date}: ${commits} commits${d.milestone ? " · " + d.milestone : ""}`;
+      const x = width / 2 + (i - (days.length - 1) / 2) * step;
+      const height = Math.max(3, 84 * commits / maxCount);
+      const y = baseline - 92 * totals[i] / maxTotal;
+      points.push(`${x},${y}`);
+      const bar = svgNode("rect", {
+        x: x - barWidth / 2, y: baseline - height, width: barWidth, height, rx: 3,
+        fill: commits ? "var(--running)" : "var(--border-strong)", opacity: 0.8
+      });
+      bar.append(svgNode("title", {}, title));
+      plot.append(bar);
+      if (d.milestone) {
+        const dot = svgNode("circle", { cx: x, cy: y, r: 4, fill: "var(--succeeded)", stroke: "var(--surface-solid)", "stroke-width": 2 });
+        dot.append(svgNode("title", {}, title));
+        markers.push(dot);
+      }
+      if (x - lastTick >= 44 && (commits || i % Math.ceil(days.length / 6) === 0 || i === days.length - 1)) {
+        plot.append(svgNode("text", {
+          x, y: 128, "text-anchor": "middle", "font-size": 11, fill: "color-mix(in srgb, var(--text-3) 55%, var(--text))"
+        }, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(5) : date));
+        lastTick = x;
+      }
+    });
+    plot.append(svgNode("polyline", {
+      points: points.join(" "), fill: "none", stroke: "var(--succeeded)", "stroke-width": 2,
+      "stroke-linejoin": "round", "pointer-events": "none"
+    }), ...markers);
+    svg.replaceChildren(plot);
+  }
+
+  fetch("changelog-activity.json")
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!chart || !data) return;
+      cadenceData = data;
+      renderCadence(data);
+      new ResizeObserver(() => renderCadence(data)).observe(chart);
     })
     .catch(() => {});
 
