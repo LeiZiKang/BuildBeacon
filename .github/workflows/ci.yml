@@ -3,14 +3,23 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', 'assets/**', '*.md', 'LICENSE', 'skills/**']
   pull_request:
+    paths-ignore: ['docs/**', 'assets/**', '*.md', 'LICENSE', 'skills/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   core-tests:
     name: BuildBeaconCore Tests & CLI
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Check Swift source file sizes
+        run: ./scripts/check-swift-size.sh
       - name: Run BuildBeaconCore unit tests
         working-directory: Packages/BuildBeaconCore
         run: swift test
