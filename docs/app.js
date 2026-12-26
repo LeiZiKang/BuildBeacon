@@ -37,7 +37,7 @@
         "Drop a single read-only App Store Connect .p8 key to auto-discover every team app, or start zero-config with your local gh CLI.",
       f5Title: "Reactive Coding-Agent Wakeup",
       f5Body:
-        "Run buildbeacon wait --commit <sha> in background tasks so Claude Code, Codex, or Antigravity wake up the moment a build finishes.",
+        "Run `buildbeacon wait --commit <sha>` in the background to wake your coding agent when a build finishes. Inspect failures with `buildbeacon errors`.",
       f6Title: "100% Local & Auditable",
       f6Body:
         "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
@@ -104,7 +104,7 @@
         "导入一把只读 App Store Connect .p8 密钥自动发现团队所有项目，也可直接复用本机已登录的 gh CLI。",
       f5Title: "Coding Agent 响应式唤醒",
       f5Body:
-        "在后台任务执行 buildbeacon wait --commit <sha>，构建结束瞬间唤醒 Claude Code、Codex 或 Antigravity，且零密钥暴露。",
+        "在后台运行 `buildbeacon wait --commit <sha>`，构建结束时自动唤醒编码助手。用 `buildbeacon errors` 查看失败原因。",
       f6Title: "100% 本地与可审计",
       f6Body:
         "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
@@ -519,12 +519,27 @@
   const chart = document.getElementById("cadenceChart");
   let cadenceData;
 
+  // Only these three delimiters create elements. Everything else stays text.
+  function inlineText(text) {
+    const fragment = document.createDocumentFragment();
+    let start = 0;
+    for (const match of text.matchAll(/(`|\*\*|\*)(.+?)\1/g)) {
+      const [, mark, value] = match;
+      const node = document.createElement(mark === "`" ? "code" : mark === "**" ? "strong" : "em");
+      node.append(mark === "`" ? value : inlineText(value));
+      fragment.append(text.slice(start, match.index), node);
+      start = match.index + match[0].length;
+    }
+    fragment.append(text.slice(start));
+    return fragment;
+  }
+
   function applyLang(lang) {
-    const dict = I18N[lang] || I18N.en;
+    const dict = lang === "zh" ? I18N.zh : I18N.en;
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.dataset.i18n;
-      if (dict[key]) el.textContent = dict[key];
+      if (dict[key]) el.replaceChildren(inlineText(dict[key]));
     });
     if ($langBtn) $langBtn.textContent = lang === "zh" ? "EN" : "中文";
     localStorage.setItem("bb_lang", lang);
