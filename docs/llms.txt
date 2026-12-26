@@ -1,9 +1,9 @@
 # BuildBeacon
 
-> Free, MITNC-1.1-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud builds across every app in an Apple Developer team — with a live animated Dock icon, single-column Editorial wallboard, project run history, and zero-token coding-agent wakeup CLI & Skill.
+> BuildBeacon 0.6.5 is a free, source-available macOS app for monitoring Xcode Cloud and opt-in GitHub Actions across projects. The companion CLI reads the app’s local build data.
 
 ## Key Facts
-- **License & Price**: Free & source-available under the MITNC-1.1 License (no subscriptions, no paid tiers, no telemetry, no relay servers).
+- Free & source-available under the MIT + No Capture License (MITNC-1.1). See https://github.com/LeiZiKang/BuildBeacon/blob/main/LICENSE
 - **Platform**: macOS 15.0+ Universal (`arm64` Apple Silicon & `x86_64` Intel), Apple Developer ID signed & notarized.
 - **Tech Stack**: Pure Swift 6 + SwiftUI + AppKit (`BuildBeacon.app`), SwiftPM core (`BuildBeaconCore`), companion CLI (`buildbeacon`), Sparkle 2 + Ed25519 automatic updates via GitHub Pages `appcast.xml`.
 - **Official Links**:
@@ -13,18 +13,22 @@
   - Latest Download (GitHub Releases): https://github.com/LeiZiKang/BuildBeacon/releases/latest
   - Sparkle 2 Appcast Feed: https://leizikang.github.io/BuildBeacon/appcast.xml
 
-## Problem Solved
-Multi-project Apple developers maintaining iOS, watchOS, and macOS apps in parallel face two friction points:
-1. App Store Connect web requires switching apps one by one and expires sessions frequently.
-2. Xcode's Report Navigator only shows builds for the currently open workspace.
-3. AI coding agents (Claude Code, Codex, Antigravity / Gemini) waste tokens polling build status or risk credential exposure if given API keys directly.
+## Connect build providers
+- In Settings › ASC API, select an App Store Connect `.p8` key, click Test Connection, then Save to Keychain. Check Discovered Projects. The Keychain status card masks the Issuer ID and hides the private key.
+- In Settings › GitHub, opt into GitHub Actions CI/CD. Add an `owner/repo` or use Scan Repos to select repositories from the local authenticated `gh` account.
+- The separate Xcode Cloud fallback uses `gh repo list` and GitHub Checks when the ASC API is unconfigured or returns no builds. BuildBeacon stores no GitHub tokens.
 
-## Core Capabilities
-- **Live Animated Dock Icon & Dock-Only Default**: Runs in Dock-Only mode by default to keep the macOS menu bar clean; animates a spinning progress ring + active build count while builds run, then settles to emerald ✓ or coral ✕ with zero idle timer overhead. Optional Dock + Menu Bar or Menu Bar Only modes in Settings.
-- **Editorial Single-Column Wallboard**: Monochrome segmented filters (`All / Active / Failed`), accurate `running · queued` summary, real per-project App Icons, subtle 2px status accents, and instant `⌘F` search.
-- **Clickable Project Run History**: Drill into any project for success rate, average duration, 14-run health strip, workflow/status filters, and 1-click links to Xcode Cloud build logs.
-- **One Read-Only ASC Key or Zero-Config `gh` CLI**: Import a single read-only App Store Connect `.p8` key (stored exclusively in macOS Keychain; ES256 JWT signed locally via Apple CryptoKit) to auto-discover every Xcode Cloud product in your team, or start zero-config with your local authenticated `gh` CLI.
-- **Agent-Native Wakeup (`buildbeacon` CLI + Bundled Skill)**: `BuildBeacon.app` writes non-secret snapshots to `~/.buildbeacon/state.json` and completion events to `~/.buildbeacon/events.jsonl`. Agents run `buildbeacon status --json` or `buildbeacon wait --commit <sha>` (exit `0` on success, `1` on failure) for zero-token reactive wakeup without ever touching `.p8` credentials. Install the bundled skill via `npx skills add LeiZiKang/BuildBeacon --skill buildbeacon`.
+## Inspect builds
+- The Dock icon shows the active build count. Multi-project filtering works in the main window and resizable menu bar popover. Pin the window with ⇧⌘P.
+- Click a project header for run history or a build row for the interactive Build Detail View. Follow live actions, jobs and steps, inspect compiler errors, use Copy for Agent on failures, or choose Open to view the run in a browser.
+- Click the Xcode Cloud monthly compute budget strip to see daily estimates and project shares. Use Calibrate to enter actual usage from App Store Connect for the current cycle.
+
+## CLI and coding agents
+- Keep BuildBeacon.app running. `buildbeacon status --json` reads the snapshot in `~/.buildbeacon/state.json`. Check its timestamp and per-project freshness.
+- `buildbeacon errors` (alias `logs`) reads cached compiler errors, failed tests and failed jobs or steps. Use `--json` for structured output.
+- `buildbeacon wait --commit <sha>` waits for a matching build. Exit codes are 0 for success, 1 for failure or cancellation, 2 for invalid options and 124 for timeout. Failure events include diagnostics when available.
+- For `wait` and `errors`, `--project` accepts a display name or a GitHub Actions repository in `owner/repo` form.
+- Install the bundled skill with `npx skills add LeiZiKang/BuildBeacon --skill buildbeacon`.
 
 ## Security & Limits
 - **Privacy**: 100% local. Direct HTTPS connections to `api.appstoreconnect.apple.com` (or local `gh` CLI). Zero analytics, zero telemetry, zero third-party backend.

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BuildBeacon Guide — Setup, Workflow &amp; Coding-Agent Integration</title>
-  <meta name="description" content="Step-by-step guide to installing BuildBeacon (free, MITNC-1.1 source-available), connecting an App Store Connect API key or GitHub CLI, reading the live Dock icon, and waking up AI coding agents." />
+  <meta name="description" content="Set up BuildBeacon for Xcode Cloud and opt-in GitHub Actions, inspect build failures, and use the CLI. Free &amp; source-available (MITNC-1.1)." />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b0c0f" />
   <link rel="canonical" href="https://leizikang.github.io/BuildBeacon/guide.html" />
@@ -13,8 +13,8 @@
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="BuildBeacon" />
-  <meta property="og:title" content="BuildBeacon Usage Guide — Xcode Cloud Monitor & Coding-Agent CLI" />
-  <meta property="og:description" content="Go from download to live Xcode Cloud monitoring and zero-token coding-agent wakeup in under two minutes." />
+  <meta property="og:title" content="BuildBeacon Guide — Xcode Cloud, GitHub Actions &amp; CLI" />
+  <meta property="og:description" content="Connect Xcode Cloud, opt into GitHub Actions, and inspect failed builds in the app or with buildbeacon errors." />
   <meta property="og:url" content="https://leizikang.github.io/BuildBeacon/guide.html" />
   <meta property="og:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,8 +24,8 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@LeviLeiDev" />
   <meta name="twitter:creator" content="@LeviLeiDev" />
-  <meta name="twitter:title" content="BuildBeacon Usage Guide — Xcode Cloud Monitor & Coding-Agent CLI" />
-  <meta name="twitter:description" content="Install BuildBeacon, connect an App Store Connect .p8 key or gh CLI, and wake up Claude Code, Codex, or Antigravity when Xcode Cloud finishes." />
+  <meta name="twitter:title" content="BuildBeacon Guide — Xcode Cloud, GitHub Actions &amp; CLI" />
+  <meta name="twitter:description" content="Connect Xcode Cloud, opt into GitHub Actions, and inspect failed builds in the app or with buildbeacon errors." />
   <meta name="twitter:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
 
   <!-- Structured Data (FAQPage & HowTo for SEO & AI Search / GSO) -->
@@ -36,7 +36,7 @@
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Is BuildBeacon free and open-source?",
+        "name": "Is BuildBeacon free and source-available?",
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "Yes. BuildBeacon is 100% free and source-available under the MITNC-1.1 License, with zero telemetry, zero subscriptions, and zero backend servers."
@@ -60,10 +60,10 @@
       },
       {
         "@type": "Question",
-        "name": "How can AI coding agents wait for an Xcode Cloud build without wasting tokens?",
+        "name": "How can an agent wait for an Xcode Cloud or GitHub Actions build?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Run buildbeacon wait --commit <sha> as a background command. It watches the local non-secret event bus written by BuildBeacon.app (~/.buildbeacon/state.json and events.jsonl), emits JSON when the build settles, and exits 0 on success or 1 on failure."
+          "text": "With BuildBeacon.app running, use buildbeacon wait --commit <sha>. The CLI reads local snapshots and events. It exits with 0 for success, 1 for failure or cancellation, 2 for an invalid option, or 124 for a timeout. Use buildbeacon errors to inspect a failed build."
         }
       }
     ]
@@ -73,6 +73,10 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="assets/app-icon.png" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Keep the copy button clear of wrapped commands on narrow screens. */
+    .code-block pre { padding-right: 52px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -101,7 +105,7 @@
       <div class="eyebrow" data-i18n="guideEyebrow">DOCUMENTATION &amp; GUIDANCE</div>
       <h1 data-i18n="guideTitle">How to use BuildBeacon</h1>
       <p data-i18n="guideSub">
-        Everything you need to go from download to live Xcode Cloud monitoring and reactive coding-agent notifications in under two minutes.
+        Connect Xcode Cloud, opt into GitHub Actions, and investigate a failed build in the app or from your terminal.
       </p>
     </section>
 
@@ -110,7 +114,7 @@
         <div class="toc-title" data-i18n="tocTitle">On this page</div>
         <a href="#install" data-i18n="toc1">01 · Install &amp; Display Modes</a>
         <a href="#asc" data-i18n="toc2">02 · App Store Connect API</a>
-        <a href="#gh" data-i18n="toc3">03 · GitHub CLI Mode</a>
+        <a href="#gh" data-i18n="toc3">03 · GitHub CLI &amp; Actions</a>
         <a href="#workflow" data-i18n="toc4">04 · Daily Workflow</a>
         <a href="#agents" data-i18n="toc5">05 · Coding-Agent CLI</a>
         <a href="#faq" data-i18n="toc6">06 · Privacy &amp; FAQ</a>
@@ -125,11 +129,11 @@
             Download the Apple-notarized Universal macOS archive from GitHub Releases (macOS 15+, Apple Silicon &amp; Intel), unzip it, and move <code>BuildBeacon.app</code> into <code>/Applications</code>.
           </p>
           <ol>
-            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. Official releases are Developer ID signed and Apple notarized for clean Gatekeeper launch, and start in <strong>Dock Only</strong> mode with a calm Main Window.</li>
-            <li data-i18n="s1L2">Open <strong>Settings (⌘,) › General</strong> anytime to switch between <strong>Dock Only</strong>, <strong>Dock &amp; Menu Bar</strong>, or <strong>Menu Bar Only</strong>, and enable <strong>Launch at Login</strong>.</li>
-            <li data-i18n="s1L3">Future releases are delivered automatically via Ed25519-signed Sparkle 2 updates (<strong>BuildBeacon › Check for Updates…</strong>).</li>
+            <li data-i18n="s1L1">Open <strong>BuildBeacon</strong>. It starts in <strong>Dock Only</strong> mode by default.</li>
+            <li data-i18n="s1L2">In <strong>Settings (⌘,) › General</strong>, choose <strong>Dock Only</strong>, <strong>Dock &amp; Menu Bar</strong>, or <strong>Menu Bar Only</strong>. You can also enable <strong>Launch at Login</strong>.</li>
+            <li data-i18n="s1L3">Choose <strong>BuildBeacon › Check for Updates…</strong> to check for Ed25519-signed updates through Sparkle 2.</li>
           </ol>
-          <p data-i18n="s1BuildLocal">Prefer building from source (macOS app + <code>buildbeacon</code> CLI)?</p>
+          <p data-i18n="s1BuildLocal">To build and install the macOS app and <code>buildbeacon</code> CLI locally, run these commands.</p>
           <div class="code-block">
             <button class="copy-btn" type="button" data-copy="git clone https://github.com/LeiZiKang/BuildBeacon.git&#10;cd BuildBeacon&#10;./scripts/ship.sh --local-only">Copy</button>
             <pre><code>git clone https://github.com/LeiZiKang/BuildBeacon.git
@@ -141,36 +145,37 @@ cd BuildBeacon
         <!-- 02 ASC API -->
         <section id="asc" class="guide-section">
           <span class="guide-step-tag mono">STEP 02 · RECOMMENDED</span>
-          <h2 data-i18n="s2Title">Connect App Store Connect API (All Team Projects)</h2>
+          <h2 data-i18n="s2Title">Connect Xcode Cloud with App Store Connect</h2>
           <p data-i18n="s2Intro">
-            A single read-only App Store Connect API key automatically discovers every Xcode Cloud product across your Apple Developer team.
+            BuildBeacon uses one App Store Connect API key to discover the Xcode Cloud projects your team can access.
           </p>
           <ol>
             <li data-i18n="s2L1">Sign in to <strong>App Store Connect</strong> and go to <strong>Users and Access › Integrations › App Store Connect API</strong>.</li>
-            <li data-i18n="s2L2">Click <strong>Generate API Key</strong>, name it <code>BuildBeacon Read-Only</code>, and assign the <strong>Developer</strong> role.</li>
+            <li data-i18n="s2L2">Click <strong>Generate API Key</strong>, give the key a name such as <code>BuildBeacon</code>, and select the <strong>Developer</strong> role.</li>
             <li data-i18n="s2L3">Download the <code>AuthKey_XXXXXXXXXX.p8</code> file (Apple lets you download it once) and copy the <strong>Issuer ID</strong> and <strong>Key ID</strong>.</li>
-            <li data-i18n="s2L4">In BuildBeacon, open <strong>Settings (⌘,) › ASC API</strong>, paste your Issuer ID &amp; Key ID, and drop or select the <code>.p8</code> file.</li>
-            <li data-i18n="s2L5">Click <strong>Save &amp; Test Connection</strong>. Your discovered Xcode Cloud projects will appear immediately under <strong>Discovered Projects</strong>.</li>
+            <li data-i18n="s2L4">In <strong>Settings (⌘,) › ASC API</strong>, enter both IDs and click <strong>Choose .p8 File…</strong> to select your private key.</li>
+            <li data-i18n="s2L5">Click <strong>Test Connection</strong>, then <strong>Save to Keychain</strong>. Check the list under <strong>Discovered Projects</strong>.</li>
           </ol>
+          <p data-i18n="s2Budget">For an estimate of monthly Xcode Cloud compute hours, enable <strong>Show monthly compute budget strip</strong> and set your plan and reset day. Click the strip to see daily usage and each project’s share. Choose <strong>Calibrate</strong> and enter the current cycle’s usage from App Store Connect.</p>
           <div class="callout" data-i18n="s2Callout">
-            Your private <code>.p8</code> key is stored exclusively inside macOS Keychain. BuildBeacon signs short-lived ES256 JWTs locally using Apple CryptoKit and talks directly to <code>api.appstoreconnect.apple.com</code>.
+            BuildBeacon keeps your <code>.p8</code> key in macOS Keychain. The <strong>Keychain</strong> status card shows the Key ID and a masked Issuer ID. The private key stays hidden.
           </div>
         </section>
 
         <!-- 03 GitHub CLI -->
         <section id="gh" class="guide-section">
-          <span class="guide-step-tag mono">STEP 03 · ZERO-CONFIG ALTERNATIVE</span>
-          <h2 data-i18n="s3Title">Zero-Config GitHub CLI Fallback</h2>
+          <span class="guide-step-tag mono">STEP 03</span>
+          <h2 data-i18n="s3Title">GitHub CLI &amp; GitHub Actions</h2>
           <p data-i18n="s3Intro">
-            Don't want to create an App Store Connect key yet? BuildBeacon can read Xcode Cloud check-runs and queued check-suites through your local authenticated <code>gh</code> CLI.
+            Check your local <code>gh</code> login, then open <strong>Settings › GitHub</strong>. The two options work independently. BuildBeacon stores no GitHub tokens.
           </p>
           <div class="code-block">
             <button class="copy-btn" type="button" data-copy="gh auth status">Copy</button>
             <pre><code>gh auth status</code></pre>
           </div>
           <ul>
-            <li data-i18n="s3L1">Enable <strong>GitHub CLI Mode</strong> in <strong>Settings › General</strong> and point it at your local workspace folder (e.g. <code>~/Coding</code>).</li>
-            <li data-i18n="s3L2">BuildBeacon scans git remotes locally and queries GitHub check-runs/check-suites for active Xcode Cloud builds.</li>
+            <li data-i18n="s3L1">Under <strong>GitHub Actions CI/CD</strong>, turn on <strong>Monitor GitHub Actions Workflows</strong>. Enter <code>owner/repo</code> and click <strong>Add</strong>, or click <strong>Scan Repos</strong> and select repositories from your <code>gh</code> account. Only selected repositories are monitored for Actions.</li>
+            <li data-i18n="s3L2">Turn on <strong>Enable Zero-Config Xcode Cloud via <code>gh</code> Fallback</strong> to check Xcode Cloud builds when the ASC API is unconfigured or returns no builds. BuildBeacon uses <code>gh repo list</code> to find recent repositories and reads their GitHub Checks.</li>
           </ul>
         </section>
 
@@ -179,12 +184,13 @@ cd BuildBeacon
           <span class="guide-step-tag mono">STEP 04</span>
           <h2 data-i18n="s4Title">Daily Workflow &amp; Keyboard Shortcuts</h2>
           <p data-i18n="s4Intro">
-            BuildBeacon is built for glanceability: check the Dock icon from the corner of your eye, and open the window only when you want details.
+            The Dock icon shows the active build count. A checkmark means the latest builds passed. A cross indicates a failure.
           </p>
           <ul>
-            <li data-i18n="s4L1"><strong>Live Dock Icon:</strong> Spinning blue ring + number = active builds; emerald <strong>✓</strong> = all latest builds passed; coral <strong>✕</strong> = a project needs attention.</li>
-            <li data-i18n="s4L2"><strong>Drill into History:</strong> Click any project header row to open its full Xcode Cloud Run History with success rate, average duration, 14-run health strip, and workflow filters.</li>
-            <li data-i18n="s4L3"><strong>Jump to Logs:</strong> Click any build row in the overview or history table to open the exact Xcode Cloud build log in your browser.</li>
+            <li data-i18n="s4L1">Use <strong>Filter by Project</strong> in the main window or <strong>Projects</strong> in the menu bar to select multiple projects. Combine the selection with search and status filters.</li>
+            <li data-i18n="s4L2">Click a project header to see <strong>Project Run History</strong>, including success rate, average duration, and the last 14 runs.</li>
+            <li data-i18n="s4L3">Click any build row in the overview or history to open the in-app <strong>Build Detail View</strong>. Follow live Xcode Cloud actions or GitHub Actions jobs and steps. For failures, inspect compiler errors and choose <strong>Copy for Agent</strong>. Use <strong>Open</strong> to view the run in your browser.</li>
+            <li data-i18n="s4L4">Choose <strong>Window › Pin Window on Top</strong> (⇧⌘P) to keep the window visible. Drag the bottom edge of the menu bar popover to resize it. Double-click the edge to reset its height.</li>
           </ul>
           <div class="shortcut-grid">
             <div class="shortcut-item"><span data-i18n="kb1">Search projects &amp; workflows</span><kbd>⌘ F</kbd></div>
@@ -197,23 +203,25 @@ cd BuildBeacon
 
         <!-- 05 Coding Agents -->
         <section id="agents" class="guide-section">
-          <span class="guide-step-tag mono">STEP 05 · AGENT INTEGRATION</span>
-          <h2 data-i18n="s5Title">Wake Up Your Coding Agent Automatically</h2>
+          <span class="guide-step-tag mono">STEP 05</span>
+          <h2 data-i18n="s5Title">Wait for a Build and Diagnose Failures</h2>
           <p data-i18n="s5Intro">
-            BuildBeacon writes live state to <code>~/.buildbeacon/state.json</code> and ships a companion CLI (<code>buildbeacon</code>) so AI coding agents never waste tokens polling or touch your API keys.
+            Keep <strong>BuildBeacon.app</strong> running to update <code>~/.buildbeacon/state.json</code>. Run <code>buildbeacon wait</code> in the background for the current commit. If the build fails, use <code>buildbeacon errors</code> to read cached compiler errors, failed tests, or failed jobs and steps.
           </p>
           <div class="code-block">
             <button class="copy-btn" type="button" data-copy="buildbeacon status --json">Copy</button>
-            <pre><code># Snapshot all running, queued, and recent builds as JSON
-buildbeacon status --json</code></pre>
+            <pre><code>buildbeacon status --json</code></pre>
           </div>
           <div class="code-block">
-            <button class="copy-btn" type="button" data-copy="buildbeacon wait --commit $(git rev-parse HEAD) --agent &quot;Codex&quot;">Copy</button>
-            <pre><code># Block until the Xcode Cloud build for this commit settles (exit 0 = pass, 1 = fail)
-buildbeacon wait --commit $(git rev-parse HEAD) --agent "Codex"</code></pre>
+            <button class="copy-btn" type="button" data-copy="buildbeacon wait --commit &quot;$(git rev-parse HEAD)&quot; --agent &quot;Codex&quot;">Copy</button>
+            <pre><code>buildbeacon wait --commit "$(git rev-parse HEAD)" --agent "Codex"</code></pre>
+          </div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="buildbeacon errors --commit &quot;$(git rev-parse HEAD)&quot;">Copy</button>
+            <pre><code>buildbeacon errors --commit "$(git rev-parse HEAD)"</code></pre>
           </div>
           <p data-i18n="s5Note">
-            While an agent is waiting, BuildBeacon tags that exact build row with a subtle <strong>✦ Agent</strong> pill so you can see which agent is watching which commit.
+            A <strong>✦ Agent</strong> badge marks a watched build. The <code>wait</code> command exits with <code>0</code> for success, <code>1</code> for failure or cancellation, <code>2</code> for an invalid option, or <code>124</code> if no matching build finishes before the timeout.
           </p>
         </section>
 
@@ -222,9 +230,9 @@ buildbeacon wait --commit $(git rev-parse HEAD) --agent "Codex"</code></pre>
           <span class="guide-step-tag mono">STEP 06</span>
           <h2 data-i18n="s6Title">Privacy, Security &amp; FAQ</h2>
           <ul>
-            <li data-i18n="s6L1"><strong>Does BuildBeacon send any analytics or use a proxy server?</strong> No. Every request goes straight from your Mac to Apple or GitHub. Zero telemetry.</li>
-            <li data-i18n="s6L2"><strong>Is BuildBeacon notarized, and why does macOS ask for Keychain access after local builds?</strong> Official GitHub Releases (<code>v0.5.3+</code>) are Developer ID signed, Apple notarized &amp; stapled, and preserve Keychain trust smoothly across Sparkle updates. Locally rebuilt unsigned binaries may prompt macOS once to trust Keychain access.</li>
-            <li data-i18n="s6L3"><strong>My project isn't showing up under ASC API.</strong> Open <strong>Settings › ASC API</strong> and check <strong>Discovered Projects</strong>. Ensure the API key has at least the <em>Developer</em> role and that the app has at least one Xcode Cloud workflow configured.</li>
+            <li data-i18n="s6L1"><strong>Does BuildBeacon collect analytics or use a relay server?</strong> No. BuildBeacon queries Apple and GitHub from your Mac and collects no telemetry.</li>
+            <li data-i18n="s6L2"><strong>Why might macOS ask for Keychain access after a local build?</strong> Official releases since <code>v0.5.3</code> are Developer ID signed and Apple notarized. macOS may ask you to grant access again if you replace the app with a local build.</li>
+            <li data-i18n="s6L3"><strong>My project isn't showing up.</strong> Check <strong>Settings › ASC API</strong> under <strong>Discovered Projects</strong>. Verify that your key has the <em>Developer</em> role and that the app has an Xcode Cloud workflow.</li>
           </ul>
         </section>
       </div>
@@ -232,8 +240,8 @@ buildbeacon wait --commit $(git rev-parse HEAD) --agent "Codex"</code></pre>
   </main>
 
   <footer class="site-footer container">
-    <span>BuildBeacon · MITNC-1.1 License</span>
-    <span data-i18n="footerNote">Independent open-source project. Not affiliated with Apple Inc.</span>
+    <span>BuildBeacon</span>
+    <span data-i18n="footerNote">Free &amp; source-available (MITNC-1.1). Independent of Apple Inc.</span>
     <a href="index.html" data-i18n="footerHome">← Back to Overview</a>
   </footer>
 

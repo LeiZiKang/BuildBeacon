@@ -5,17 +5,17 @@
       navGuide: "Guide",
       navFeatures: "Features",
       navChangelog: "Changelog",
-      eyebrow: "OPEN-SOURCE MACOS MONITOR FOR XCODE CLOUD",
-      heroLine1: "Every Xcode Cloud build,",
+      eyebrow: "SOURCE-AVAILABLE MACOS MONITOR · MITNC-1.1",
+      heroLine1: "All your builds,",
       heroLine2: "quietly in one place.",
       heroSub:
-        "A restrained native SwiftUI monitor for multi-project Apple developers. Live animated Dock icon, calm editorial wallboard, full run history, and zero-polling coding-agent wakeup.",
+        "Track Xcode Cloud and opt into GitHub Actions on your Mac. Filter projects, follow live jobs, and see why a build failed without leaving the app.",
       ctaDownload: "Download Latest macOS App",
       ctaGuide: "Read the Guide →",
-      trustMit: "Free & MITNC-1.1",
-      trustSwift: "Pure SwiftUI · macOS 15+",
+      trustMit: "Free & source-available (MITNC-1.1)",
+      trustSwift: "SwiftUI · macOS 15+",
       trustDock: "Dock-Only by Default",
-      trustLocal: "Keychain-Only Credentials",
+      trustLocal: "ASC Key in Keychain",
       trustSparkle: "Sparkle 2 Auto-Updates",
       simTrigger: "+ Trigger Build",
       simFinish: "✓ Finish One",
@@ -23,45 +23,44 @@
       simReset: "Reset",
       featuresHeading: "Designed to stay out of your way",
       featuresGuideLink: "Full usage guide →",
-      f1Title: "Live Animated Dock Icon",
+      f1Title: "Live Dock Icon",
       f1Body:
-        "Runs in Dock Only mode by default so your menu bar stays clean. A spinning ring with active count morphs to ✓ or ✕ when builds settle.",
-      f2Title: "Editorial Single-Column Wallboard",
+        "The Dock icon shows the active build count. Enable the menu bar for a resizable popover, or keep the default Dock Only mode.",
+      f2Title: "Multi-Project Filters",
       f2Body:
-        "No neon borders or sidebar clutter. Real app icons, monochrome segmented filters, subtle status accents, and instant ⌘F search.",
-      f3Title: "Project Run History",
+        "Select projects in the main window or menu bar, then filter by status or search with ⌘F. Source badges distinguish projects with the same name.",
+      f3Title: "Build Detail View",
       f3Body:
-        "Click any project to inspect success rate, average duration, a 14-run health strip, and per-workflow filtering — then jump straight to logs.",
-      f4Title: "One ASC Key or gh CLI",
+        "Open a project’s history or click any build row to follow jobs and steps. For failures, review compiler errors and choose **Copy for Agent**.",
+      f4Title: "Xcode Cloud & GitHub Actions",
       f4Body:
-        "Drop a single read-only App Store Connect .p8 key to auto-discover every team app, or start zero-config with your local gh CLI.",
-      f5Title: "Reactive Coding-Agent Wakeup",
+        "Connect Xcode Cloud with one `.p8` key or the `gh` fallback. In **Settings › GitHub**, choose which repositories to monitor for Actions.",
+      f5Title: "CLI for Coding Agents",
       f5Body:
-        "Run buildbeacon wait --commit <sha> in background tasks so Claude Code, Codex, or Antigravity wake up the moment a build finishes.",
-      f6Title: "100% Local & Auditable",
+        "Run `buildbeacon wait --commit <sha>` in the background to wake your coding agent when a build finishes. Inspect failures with `buildbeacon errors`.",
+      f6Title: "Monthly Compute Budget",
       f6Body:
-        "ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.",
+        "Click the Xcode Cloud budget strip for a daily chart and each project’s share. Calibrate the estimate with usage from App Store Connect.",
       changelogHeading: "Update Cadence & Changelog",
       changelogAll: "All Releases →",
-      cl057:
-        "Replaced SwiftUI MenuBarExtra with a native AppKit NSStatusItem + NSPopover controller to eliminate foreground launch recursion crashes on macOS 27.",
-      cl056:
-        "Isolated BuildBeaconApp.body and BuildBeaconCommands from background polling state to eliminate a SwiftUI AppGraph stack-overflow crash on launch in notarized Release builds.",
-      cl055:
-        "Fixed a Swift 6 MainActor isolation crash on launch in Release builds when requesting macOS notification authorization.",
-      cl054:
-        "Added a Pin Window on Top toggle (⇧⌘P) in the Main Window and Project Run History toolbars to keep BuildBeacon floating above other windows, plus automatic Pages appcast redeployment on release.",
-      cl053:
-        "Apple Developer ID signed & notarized Universal macOS binaries (Apple Silicon + Intel) for both BuildBeacon.app and the buildbeacon CLI, plus full SEO/GSO metadata and social preview cards.",
-      cl052:
-        "Refined Editorial UI micro-details with monochrome segmented controls, unified obsidian beacon app icon, redesigned interactive GitHub Pages + dedicated Usage Guide, and hardened Pages CI.",
-      cl051:
-        "Added Discovered Projects list under Settings › ASC API to verify every Xcode Cloud product covered by your API key, plus bundled public Agent Skill.",
-      cl050:
-        "Live animated Dock icon with active build count, single-column Linear-inspired Editorial Main Window redesign, and inline relative sync time.",
-      cl041:
-        "Native Launch at Login via SMAppService, Sparkle 2 Ed25519-signed automatic updates, and clickable Project Run History with 14-run health timeline.",
-      footerNote: "Independent open-source project. Not affiliated with Apple Inc.",
+      chartBars: "Commits",
+      chartLine: "Cumulative",
+      chartDot: "Release",
+      cl065:
+        "See why a GitHub Actions job failed to start. Filter with `--project owner/repo`, wait for active workflows on the same commit, and get more accurate Xcode Cloud compute estimates.",
+      cl064:
+        "Filter multiple projects across both views, tell providers apart by their badges, and resize the menu bar popover.",
+      cl063:
+        "Fixed a refresh hang when the GitHub CLI returned large logs. GitHub commands now time out after 30 seconds.",
+      cl061:
+        "See daily compute estimates and project shares, calibrate against App Store Connect usage, and check your saved key on the **Keychain** card.",
+      cl060:
+        "Added opt-in GitHub Actions monitoring, the interactive **Build Detail View**, the Xcode Cloud budget strip, and failure reports via `buildbeacon errors`.",
+      cl0512:
+        "The menu bar cloud now shows the active build count and animates while builds run.",
+      cl059:
+        "Each project shows when it was last checked and flags stale results or expired credentials.",
+      footerNote: "Free & source-available (MITNC-1.1). Independent of Apple Inc.",
       footerGuide: "Usage Guide"
     },
     zh: {
@@ -69,17 +68,17 @@
       navGuide: "使用指南",
       navFeatures: "核心特性",
       navChangelog: "更新记录",
-      eyebrow: "开源 MACOS XCODE CLOUD 构建监视器",
-      heroLine1: "所有 Xcode Cloud 构建，",
+      eyebrow: "源码公开的 macOS 构建监视器 · MITNC-1.1",
+      heroLine1: "所有构建，",
       heroLine2: "安静地收在一处。",
       heroSub:
-        "为多项目 Apple 开发者打造的克制原生 SwiftUI 工具。实时动态 Dock 图标、单栏 Editorial 看板、完整构建历史，以及零轮询 Coding Agent 唤醒。",
+        "在 Mac 上跟踪 Xcode Cloud，按需启用 GitHub Actions。多选项目、跟进实时任务，直接在应用里查看构建失败的原因。",
       ctaDownload: "下载最新 macOS 版",
       ctaGuide: "查看使用指南 →",
-      trustMit: "免费公开源码 · MITNC-1.1",
-      trustSwift: "纯 SwiftUI · macOS 15+",
+      trustMit: "免费，源码可查（MITNC-1.1）",
+      trustSwift: "SwiftUI · macOS 15+",
       trustDock: "默认仅 Dock 模式",
-      trustLocal: "凭证仅存本地钥匙串",
+      trustLocal: "ASC 密钥存于钥匙串",
       trustSparkle: "Sparkle 2 自动更新",
       simTrigger: "+ 触发构建",
       simFinish: "✓ 完成一条",
@@ -87,45 +86,44 @@
       simReset: "重置",
       featuresHeading: "克制、安静，不打扰你的工作流",
       featuresGuideLink: "完整使用指南 →",
-      f1Title: "实时动态 Dock 图标",
+      f1Title: "动态 Dock 图标",
       f1Body:
-        "默认仅 Dock 模式，不占菜单栏空间。运行中显示旋转蓝环与并发数，全部通过后切为绿色 ✓，失败时标红 ✕。",
-      f2Title: "Editorial 单栏看板",
+        "Dock 图标显示活跃构建数。可启用菜单栏并调整弹窗高度，也可保留默认的仅 Dock 模式。",
+      f2Title: "多项目筛选",
       f2Body:
-        "去掉花哨边框和冗余侧栏。自动解析真实 App Icon、黑白克制分段筛选、2px 左侧状态细条与 ⌘F 秒级搜索。",
-      f3Title: "项目构建历史钻取",
+        "在主窗口或菜单栏多选项目，再按状态筛选或用 ⌘F 搜索。来源标记可帮你区分同名项目。",
+      f3Title: "构建详情",
       f3Body:
-        "点击任意项目头即可查看成功率、平均耗时、最近 14 次健康柱状条与工作流筛选，点击单条直达日志。",
-      f4Title: "单把 ASC Key 或 gh CLI 零配置",
+        "打开项目历史或点击任意构建行，实时查看作业和步骤。构建失败后，可查看编译错误并点击 **Copy for Agent** 复制诊断信息。",
+      f4Title: "Xcode Cloud 与 GitHub Actions",
       f4Body:
-        "导入一把只读 App Store Connect .p8 密钥自动发现团队所有项目，也可直接复用本机已登录的 gh CLI。",
-      f5Title: "Coding Agent 响应式唤醒",
+        "通过一把 `.p8` 密钥或 `gh` 备用方式连接 Xcode Cloud。在 **Settings › GitHub** 中选择要监控 Actions 的仓库。",
+      f5Title: "编码助手命令行工具",
       f5Body:
-        "在后台任务执行 buildbeacon wait --commit <sha>，构建结束瞬间唤醒 Claude Code、Codex 或 Antigravity，且零密钥暴露。",
-      f6Title: "100% 本地与可审计",
+        "在后台运行 `buildbeacon wait --commit <sha>`，构建结束时自动唤醒编码助手。用 `buildbeacon errors` 查看失败原因。",
+      f6Title: "每月计算时长预算",
       f6Body:
-        "ES256 JWT 使用 Apple CryptoKit 本地签发、私钥存 macOS Keychain。无埋点、无中转服务器，支持 Ed25519 签名自动更新。",
+        "点击 Xcode Cloud 预算条查看每日用量图和各项目占比。用 App Store Connect 的实际用量校准估算值。",
       changelogHeading: "更新频率与版本记录",
       changelogAll: "全部版本 →",
-      cl057:
-        "将 SwiftUI MenuBarExtra 替换为原生 AppKit NSStatusItem + NSPopover 控制器并异步派发呈现更新，彻底解决 macOS 27 前台启动时的 AppGraph 递归闪退。",
-      cl056:
-        "将 BuildBeaconApp.body 与菜单栏 Commands 从后台轮询状态隔离，根治公证 Release 包在 macOS 27 上启动时的 SwiftUI AppGraph 递归栈溢出闪退。",
-      cl055:
-        "修复 Release 版本在 Swift 6 下请求通知权限时因后台 XPC 回调触发 @MainActor 隔离断言导致的启动闪退。",
-      cl054:
-        "主窗口与项目历史顶栏新增窗口置顶 Pin 按钮（⇧⌘P），一键固定在屏幕最上方并持久化状态；同时补齐发版后 GitHub Pages 自动刷新 appcast.xml。",
-      cl053:
-        "官方 Release 升级为 Apple Developer ID 签名与公证的 Universal 通用版（Apple Silicon + Intel，覆盖 App 与 CLI），并补齐 SEO/GSO 与社交预览卡片。",
-      cl052:
-        "打磨 Editorial 单栏 UI 细节与黑白克制分段控件、全套统一暗黑渐变光环云图标、重构 GitHub Pages 官网与独立中英双语使用指南页，并修复 Pages 自动部署流水线。",
-      cl051:
-        "Settings › ASC API 新增「Discovered Projects」自动发现列表，一眼确认 API Key 覆盖的所有 Xcode Cloud 项目，并内置公开 Agent Skill。",
-      cl050:
-        "全新实时动态 Dock 图标、Linear 风格单栏 Editorial 主窗口重塑，以及顶栏相对同步时间。",
-      cl041:
-        "原生 SMAppService 开机自启动、Sparkle 2 + Ed25519 自动更新流水线，以及可点击钻取的项目构建历史页。",
-      footerNote: "独立开源项目，与 Apple Inc. 无关。",
+      chartBars: "提交次数",
+      chartLine: "累计提交",
+      chartDot: "版本发布",
+      cl065:
+        "查看 GitHub Actions 作业未能启动的原因。支持用 `--project owner/repo` 筛选仓库，等待同一提交的活跃工作流完成，并改进了 Xcode Cloud 计算时长估算。",
+      cl064:
+        "主窗口和菜单栏支持多选项目。可通过来源标记区分同名项目，拖动底边调整菜单栏弹窗高度。",
+      cl063:
+        "修复 GitHub CLI 返回大量日志时刷新卡住的问题。GitHub 命令现在会在 30 秒后超时。",
+      cl061:
+        "新增每日计算时长估算图和项目占比，可按 App Store Connect 实际用量校准。**Keychain** 状态卡隐藏已保存的私钥。",
+      cl060:
+        "新增可选的 GitHub Actions 监控、交互式 **Build Detail View**、Xcode Cloud 预算条和 `buildbeacon errors` 失败诊断。",
+      cl0512:
+        "菜单栏云朵图标在构建运行时显示活跃构建数和进度动画。",
+      cl059:
+        "每个项目显示上次检查时间，并提示数据过期或授权失效。",
+      footerNote: "免费，源码可查（MITNC-1.1）。本项目与 Apple Inc. 无关。",
       footerGuide: "使用指南"
     }
   };
@@ -510,15 +508,34 @@
   const $langBtn = document.getElementById("langToggle");
   const $themeBtn = document.getElementById("themeToggle");
 
+  const chart = document.getElementById("cadenceChart");
+  let cadenceData;
+
+  // Only these three delimiters create elements. Everything else stays text.
+  function inlineText(text) {
+    const fragment = document.createDocumentFragment();
+    let start = 0;
+    for (const match of text.matchAll(/(`|\*\*|\*)(.+?)\1/g)) {
+      const [, mark, value] = match;
+      const node = document.createElement(mark === "`" ? "code" : mark === "**" ? "strong" : "em");
+      node.append(mark === "`" ? value : inlineText(value));
+      fragment.append(text.slice(start, match.index), node);
+      start = match.index + match[0].length;
+    }
+    fragment.append(text.slice(start));
+    return fragment;
+  }
+
   function applyLang(lang) {
-    const dict = I18N[lang] || I18N.en;
+    const dict = lang === "zh" ? I18N.zh : I18N.en;
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.dataset.i18n;
-      if (dict[key]) el.textContent = dict[key];
+      if (dict[key]) el.replaceChildren(inlineText(dict[key]));
     });
     if ($langBtn) $langBtn.textContent = lang === "zh" ? "EN" : "中文";
     localStorage.setItem("bb_lang", lang);
+    if (cadenceData) renderCadence(cadenceData);
   }
 
   function applyTheme(theme) {
@@ -540,42 +557,88 @@
   applyTheme(localStorage.getItem("bb_theme") || "dark");
   applyLang(localStorage.getItem("bb_lang") || "en");
 
-  // Render Update Cadence Chart from docs/changelog-activity.json
-  fetch("changelog-activity.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      const el = document.getElementById("cadenceChart");
-      if (!el || !data || !Array.isArray(data.weeks)) return;
-      const weeks = data.weeks.slice(-16);
-      const maxCount = Math.max(1, ...weeks.map((w) => w.commits || 0));
-      const barW = 28;
-      const gap = 10;
-      const chartH = 72;
-      const totalW = weeks.length * (barW + gap);
-      const bars = weeks
-        .map((w, i) => {
-          const c = w.commits || 0;
-          const h = Math.max(4, Math.round((c / maxCount) * (chartH - 12)));
-          const x = i * (barW + gap);
-          const y = chartH - h;
-          const fill = c > 0 ? "var(--running)" : "var(--border-strong)";
-          return `<g>
-            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${fill}" opacity="${c > 0 ? 0.85 : 0.45}">
-              <title>${w.week || w.label}: ${c} commits</title>
-            </rect>
-            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10" fill="var(--text-3)" font-family="ui-monospace, monospace">${c}</text>
-          </g>`;
-        })
-        .join("");
+  // Build SVG nodes directly so dates and milestone names stay plain text.
+  function svgNode(tag, attrs, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text != null) node.textContent = text;
+    return node;
+  }
 
-      el.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
-          <span style="font-size:12px;font-weight:600;">Commit &amp; Release Activity</span>
-          <span class="mono" style="font-size:11px;color:var(--text-3);">${data.totalCommits || ""} commits · ${data.totalReleases || ""} releases</span>
-        </div>
-        <svg viewBox="0 0 ${Math.max(totalW, 120)} ${chartH + 22}" width="100%" height="${chartH + 22}" role="img" aria-label="Weekly commit activity">
-          ${bars}
-        </svg>`;
+  function renderCadence(data) {
+    const daily = Array.isArray(data.days);
+    const days = daily ? data.days : data.weeks;
+    if (!chart || !Array.isArray(days) || !days.length) return;
+
+    const zh = document.documentElement.lang === "zh-CN";
+    const releases = data.totalReleases;
+    const summary = zh
+      ? `${data.totalCommits || 0} 次提交 · ${data.activeDays || 0} 个活跃日${releases ? " · " + releases + " 次发布" : ""}`
+      : `${data.totalCommits || 0} commits · ${data.activeDays || 0} active days${releases ? " · " + releases + " releases" : ""}`;
+    chart.hidden = false;
+    document.getElementById("cadenceSummary").textContent = summary;
+    const svg = chart.querySelector("svg");
+    const label = zh ? (daily ? "每日提交与累计趋势" : "每周提交与累计趋势")
+      : (daily ? "Daily commits and cumulative trend" : "Weekly commits and cumulative trend");
+    svg.setAttribute("aria-label", `${label} · ${summary}`);
+
+    // Older weekly snapshots only supplied per-period counts.
+    let total = 0;
+    const totals = days.map(d => (total = d.cumulative ?? total + (d.commits || 0)));
+    const maxCount = Math.max(1, ...days.map(d => d.commits || 0));
+    const maxTotal = Math.max(1, ...totals);
+    const width = chart.clientWidth;
+    if (width < 44) return;
+    // Reserve half a date label at either end, even on a narrow screen.
+    const step = Math.min(width / days.length, (width - 44) / Math.max(1, days.length - 1));
+    const barWidth = Math.min(32, step * 0.6);
+    const baseline = 108;
+    const points = [];
+    const markers = [];
+    const plot = document.createDocumentFragment();
+    plot.append(svgNode("line", { x1: 0, x2: width, y1: baseline, y2: baseline, stroke: "var(--border-strong)" }));
+
+    let lastTick = -Infinity;
+    days.forEach((d, i) => {
+      const commits = d.commits || 0;
+      const date = String(d.date || d.week || d.label || "");
+      const title = `${date}: ${commits} commits${d.milestone ? " · " + d.milestone : ""}`;
+      const x = width / 2 + (i - (days.length - 1) / 2) * step;
+      const height = Math.max(3, 84 * commits / maxCount);
+      const y = baseline - 92 * totals[i] / maxTotal;
+      points.push(`${x},${y}`);
+      const bar = svgNode("rect", {
+        x: x - barWidth / 2, y: baseline - height, width: barWidth, height, rx: 3,
+        fill: commits ? "var(--running)" : "var(--border-strong)", opacity: 0.8
+      });
+      bar.append(svgNode("title", {}, title));
+      plot.append(bar);
+      if (d.milestone) {
+        const dot = svgNode("circle", { cx: x, cy: y, r: 4, fill: "var(--succeeded)", stroke: "var(--surface-solid)", "stroke-width": 2 });
+        dot.append(svgNode("title", {}, title));
+        markers.push(dot);
+      }
+      if (x - lastTick >= 44 && (commits || i % Math.ceil(days.length / 6) === 0 || i === days.length - 1)) {
+        plot.append(svgNode("text", {
+          x, y: 128, "text-anchor": "middle", "font-size": 11, fill: "color-mix(in srgb, var(--text-3) 55%, var(--text))"
+        }, /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(5) : date));
+        lastTick = x;
+      }
+    });
+    plot.append(svgNode("polyline", {
+      points: points.join(" "), fill: "none", stroke: "var(--succeeded)", "stroke-width": 2,
+      "stroke-linejoin": "round", "pointer-events": "none"
+    }), ...markers);
+    svg.replaceChildren(plot);
+  }
+
+  fetch("changelog-activity.json")
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!chart || !data) return;
+      cadenceData = data;
+      renderCadence(data);
+      new ResizeObserver(() => renderCadence(data)).observe(chart);
     })
     .catch(() => {});
 
