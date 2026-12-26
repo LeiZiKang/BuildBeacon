@@ -79,7 +79,16 @@ extension BuildBeaconCLI {
         commit: String?
     ) -> Bool {
         if let project, !project.isEmpty {
-            guard diag.projectName.lowercased().contains(project.lowercased()) else { return false }
+            let needle = project.lowercased()
+            if diag.source == .githubActions, needle.contains("/") {
+                // The cache stores a display name and run URL, but no project ID.
+                let slug = GitHubActionsProvider.repoFullName(fromProjectID: needle)
+                let path = diag.webURL?.pathComponents.dropFirst().prefix(2).joined(separator: "/")
+                let name = GitHubActionsProvider.repoFullName(fromProjectID: diag.projectName.lowercased())
+                guard path?.lowercased() == slug || name == slug else { return false }
+            } else if !diag.projectName.lowercased().contains(needle) {
+                return false
+            }
         }
         if let branch, !branch.isEmpty {
             guard diag.branch?.lowercased() == branch.lowercased() else { return false }
