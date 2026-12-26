@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     name: BuildBeaconCore Tests, CLI & macOS App
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Select latest installed Xcode 26
         shell: bash
@@ -42,7 +42,8 @@ jobs:
             -workspace BuildBeacon.xcworkspace \
             -scheme BuildBeacon \
             -configuration Release \
-            -destination 'platform=macOS,arch=arm64' \
+            -destination 'platform=macOS' \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build

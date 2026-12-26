@@ -57,7 +57,7 @@ jobs:
   build-macos:
     needs: preflight
     if: needs.preflight.outputs.has_prebuilt_assets != 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       TAG: ${{ needs.preflight.outputs.tag }}
     steps:
