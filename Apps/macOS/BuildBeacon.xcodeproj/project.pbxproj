@@ -16,7 +16,6 @@
 
 /* Begin PBXFileReference section */
 		028B0358964B1A68245D8D49 /* presentation-defaults.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "presentation-defaults.json"; sourceTree = "<group>"; };
-		13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BuildBeaconCore; path = ../../Packages/BuildBeaconCore; sourceTree = SOURCE_ROOT; };
 		5C5F325D39B9B795627DC8FD /* BuildBeacon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BuildBeacon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9157DA0DFBE13611F8840C50 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -43,14 +42,6 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
-		0AABA64D8C277F58B28265AE /* Packages */ = {
-			isa = PBXGroup;
-			children = (
-				13AB7187B6FC8D24A6D1A38A /* BuildBeaconCore */,
-			);
-			name = Packages;
-			sourceTree = "<group>";
-		};
 		374609A96340F3311A2169CA /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -71,7 +62,6 @@
 		F9FAE01C5B6939C26AB6DDD8 = {
 			isa = PBXGroup;
 			children = (
-				0AABA64D8C277F58B28265AE /* Packages */,
 				374609A96340F3311A2169CA /* Resources */,
 				D774A3CE2C7B55A306EB2EF2 /* Sources */,
 			);
@@ -112,7 +102,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					785922D60145A79388207312 = {
 						ProvisioningStyle = Automatic;
@@ -382,6 +372,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		453F0AA2955FB2F2D1CAE41B /* BuildBeaconCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = 25099C49F9318CF87DE4AEC6 /* XCLocalSwiftPackageReference "../../Packages/BuildBeaconCore" */;
 			productName = BuildBeaconCore;
 		};
 		699647B40DE99EE93CF620AF /* MacPresentationKit */ = {
