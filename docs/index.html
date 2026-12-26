@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuildBeacon — Free, MITNC-1.1 macOS Monitor for Xcode Cloud</title>
-  <meta name="description" content="Free, MITNC-1.1-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud across every app in your Apple Developer team — live animated Dock icon, calm editorial wallboard, run history, and zero-token coding-agent wakeup CLI." />
-  <meta name="keywords" content="Xcode Cloud monitor, macOS app, SwiftUI, App Store Connect API, TestFlight CI, coding agent CLI, Claude Code, Codex, source-available, MITNC-1.1 license, BuildBeacon" />
+  <title>BuildBeacon — Xcode Cloud &amp; GitHub Actions on macOS</title>
+  <meta name="description" content="Monitor Xcode Cloud and opt into GitHub Actions on macOS. Track compute hours and diagnose failed builds. Free &amp; source-available (MITNC-1.1)." />
+  <meta name="keywords" content="Xcode Cloud monitor, GitHub Actions, macOS app, SwiftUI, App Store Connect API, TestFlight CI, coding agent CLI, Claude Code, Codex, source-available, MITNC-1.1 license, BuildBeacon" />
   <meta name="author" content="Levi (LeiZiKang)" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0b0c0f" />
@@ -15,20 +15,20 @@
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="BuildBeacon" />
-  <meta property="og:title" content="BuildBeacon — Free, MITNC-1.1 macOS Monitor for Xcode Cloud" />
-  <meta property="og:description" content="Track every Xcode Cloud build across your Apple apps in one quiet SwiftUI macOS window. Live Dock icon, run history, Keychain-only ASC key, and zero-token Coding Agent wakeup." />
+  <meta property="og:title" content="BuildBeacon — Xcode Cloud &amp; GitHub Actions on macOS" />
+  <meta property="og:description" content="Monitor Xcode Cloud and opt into GitHub Actions on macOS. Track compute hours and diagnose failed builds. Free &amp; source-available (MITNC-1.1)." />
   <meta property="og:url" content="https://leizikang.github.io/BuildBeacon/" />
   <meta property="og:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="BuildBeacon free MITNC-1.1 source-available macOS Xcode Cloud monitor preview" />
+  <meta property="og:image:alt" content="BuildBeacon on macOS showing active builds across projects" />
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@LeviLeiDev" />
   <meta name="twitter:creator" content="@LeviLeiDev" />
-  <meta name="twitter:title" content="BuildBeacon — Free, MITNC-1.1 macOS Monitor for Xcode Cloud" />
-  <meta name="twitter:description" content="Native SwiftUI macOS monitor for Xcode Cloud: live animated Dock icon, editorial wallboard, run history & zero-token coding-agent wakeup CLI. 100% local, free & MIT." />
+  <meta name="twitter:title" content="BuildBeacon — Xcode Cloud &amp; GitHub Actions on macOS" />
+  <meta name="twitter:description" content="Monitor Xcode Cloud and opt into GitHub Actions on macOS. Track compute hours and diagnose failed builds. Free &amp; source-available (MITNC-1.1)." />
   <meta name="twitter:image" content="https://leizikang.github.io/BuildBeacon/assets/og-card.png" />
   <meta name="twitter:image:alt" content="BuildBeacon macOS Editorial Wallboard preview" />
 
@@ -39,15 +39,15 @@
     "@type": "SoftwareApplication",
     "name": "BuildBeacon",
     "alternateName": "BuildBeacon for macOS",
-    "description": "Free, MITNC-1.1-licensed, 100% local native SwiftUI macOS monitor for Xcode Cloud across every app in your Apple Developer team, featuring a live animated Dock icon, single-column editorial wallboard, project run history, and a reactive coding-agent wakeup CLI.",
+    "description": "Free, source-available macOS monitor for Xcode Cloud and opt-in GitHub Actions (MITNC-1.1). Filter multiple projects in the main window or resizable menu bar popover. Follow live jobs in the interactive Build Detail View, diagnose failures with buildbeacon errors, and calibrate monthly Xcode Cloud compute estimates from the budget strip and chart.",
     "url": "https://leizikang.github.io/BuildBeacon/",
     "downloadUrl": "https://github.com/LeiZiKang/BuildBeacon/releases/latest",
     "installUrl": "https://leizikang.github.io/BuildBeacon/guide.html",
     "codeRepository": "https://github.com/LeiZiKang/BuildBeacon",
-    "softwareVersion": "0.5.7",
+    "softwareVersion": "0.6.5",
     "operatingSystem": "macOS 15.0+",
     "applicationCategory": "DeveloperApplication",
-    "license": "https://github.com/the-shop/mitnc/blob/v1.1/LICENSE",
+    "license": "https://github.com/LeiZiKang/BuildBeacon/blob/main/LICENSE",
     "isAccessibleForFree": true,
     "image": "https://leizikang.github.io/BuildBeacon/assets/og-card.png",
     "screenshot": "https://leizikang.github.io/BuildBeacon/assets/og-card.png",
@@ -67,10 +67,14 @@
     },
     "featureList": [
       "Live animated macOS Dock icon with active build count and Dock-Only default mode",
-      "Single-column Editorial SwiftUI wallboard with instant Cmd+F search",
+      "Xcode Cloud and opt-in GitHub Actions monitoring via the local GitHub CLI",
+      "Multi-project filtering, search and a resizable menu bar popover",
+      "Interactive Build Detail View with live jobs, steps, compiler errors and Copy for Agent",
+      "Build failure diagnostics with buildbeacon errors and completion events with buildbeacon wait",
+      "Xcode Cloud monthly compute budget strip with a daily usage chart, project shares and calibration",
       "Project Run History with success rate, average duration, and 14-run health strip",
-      "Single read-only App Store Connect .p8 API key auto-discovery stored in macOS Keychain",
-      "Zero-config GitHub CLI fallback mode",
+      "Xcode Cloud project discovery with an App Store Connect .p8 key stored in macOS Keychain",
+      "Optional GitHub Checks fallback for Xcode Cloud",
       "Companion buildbeacon CLI and Agent Skill for zero-token coding-agent wakeup",
       "Ed25519-signed Sparkle 2 automatic updates and native Launch at Login"
     ]
@@ -108,26 +112,26 @@
       <div class="hero-glow">
         <img class="hero-icon" src="assets/app-icon.png" alt="BuildBeacon App Icon" width="80" height="80" />
       </div>
-      <div class="eyebrow" data-i18n="eyebrow">OPEN-SOURCE MACOS MONITOR FOR XCODE CLOUD</div>
+      <div class="eyebrow" data-i18n="eyebrow">SOURCE-AVAILABLE MACOS MONITOR · MITNC-1.1</div>
       <h1>
-        <span data-i18n="heroLine1">Every Xcode Cloud build,</span>
+        <span data-i18n="heroLine1">All your builds,</span>
         <span class="accent-line" data-i18n="heroLine2">quietly in one place.</span>
       </h1>
       <p class="hero-sub" data-i18n="heroSub">
-        A restrained native SwiftUI monitor for multi-project Apple developers. Live animated Dock icon, calm editorial wallboard, full run history, and zero-polling coding-agent wakeup.
+        Track Xcode Cloud and opt into GitHub Actions on your Mac. Filter projects, follow live jobs, and see why a build failed without leaving the app.
       </p>
       <div class="hero-cta">
         <a class="primary-btn" href="https://github.com/LeiZiKang/BuildBeacon/releases/latest" target="_blank" rel="noopener" data-i18n="ctaDownload">Download Latest macOS App</a>
         <a class="secondary-btn" href="guide.html" data-i18n="ctaGuide">Read the Guide →</a>
       </div>
       <div class="trust-row">
-        <span data-i18n="trustMit">Free &amp; MITNC-1.1</span>
+        <span data-i18n="trustMit">Free &amp; source-available (MITNC-1.1)</span>
         <span>·</span>
-        <span data-i18n="trustSwift">Pure SwiftUI · macOS 15+</span>
+        <span data-i18n="trustSwift">SwiftUI · macOS 15+</span>
         <span>·</span>
         <span data-i18n="trustDock">Dock-Only by Default</span>
         <span>·</span>
-        <span data-i18n="trustLocal">Keychain-Only Credentials</span>
+        <span data-i18n="trustLocal">ASC Key in Keychain</span>
         <span>·</span>
         <span data-i18n="trustSparkle">Sparkle 2 Auto-Updates</span>
       </div>
@@ -175,33 +179,33 @@
       <div class="feature-grid">
         <article class="feature-card">
           <span class="feat-num mono">01</span>
-          <h3 data-i18n="f1Title">Live Animated Dock Icon</h3>
-          <p data-i18n="f1Body">Runs in Dock Only mode by default so your menu bar stays clean. A spinning ring with active count morphs to ✓ or ✕ when builds settle.</p>
+          <h3 data-i18n="f1Title">Live Dock Icon</h3>
+          <p data-i18n="f1Body">The Dock icon shows the active build count. Enable the menu bar for a resizable popover, or keep the default Dock Only mode.</p>
         </article>
         <article class="feature-card">
           <span class="feat-num mono">02</span>
-          <h3 data-i18n="f2Title">Editorial Single-Column Wallboard</h3>
-          <p data-i18n="f2Body">No neon borders or sidebar clutter. Real app icons, monochrome segmented filters, subtle status accents, and instant ⌘F search.</p>
+          <h3 data-i18n="f2Title">Multi-Project Filters</h3>
+          <p data-i18n="f2Body">Select projects in the main window or menu bar, then filter by status or search with ⌘F. Source badges distinguish projects with the same name.</p>
         </article>
         <article class="feature-card">
           <span class="feat-num mono">03</span>
-          <h3 data-i18n="f3Title">Project Run History</h3>
-          <p data-i18n="f3Body">Click any project to inspect success rate, average duration, a 14-run health strip, and per-workflow filtering — then jump straight to logs.</p>
+          <h3 data-i18n="f3Title">Build Detail View</h3>
+          <p data-i18n="f3Body">Open a project’s history or click any build row to follow jobs and steps. For failures, review compiler errors and choose <strong>Copy for Agent</strong>.</p>
         </article>
         <article class="feature-card">
           <span class="feat-num mono">04</span>
-          <h3 data-i18n="f4Title">One ASC Key or gh CLI</h3>
-          <p data-i18n="f4Body">Drop a single read-only App Store Connect .p8 key to auto-discover every team app, or start zero-config with your local gh CLI.</p>
+          <h3 data-i18n="f4Title">Xcode Cloud &amp; GitHub Actions</h3>
+          <p data-i18n="f4Body">Connect Xcode Cloud with one <code>.p8</code> key or the <code>gh</code> fallback. In <strong>Settings › GitHub</strong>, choose which repositories to monitor for Actions.</p>
         </article>
         <article class="feature-card">
           <span class="feat-num mono">05</span>
-          <h3 data-i18n="f5Title">Reactive Coding-Agent Wakeup</h3>
+          <h3 data-i18n="f5Title">CLI for Coding Agents</h3>
           <p data-i18n="f5Body">Run <code>buildbeacon wait --commit &lt;sha&gt;</code> in the background to wake your coding agent when a build finishes. Inspect failures with <code>buildbeacon errors</code>.</p>
         </article>
         <article class="feature-card">
           <span class="feat-num mono">06</span>
-          <h3 data-i18n="f6Title">100% Local &amp; Auditable</h3>
-          <p data-i18n="f6Body">ES256 JWTs are signed locally with Apple CryptoKit from macOS Keychain. Zero telemetry, zero relay servers, Ed25519-signed Sparkle updates.</p>
+          <h3 data-i18n="f6Title">Monthly Compute Budget</h3>
+          <p data-i18n="f6Body">Click the Xcode Cloud budget strip for a daily chart and each project’s share. Calibrate the estimate with usage from App Store Connect.</p>
         </article>
       </div>
     </section>
@@ -226,24 +230,51 @@
         <div class="changelog-list">
           <article class="cl-entry">
             <div class="cl-meta">
-              <span class="cl-ver mono">v0.5.7</span>
-              <span class="cl-date mono">2026-12-11</span>
+              <span class="cl-ver mono">v0.6.5</span>
             </div>
-            <p data-i18n="cl057">Replaced SwiftUI MenuBarExtra with a native AppKit NSStatusItem + NSPopover controller to eliminate foreground launch recursion crashes on macOS 27.</p>
+            <p data-i18n="cl065">The website charts daily commits and releases. Code samples and button labels keep their formatting when you switch languages.</p>
           </article>
           <article class="cl-entry">
             <div class="cl-meta">
-              <span class="cl-ver mono">v0.5.6</span>
-              <span class="cl-date mono">2026-12-11</span>
+              <span class="cl-ver mono">v0.6.4</span>
+              <span class="cl-date mono">2026-12-15</span>
             </div>
-            <p data-i18n="cl056">Isolated BuildBeaconApp.body and BuildBeaconCommands from background polling state to eliminate a SwiftUI AppGraph stack-overflow crash on launch in notarized Release builds.</p>
+            <p data-i18n="cl064">Filter multiple projects across both views, tell providers apart by their badges, and resize the menu bar popover.</p>
           </article>
           <article class="cl-entry">
             <div class="cl-meta">
-              <span class="cl-ver mono">v0.5.5</span>
+              <span class="cl-ver mono">v0.6.3</span>
+              <span class="cl-date mono">2026-12-12</span>
+            </div>
+            <p data-i18n="cl063">Fixed a refresh hang when the GitHub CLI returned large logs. GitHub commands now time out after 30 seconds.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
+              <span class="cl-ver mono">v0.6.1</span>
+              <span class="cl-date mono">2026-12-12</span>
+            </div>
+            <p data-i18n="cl061">See daily compute estimates and project shares, calibrate against App Store Connect usage, and check your saved key on the <strong>Keychain</strong> card.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
+              <span class="cl-ver mono">v0.6.0</span>
+              <span class="cl-date mono">2026-12-12</span>
+            </div>
+            <p data-i18n="cl060">Added opt-in GitHub Actions monitoring, the interactive <strong>Build Detail View</strong>, the Xcode Cloud budget strip, and failure reports via <code>buildbeacon errors</code>.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
+              <span class="cl-ver mono">v0.5.12</span>
               <span class="cl-date mono">2026-12-11</span>
             </div>
-            <p data-i18n="cl055">Fixed a Swift 6 MainActor isolation crash on launch in Release builds when requesting macOS notification authorization.</p>
+            <p data-i18n="cl0512">The menu bar cloud now shows the active build count and animates while builds run.</p>
+          </article>
+          <article class="cl-entry">
+            <div class="cl-meta">
+              <span class="cl-ver mono">v0.5.9</span>
+              <span class="cl-date mono">2026-12-11</span>
+            </div>
+            <p data-i18n="cl059">Each project shows when it was last checked and flags stale results or expired credentials.</p>
           </article>
         </div>
       </div>
@@ -251,8 +282,8 @@
   </main>
 
   <footer class="site-footer container">
-    <span>BuildBeacon · MITNC-1.1 License</span>
-    <span data-i18n="footerNote">Independent open-source project. Not affiliated with Apple Inc.</span>
+    <span>BuildBeacon</span>
+    <span data-i18n="footerNote">Free &amp; source-available (MITNC-1.1). Independent of Apple Inc.</span>
     <a href="guide.html" data-i18n="footerGuide">Usage Guide</a>
   </footer>
 
