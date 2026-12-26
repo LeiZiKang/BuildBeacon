@@ -104,6 +104,11 @@ struct UpdatesSettingsTab: View {
         if let date = updater.lastUpdateCheckDate {
             return "Last checked \(date.formatted(date: .abbreviated, time: .shortened))"
         }
-        return "Automatic checks enabled via Sparkle 2"
+        return updater.automaticallyChecksForUpdates ? "Automatic checks enabled via Sparkle 2" : "Automatic checks disabled"
     }
+}
+
+#Preview("Settings · Updates (Sparkle)") {
+    UpdatesSettingsTab(updater: SparkleUpdater(isPreview: true))
+        .frame(width: 580, height: 520)
 }

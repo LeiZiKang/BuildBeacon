@@ -89,14 +89,13 @@ extension BuildMonitorStore {
         }
     }
 
-    /// Upgrades a legacy uncalibrated v0.6.0 budget snapshot (missing dailyBreakdown) on launch
-    /// immediately from the local usage cache so users do not wait 15 minutes for the next refresh.
-    func recalculateLegacyBudgetIfNeeded(now: Date = Date()) {
-        guard let existing = computeBudget,
-              existing.dailyBreakdown.isEmpty,
-              existing.totalRuns > 0, !eventBus.readComputeUsageCache().isEmpty else {
-            return
-        }
+    /// Retire expired cycles even with an empty cache. Keep legacy totals until they can be rebuilt.
+    func recalculateBudgetOnLaunchIfNeeded(now: Date = Date()) {
+        guard let existing = computeBudget else { return }
+        let cycle = ComputeCycleWindow.current(resetDay: preferences.computeBudgetResetDay, now: now)
+        guard existing.cycleStart != cycle.start ||
+                (existing.dailyBreakdown.isEmpty && existing.totalRuns > 0 && !eventBus.readComputeUsageCache().isEmpty)
+        else { return }
         recalculateComputeBudgetFromCache(now: now)
     }
 
@@ -118,7 +117,7 @@ extension BuildMonitorStore {
             budgetHours: preferences.computeBudgetHours,
             computeRatio: preferences.computeRatio,
             calibrationAnchor: preferences.computeCalibrationAnchor,
-            updatedAt: computeBudget?.updatedAt ?? now
+            updatedAt: now
         )
         computeBudget = updated
         persistSnapshot()

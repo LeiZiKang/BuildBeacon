@@ -71,6 +71,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 580, height: 580)
+        .pinnedWindowLevel(store.preferences.isWindowPinned)
         .onAppear {
             guard !isPreview else { return }
             launchAtLogin.refresh()

@@ -159,9 +159,11 @@ struct ComputeBudgetPopoverContent: View {
                 .foregroundStyle(.secondary)
 
             GeometryReader { proxy in
-                HStack(spacing: 1.5) {
+                let spacing: CGFloat = 1.5
+                let available = max(0, proxy.size.width - CGFloat(max(0, top.count - 1)) * spacing)
+                HStack(spacing: spacing) {
                     ForEach(Array(top.enumerated()), id: \.element.id) { idx, item in
-                        let w = max(4, proxy.size.width * CGFloat(item.computeSeconds / total))
+                        let w = available * CGFloat(item.computeSeconds / total)
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
                             .fill(Self.shareColors[idx % Self.shareColors.count])
                             .frame(width: w)

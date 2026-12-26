@@ -67,6 +67,7 @@ public final class BuildMonitorStore {
     @ObservationIgnored let isPreviewMode: Bool
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored var detailRequests: [String: UUID] = [:]
+    @ObservationIgnored var incompleteDiagnosticRetries: [String: Date] = [:]
     @ObservationIgnored var productRequest: UUID?
     @ObservationIgnored var budgetRequest: UUID?
     @ObservationIgnored var needsFollowUpRefresh = false
@@ -151,7 +152,7 @@ public final class BuildMonitorStore {
             self.projectFreshness = FreshnessTracker.seedFromSnapshot(persisted)
             self.diagnosticsByRunID = eventBus.readAllDiagnostics()
             self.computeBudget = persisted?.computeBudget
-            self.recalculateLegacyBudgetIfNeeded()
+            self.recalculateBudgetOnLaunchIfNeeded()
         }
     }
 
@@ -278,7 +279,11 @@ public final class BuildMonitorStore {
                 )
             }
             guard current() else { return }
-            projectHistories[projectID] = Self.deduplicateAndSortHistory(fetched)
+            projectHistories[projectID] = Self.deduplicateAndSortHistory(fetched).map { run in
+                guard run.state == .failed, run.failureSummary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false,
+                      let summary = diagnosticsByRunID[run.id]?.oneLineSummary else { return run }
+                return run.withFailureSummary(summary)
+            }
         } catch {
             guard current() else { return }
             historyErrors[projectID] = error.localizedDescription

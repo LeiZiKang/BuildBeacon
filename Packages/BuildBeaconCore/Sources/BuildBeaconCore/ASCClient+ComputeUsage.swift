@@ -22,29 +22,25 @@ extension ASCClient {
             return (empty, [:])
         }
 
-        let runsInCycle = try await withThrowingTaskGroup(of: [CloudBuildRun].self) { group in
-            for product in products {
-                group.addTask { [self] in
-                    let runs: [CloudBuildRun]
-                    do {
-                        runs = try await self.fetchProjectBuildRuns(
-                            credentials: credentials,
-                            productID: product.id,
-                            productName: product.name,
-                            limit: maxRunsPerProduct,
-                            now: now
-                        )
-                    } catch ASCClientError.httpError(404, _) {
-                        return []
-                    }
-                    return runs.filter { $0.effectiveStartDate >= cycle.start && $0.effectiveStartDate < cycle.nextReset }
-                }
+        let batch = try await ProviderBatch.collect(products, id: { $0.id }) { [self] product in
+            do {
+                return try await fetchProjectBuildRuns(
+                    credentials: credentials, productID: product.id, productName: product.name,
+                    limit: maxRunsPerProduct, now: now
+                )
+            } catch ASCClientError.httpError(404, _) {
+                throw ProviderBatch.Disappeared()
             }
-            var all: [CloudBuildRun] = []
-            for try await batch in group {
-                all.append(contentsOf: batch)
+        }
+        for error in batch.failures.values {
+            switch error {
+            case ASCClientError.httpError(401, _): throw error
+            case ASCClientError.httpError, is URLError: continue
+            default: throw error
             }
-            return all
+        }
+        let runsInCycle = try batch.values().filter {
+            $0.effectiveStartDate >= cycle.start && $0.effectiveStartDate < cycle.nextReset
         }
 
         let valid = Set(products.map(\.id))
@@ -60,16 +56,7 @@ extension ASCClient {
                 for run in slice {
                     group.addTask { [self] in
                         let actionSeconds = await self.fetchTotalActionSeconds(runID: run.id, token: token)
-                        let fallback = run.duration(now: now) ?? 0
-                        let seconds = actionSeconds ?? fallback
-                        return CachedRunComputeUsage(
-                            runID: run.id,
-                            projectID: run.projectID,
-                            projectName: run.projectName,
-                            startedAt: run.effectiveStartDate,
-                            computeSeconds: max(0, seconds),
-                            usedActionBreakdown: actionSeconds != nil
-                        )
+                        return Self.usage(for: run, actionSeconds: actionSeconds, now: now)
                     }
                 }
                 var items: [CachedRunComputeUsage] = []
@@ -91,20 +78,15 @@ extension ASCClient {
         var seenRunIDs = Set<String>()
         for run in runsInCycle {
             guard seenRunIDs.insert(run.id).inserted else { continue }
-            if let cached = cache[run.id] {
+            if run.state.isActive {
+                cycleRecords.append(Self.usage(for: run, actionSeconds: nil, now: now))
+            } else if var cached = cache[run.id] {
+                // Older fallback estimates may include the entire queue wait.
+                if run.startedAt == nil, !cached.usedActionBreakdown, cached.computeSeconds > 0 {
+                    cached = Self.usage(for: run, actionSeconds: nil, now: now)
+                    cache[run.id] = cached
+                }
                 cycleRecords.append(cached)
-            } else if run.state.isActive {
-                let elapsed = run.duration(now: now) ?? 0
-                cycleRecords.append(
-                    CachedRunComputeUsage(
-                        runID: run.id,
-                        projectID: run.projectID,
-                        projectName: run.projectName,
-                        startedAt: run.effectiveStartDate,
-                        computeSeconds: max(0, elapsed),
-                        usedActionBreakdown: false
-                    )
-                )
             }
         }
         // Include any cached runs from the current cycle that aged beyond maxRunsPerProduct.
@@ -121,6 +103,15 @@ extension ASCClient {
             updatedAt: now
         )
         return (snapshot, cache)
+    }
+
+    private static func usage(for run: CloudBuildRun, actionSeconds: Double?, now: Date) -> CachedRunComputeUsage {
+        let fallback = run.startedAt == nil ? 0 : run.duration(now: now) ?? 0
+        return CachedRunComputeUsage(
+            runID: run.id, projectID: run.projectID, projectName: run.projectName,
+            startedAt: run.effectiveStartDate, computeSeconds: max(0, actionSeconds ?? fallback),
+            usedActionBreakdown: actionSeconds != nil
+        )
     }
 
     private func fetchTotalActionSeconds(runID: String, token: String) async -> Double? {

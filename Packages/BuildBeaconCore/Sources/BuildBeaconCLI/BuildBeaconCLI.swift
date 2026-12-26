@@ -41,7 +41,7 @@ struct BuildBeaconCLI {
 
         guard let snapshot = bus.readSnapshot() else {
             if jsonOut {
-                print(#"{"builds":[],"runningCount":0,"queuedCount":0}"#)
+                printJSON(BeaconStateSnapshot(updatedAt: Date(timeIntervalSince1970: 0), builds: []))
             } else {
                 print("No snapshot found at \(bus.stateFileURL.path). Start BuildBeacon.app to sync.")
             }
@@ -115,11 +115,15 @@ struct BuildBeaconCLI {
 
         repeat {
             let events = bus.readEvents()
+            let snapshot = bus.readSnapshot()
+            let hasActiveMatch = snapshot?.builds.contains { $0.state.isActive && rule.matches($0) } == true
             if events.count < seenEventCount { seenEventCount = 0 }
             if events.count > seenEventCount {
                 let fresh = events[seenEventCount...]
                 seenEventCount = events.count
-                if let match = fresh.first(where: { !$0.build.state.isActive && rule.matches($0.build) }) {
+                // A fast workflow can finish while CI for the same commit is still running.
+                if (commit == nil || !hasActiveMatch),
+                   let match = fresh.first(where: { !$0.build.state.isActive && rule.matches($0.build) }) {
                     let enriched: AgentBuildEvent
                     if match.diagnostics == nil, match.build.state == .failed,
                        let diag = bus.readDiagnostics(forRunID: match.build.id) {
@@ -142,7 +146,7 @@ struct BuildBeaconCLI {
 
             // Fallback to state.json in case BuildBeacon.app restarted or the build finished
             // between two idle polls without an intermediate `running` transition.
-            if let snapshot = bus.readSnapshot(),
+            if let snapshot, !hasActiveMatch,
                let terminal = snapshot.builds.first(where: { run in
                    guard !run.state.isActive, rule.matches(run),
                          snapshot.projectFreshness?[run.projectID]?.isStale != true else { return false }

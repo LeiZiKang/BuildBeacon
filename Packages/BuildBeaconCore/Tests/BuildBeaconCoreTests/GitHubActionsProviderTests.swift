@@ -159,12 +159,83 @@ final class GitHubActionsProviderTests: XCTestCase {
         XCTAssertEqual(diag.source, .githubActions)
         XCTAssertEqual(diag.failedActions.count, 1)
         XCTAssertEqual(diag.failedActions[0].name, "build")
-        XCTAssertEqual(diag.errorIssues.count, 2)
-        XCTAssertTrue(diag.errorIssues.contains { $0.message.contains("exit code 1") })
-        XCTAssertTrue(diag.errorIssues.contains { $0.message.contains("Build static site") })
+        XCTAssertEqual(diag.errorIssues.count, 1)
+        XCTAssertEqual(diag.oneLineSummary, "Error: Failed to resolve import './Hero.tsx'")
+        XCTAssertFalse(diag.rawSummary?.contains("exit code") == true)
         XCTAssertTrue(diag.rawSummary?.contains("Failed to resolve import './Hero.tsx'") == true)
         XCTAssertFalse(diag.rawSummary?.contains("\u{001B}[31m") == true)
         XCTAssertTrue(diag.formattedReport.contains("GitHub Actions"))
+    }
+
+    private var failedRun: CloudBuildRun {
+        CloudBuildRun(id: "gha-42", projectID: "gha:demo/atlas", projectName: "atlas",
+                      workflowName: "CI", state: .failed, createdAt: Date(), source: .githubActions)
+    }
+
+    func testRunnerCancellationFetchesAtMostFourAnnotationsAndPreservesSourceLocations() async throws {
+        let run = failedRun
+        let jobs = (1...5).map { #"{"id":\#($0),"name":"job-\#($0)","conclusion":"cancelled","steps":[]}"# }
+        let data = Data(#"{"jobs":[{"id":0,"name":"lint","conclusion":"success"},\#(jobs.joined(separator: ","))]}"#.utf8)
+        let report = try await GitHubActionsProvider.fetchJobReport(for: run, now: Date(), allowLogOnly: false) { args in
+            if args.first == "run" { return Data() }
+            if args.last?.contains("/jobs?") == true { return data }
+            let ids = (1...4).filter { args == ["api", "repos/demo/atlas/check-runs/\($0)/annotations?per_page=20"] }
+            let id = try XCTUnwrap(ids.first)
+            if id == 1 {
+                return Data("""
+                [{"annotation_level":"failure","message":"Runner was not acquired","path":".github","start_line":1},
+                 {"annotation_level":"notice","message":"Ignored"}]
+                """.utf8)
+            }
+            if id == 2 { throw GitHubChecksError.commandFailed("Unavailable") }
+            return Data(#"[{"annotation_level":"warning","message":"Unused","path":"Sources/App.swift","start_line":5}]"#.utf8)
+        }
+        XCTAssertEqual(report.diagnostics.failedActions.count, 5)
+        XCTAssertTrue(report.diagnostics.failedActions.allSatisfy { $0.completionStatus == "FAILED" && $0.errorCount == 1 })
+        XCTAssertEqual(report.detail.actions.first?.state, .succeeded)
+        XCTAssertEqual(report.detail.totalErrorCount, 5)
+        XCTAssertEqual(report.diagnostics.oneLineSummary, "Runner was not acquired")
+        XCTAssertEqual(report.detail.issues, report.diagnostics.issues)
+        XCTAssertEqual(report.detail.warningIssues.map(\.locationLabel), ["Sources/App.swift:5", "Sources/App.swift:5"])
+    }
+
+    func testStartupFailureDoesNotPromoteCancelledSibling() throws {
+        let data = Data("""
+        {"jobs":[{"id":1,"name":"test","status":"completed","conclusion":"startup_failure"},
+                 {"id":2,"name":"deploy","status":"completed","conclusion":"cancelled"}]}
+        """.utf8)
+        let diag = try GitHubActionsProvider.decodeJobsDiagnostics(from: data, run: failedRun)
+        let detail = try GitHubActionsProvider.decodeJobsDetail(from: data, run: failedRun)
+        XCTAssertEqual(diag.actions.map(\.completionStatus), ["FAILED", "CANCELLED"])
+        XCTAssertEqual(detail.actions.map(\.state), [.failed, .canceled])
+    }
+
+    func testWatchMatchesActionsRepositoryWithOrWithoutPrefix() {
+        XCTAssertTrue(AgentWatchRule(agentLabel: "Test", project: "Demo/Atlas").matches(failedRun))
+        XCTAssertTrue(AgentWatchRule(agentLabel: "Test", project: "gha:demo/atlas").matches(failedRun))
+        XCTAssertFalse(AgentWatchRule(agentLabel: "Test", project: "other/atlas").matches(failedRun))
+    }
+
+    func testOnlyUnexplainedJobsGetStepFallbacks() async throws {
+        let jobs = Data("""
+        {"jobs":[{"id":1,"name":"test","conclusion":"failure","steps":[{"name":"Run","conclusion":"failure"}]},
+                 {"id":2,"name":"publish","conclusion":"failure","steps":[{"name":"Ship","conclusion":"failure"}]}]}
+        """.utf8)
+        let log = "test\tRun\t##[error]Process completed with exit code 23."
+        let report = try await GitHubActionsProvider.fetchJobReport(for: failedRun, now: Date(), allowLogOnly: true) { args in
+            if args.first == "run" { return Data(log.utf8) }
+            if args.last?.contains("/jobs?") == true { return jobs }
+            if args.last?.contains("/1/annotations") == true {
+                return Data(#"[{"annotation_level":"failure","message":"Missing dependency"}]"#.utf8)
+            }
+            return Data("[]".utf8)
+        }
+        XCTAssertEqual(Set(report.detail.errorIssues.map(\.message)), ["Missing dependency", "Step 'Ship' failed"])
+        XCTAssertEqual(report.diagnostics.oneLineSummary, "Missing dependency (+1 more)")
+        let detail = try GitHubActionsProvider.decodeJobsDetail(
+            from: jobs, run: failedRun, failedLogText: "test\tRun\t##[error]Invalid input\n\(log)"
+        )
+        XCTAssertEqual(Set(detail.errorIssues.map(\.message)), ["Invalid input", "Step 'Ship' failed"])
     }
 
     @MainActor

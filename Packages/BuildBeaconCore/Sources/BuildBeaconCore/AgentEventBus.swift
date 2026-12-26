@@ -38,7 +38,9 @@ public struct AgentWatchRule: Identifiable, Codable, Hashable, Sendable {
         if let project {
             let needle = project.lowercased()
             let nameMatch = build.projectName.lowercased() == needle || build.projectName.lowercased().contains(needle)
-            let idMatch = build.projectID.lowercased() == needle || build.projectID.lowercased().hasSuffix("/\(needle)")
+            let id = build.projectID.lowercased()
+            let idMatch = id == needle || id.hasSuffix("/\(needle)")
+                || GitHubActionsProvider.repoFullName(fromProjectID: id) == needle
             guard nameMatch || idMatch else { return false }
         }
         if let branch {

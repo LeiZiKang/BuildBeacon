@@ -107,6 +107,88 @@ final class ASCClientResilienceTests: XCTestCase {
         }
     }
 
+    func testUsageExcludesQueueTimeAndRetainsSkippedProductsButRejectsUnauthorized() async throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-12T12:00:00Z"))
+        let cached = CachedRunComputeUsage(runID: "old", projectID: "b", projectName: "Harbor Weather",
+                                           startedAt: now, computeSeconds: 120, usedActionBreakdown: true)
+        let legacy = CachedRunComputeUsage(runID: "legacy", projectID: "a", projectName: "Atlas",
+                                           startedAt: now, computeSeconds: 3600, usedActionBreakdown: false)
+        for status in [503, 0, 401] {
+            let session = makeMockSession { request in
+                let url = try XCTUnwrap(request.url)
+                let json: String
+                switch url.path {
+                case "/v1/ciProducts":
+                    json = #"{"data":[{"id":"a","attributes":{"name":"Atlas"}},{"id":"b","attributes":{"name":"Harbor Weather"}}]}"#
+                case "/v1/ciProducts/b/buildRuns":
+                    if status == 0 { throw URLError(.timedOut) }
+                    return (Self.httpResponse(url: url, statusCode: status), Data())
+                case "/v1/ciProducts/a/buildRuns":
+                    json = """
+                    {"data":[{"id":"queued","attributes":{"createdDate":"2026-12-12T09:00:00Z","executionProgress":"PENDING"}},
+                      {"id":"legacy","attributes":{"createdDate":"2026-12-12T09:00:00Z","finishedDate":"2026-12-12T10:00:00Z",
+                        "executionProgress":"COMPLETE","completionStatus":"FAILED"}},
+                      {"id":"cancelled","attributes":{"createdDate":"2026-12-12T08:00:00Z","finishedDate":"2026-12-12T09:00:00Z",
+                        "executionProgress":"COMPLETE","completionStatus":"CANCELED"}}]}
+                    """
+                default: json = #"{"data":[]}"#
+                }
+                return (Self.httpResponse(url: url, statusCode: 200), Data(json.utf8))
+            }
+            do {
+                let result = try await ASCClient(session: session).fetchCycleComputeUsage(
+                    credentials: makeTestCredentials(), budgetHours: 25, resetDay: 1,
+                    existingCache: ["old": cached, "legacy": legacy], now: now
+                )
+                XCTAssertNotEqual(status, 401)
+                XCTAssertEqual(result.updatedCache["old"], cached)
+                XCTAssertEqual(result.updatedCache["cancelled"]?.computeSeconds, 0)
+                XCTAssertEqual(result.updatedCache["legacy"]?.computeSeconds, 0)
+                XCTAssertEqual(result.snapshot.totalRuns, 4)
+                XCTAssertEqual(result.snapshot.wallSeconds, 120)
+            } catch ASCClientError.httpError(401, _) {
+                XCTAssertEqual(status, 401)
+            }
+        }
+    }
+
+    @MainActor
+    func testIncompleteDiagnosticsRetryIsThrottledAndHistoryUsesCachedSummary() async throws {
+        struct Credentials: ASCCredentialStoring {
+            let value: ASCCredentials
+            func load() -> ASCCredentials? { value }
+            func save(_ credentials: ASCCredentials) -> Bool { false }
+            func clear() {}
+        }
+        let session = makeMockSession { request in
+            let url = try XCTUnwrap(request.url)
+            let json = url.path.hasSuffix("/buildRuns")
+                ? #"{"data":[{"id":"r","attributes":{"executionProgress":"COMPLETE","completionStatus":"FAILED"}}]}"#
+                : #"{"data":[]}"#
+            return (Self.httpResponse(url: url, statusCode: 200), Data(json.utf8))
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bus = AgentEventBus(baseDirectory: directory)
+        let now = Date()
+        let run = CloudBuildRun(id: "r", projectID: "a", projectName: "Atlas", workflowName: "CI",
+                                state: .failed, createdAt: now, source: .appStoreConnect)
+        try bus.writeSnapshot(builds: [run])
+        let cancelled = BuildActionDiagnostic(id: "1", name: "Build", actionType: "JOB", completionStatus: "CANCELLED")
+        try bus.writeDiagnostics(BuildFailureDiagnostics(runID: "r", projectName: "Atlas", workflowName: "CI",
+                                                        fetchedAt: now, source: run.source, actions: [cancelled]))
+        let keychain = Credentials(value: makeTestCredentials())
+        let store = BuildMonitorStore(keychain: keychain, ascClient: ASCClient(session: session), eventBus: bus)
+        for seconds in [1.0, 16, 302] {
+            _ = await store.attachFailureDiagnostics(to: [run], credentials: keychain.value, checkedAt: now.addingTimeInterval(seconds))
+            XCTAssertEqual(store.diagnostics(for: "r")?.fetchedAt, now.addingTimeInterval(seconds == 16 ? 1 : seconds))
+        }
+        store.diagnosticsByRunID["r"] = BuildFailureDiagnostics(runID: "r", projectName: "Atlas",
+            workflowName: "CI", source: run.source, rawSummary: "Runner unavailable")
+        await store.loadHistory(for: try XCTUnwrap(ProjectBuildGroup.group([run]).first))
+        XCTAssertEqual(store.projectHistories["a"]?.first?.failureSummary, "Runner unavailable")
+    }
+
     private static func httpResponse(url: URL, statusCode: Int) -> HTTPURLResponse {
         HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil)!
     }
