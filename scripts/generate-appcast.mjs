@@ -47,6 +47,9 @@ function extractReleaseNotesHtml(changelogPath, version) {
     const bullet = line.match(/^\s*-\s+(.*)$/);
     if (bullet) {
       const cleaned = bullet[1]
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
         .replace(/`([^`]+)`/g, "<code>$1</code>");
       bullets.push(`<li>${cleaned}</li>`);
@@ -55,7 +58,7 @@ function extractReleaseNotesHtml(changelogPath, version) {
   if (!bullets.length) {
     return `<p>BuildBeacon ${escapeXml(version)} release.</p>`;
   }
-  return `<ul>${bullets.join("")}</ul>`;
+  return `<ul>${bullets.join("")}</ul>`.replaceAll("]]>", "]]]]><![CDATA[>");
 }
 
 const args = parseArgs(process.argv.slice(2));

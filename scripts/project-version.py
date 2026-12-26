@@ -5,21 +5,46 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
-def read_version(path):
+def project_settings(path):
+    # Swift's Linux plutil cannot convert OpenStep projects. Read just the
+    # project configuration list and its referenced settings in Xcode's text format.
+    if sys.platform != "darwin" or not shutil.which("plutil"):
+        text = path.read_text(encoding="utf-8")
+        configs = re.search(r'/\* Build configuration list for PBXProject [^*]+\*/\s*=\s*\{'
+                            r'\s*isa = XCConfigurationList;\s*buildConfigurations = \(([^)]+)\);', text)
+        if not configs:
+            raise SystemExit("Missing project configuration list")
+        for key in re.findall(r"^\s*([A-F0-9]{24})\b", configs[1], re.MULTILINE):
+            block = re.search(rf"^\s*{key} [^\n]*= \{{\s*isa = XCBuildConfiguration;"
+                              r"\s*buildSettings = \{(.*?)\n\s*\};", text, re.MULTILINE | re.DOTALL)
+            if not block:
+                raise SystemExit(f"Missing settings for {key}")
+            pairs = re.findall(r'^\s*(MARKETING_VERSION|CURRENT_PROJECT_VERSION)\s*=\s*"?([0-9.]+)"?\s*;', block[1], re.MULTILINE)
+            if len(pairs) != 2:
+                raise SystemExit(f"Expected two version settings for {key}")
+            yield key, dict(pairs)
+        return
+
     project = json.loads(subprocess.check_output(["plutil", "-convert", "json", "-o", "-", str(path)]))
     objects = project["objects"]
     root = objects[project["rootObject"]]
     configs = objects[root["buildConfigurationList"]]["buildConfigurations"]
-    versions = set()
     for key in configs:
-        settings = objects[key]["buildSettings"]
+        yield objects[key]["name"], objects[key]["buildSettings"]
+
+
+def read_version(path):
+    configs = list(project_settings(path))
+    versions = set()
+    for name, settings in configs:
         version = settings.get("MARKETING_VERSION", "")
         build = settings.get("CURRENT_PROJECT_VERSION", "")
         if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,2}", version) or not re.fullmatch(r"[0-9]+", build):
-            raise SystemExit(f"Invalid or missing version in {objects[key]['name']}")
+            raise SystemExit(f"Invalid or missing version in {name}")
         versions.add((version, build))
     if len(versions) != 1:
         raise SystemExit("Expected consistent version settings across project configurations")

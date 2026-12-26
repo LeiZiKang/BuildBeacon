@@ -15,26 +15,64 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    name: Build Universal, Sign, Notarize & Publish Release
-    runs-on: macos-26
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      build: ${{ steps.meta.outputs.build }}
+      has_prebuilt_assets: ${{ steps.meta.outputs.has_prebuilt_assets }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Resolve release metadata
+      - name: Check tag, project version and uploaded assets
         id: meta
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "Invalid release tag" >&2; exit 1; }
+          # A manual retry can target a tag that predates the Linux release tools.
+          if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+            git fetch --depth=1 origin "refs/tags/$TAG"
+            git checkout FETCH_HEAD -- Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj
+          fi
           VERSION="${TAG#v}"
-          PROJECT="Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj"
-          BUILD_NUM=$(python3 scripts/project-version.py "$PROJECT" --expect "$VERSION")
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "build=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          BUILD_NUM=$(python3 scripts/project-version.py Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj --expect "$VERSION")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+
+          prebuilt=false
+          if release=$(gh release view "$TAG" --json assets,isDraft 2>"$RUNNER_TEMP/view-error"); then
+            prebuilt=$(jq --arg zip "BuildBeacon-${TAG}-macOS.zip" '
+              [.assets[] | select(.state == "uploaded") | .name] |
+              index($zip) != null and index("SHA256SUMS.txt") != null' <<< "$release")
+          elif ! grep -qi "release not found" "$RUNNER_TEMP/view-error"; then
+            cat "$RUNNER_TEMP/view-error" >&2
+            exit 1
+          fi
+          echo "has_prebuilt_assets=$prebuilt" >> "$GITHUB_OUTPUT"
+
+  build-macos:
+    needs: preflight
+    if: needs.preflight.outputs.has_prebuilt_assets != 'true'
+    runs-on: macos-15-intel
+    env:
+      TAG: ${{ needs.preflight.outputs.tag }}
+    steps:
+      - name: Select latest installed Xcode 26
+        shell: bash
+        run: |
+          DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app/Contents/Developer | sort -V | tail -n 1)
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 26 is not installed"; exit 1; }
+          export DEVELOPER_DIR
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.preflight.outputs.tag }}
 
       - name: Run Core Tests & Build Universal Release CLI
         id: cli
@@ -63,7 +101,6 @@ jobs:
           lipo -info build/DerivedData/Build/Products/Release/BuildBeacon.app/Contents/MacOS/BuildBeacon
 
       - name: Sign & Notarize (Developer ID) or Fallback Ad-Hoc Sign
-        id: pkg
         env:
           DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
           DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
@@ -72,7 +109,6 @@ jobs:
           APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
           set -euo pipefail
-          TAG="${{ steps.meta.outputs.tag }}"
           APP_SRC="build/DerivedData/Build/Products/Release/BuildBeacon.app"
           CLI_SRC="${{ steps.cli.outputs.bin_path }}"
           SPARKLE_ZIP="BuildBeacon-${TAG}-macOS.zip"
@@ -173,7 +209,6 @@ jobs:
           fi
 
           (cd build/dist && shasum -a 256 "${SPARKLE_ZIP}" "${CLI_ZIP}" > SHA256SUMS.txt)
-          echo "sparkle_zip=${SPARKLE_ZIP}" >> "$GITHUB_OUTPUT"
           ls -lh build/dist
 
       - name: Clean up temporary signing keychain & keys
@@ -182,59 +217,96 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/buildbeacon-signing.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/dev-id.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/BuildBeacon-notary.zip"
 
-      - name: Sign Sparkle Archive with Ed25519
-        id: sign
-        if: ${{ env.HAS_SPARKLE_KEY == '1' }}
+      - name: Upload archives and checksums
         env:
-          HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY != '' && '1' || '0' }}
-          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          SIGN_UPDATE=$(find build/DerivedData/SourcePackages/artifacts -name "sign_update" -not -path "*old_dsa*" | head -n 1)
-          if [[ -z "$SIGN_UPDATE" ]]; then
-            echo "ERROR: Sparkle sign_update binary not found" >&2
-            exit 1
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null; then
+            gh release upload "$TAG" --clobber build/dist/*.zip build/dist/SHA256SUMS.txt
+          else
+            gh release create "$TAG" --draft --verify-tag --title "BuildBeacon $TAG" \
+              --generate-notes build/dist/*.zip build/dist/SHA256SUMS.txt
           fi
-          TMP_KEY=$(mktemp)
-          chmod 600 "$TMP_KEY"
-          printf "%s" "$SPARKLE_ED_PRIVATE_KEY" > "$TMP_KEY"
-          ZIP_PATH="build/dist/${{ steps.pkg.outputs.sparkle_zip }}"
-          SIG_LINE=$("$SIGN_UPDATE" --ed-key-file "$TMP_KEY" "$ZIP_PATH")
-          rm -f "$TMP_KEY"
-          ED_SIG=$(echo "$SIG_LINE" | sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p')
-          LENGTH=$(echo "$SIG_LINE" | sed -n 's/.*length="\([^"]*\)".*/\1/p')
-          if [[ -z "$ED_SIG" || -z "$LENGTH" ]]; then
-            echo "ERROR: Failed to parse sign_update output" >&2
-            exit 1
-          fi
-          echo "ed_signature=${ED_SIG}" >> "$GITHUB_OUTPUT"
-          echo "length=${LENGTH}" >> "$GITHUB_OUTPUT"
 
-      - name: Create or Update GitHub Release
-        uses: softprops/action-gh-release@v2
+  publish-appcast:
+    needs: [preflight, build-macos]
+    if: always() && needs.preflight.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.preflight.outputs.tag }}
+      ZIP: BuildBeacon-${{ needs.preflight.outputs.tag }}-macOS.zip
+      HAS_SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: BuildBeacon ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
-          files: |
-            build/dist/*.zip
-            build/dist/SHA256SUMS.txt
+          fetch-depth: 0
 
-      - name: Update & Publish Sparkle appcast.xml on GitHub Pages
-        if: ${{ steps.sign.outputs.ed_signature != '' }}
+      - name: Verify the exact release archive
+        if: env.HAS_SPARKLE_KEY == 'true'
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          git show "refs/tags/$TAG:Apps/macOS/Resources/Info.plist" > "$RUNNER_TEMP/Info.plist"
+          gh release download "$TAG" --pattern "$ZIP" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          hash=$(awk -v zip="$ZIP" '$2 == zip {print $1}' SHA256SUMS.txt)
+          [[ "$hash" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Expected one checksum for $ZIP" >&2; exit 1; }
+          printf '%s  %s\n' "$hash" "$ZIP" | sha256sum --check --strict -
+          echo "sha256=$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Sign and self-verify against the tagged app's SUPublicEDKey
+        if: env.HAS_SPARKLE_KEY == 'true'
+        id: sign
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          SHA256: ${{ steps.download.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          line=$(node scripts/sparkle-ed25519.mjs sign --archive "$RUNNER_TEMP/release/$ZIP" \
+            --expected-sha256 "$SHA256" --info-plist "$RUNNER_TEMP/Info.plist")
+          signature=$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<< "$line")
+          length=$(sed -n 's/.*length="\([0-9]*\)".*/\1/p' <<< "$line")
+          [[ -n "$signature" && -n "$length" ]]
+          echo "ed_signature=$signature" >> "$GITHUB_OUTPUT"
+          echo "length=$length" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft')
+          if [[ "$draft" == true ]]; then
+            gh release edit "$TAG" --draft=false
+          fi
+          if [[ "$HAS_SPARKLE_KEY" != true ]]; then
+            echo "::warning::No Sparkle private key configured. Skipping appcast update."
+          fi
+
+      - name: Publish the verified feed and activity chart on main
+        if: env.HAS_SPARKLE_KEY == 'true'
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          BUILD_NUM: ${{ needs.preflight.outputs.build }}
+          ED_SIG: ${{ steps.sign.outputs.ed_signature }}
+          LENGTH: ${{ steps.sign.outputs.length }}
+        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
           node scripts/generate-appcast.mjs \
-            --version "${{ steps.meta.outputs.version }}" \
-            --build "${{ steps.meta.outputs.build }}" \
-            --zip-url "https://github.com/LeiZiKang/BuildBeacon/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.pkg.outputs.sparkle_zip }}" \
-            --length "${{ steps.sign.outputs.length }}" \
-            --ed-signature "${{ steps.sign.outputs.ed_signature }}" \
-            --out docs/appcast.xml
-          git add docs/appcast.xml
+            --version "$VERSION" --build "$BUILD_NUM" \
+            --zip-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ZIP}" \
+            --length "$LENGTH" --ed-signature "$ED_SIG" --out docs/appcast.xml
+          node scripts/update-changelog-chart.mjs
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('docs/appcast.xml')"
+          git add docs/appcast.xml docs/changelog-activity.json assets/changelog-activity.svg
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish Sparkle appcast.xml for ${{ steps.meta.outputs.tag }}"
+            git commit -m "chore(release): publish Sparkle feed and activity for $TAG"
             git push origin main
           fi

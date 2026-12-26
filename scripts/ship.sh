@@ -9,8 +9,43 @@ set -euo pipefail
 # Usage:
 #   ./scripts/ship.sh 0.3.0              # Full ship: bump, test, local install, commit, tag & push
 #   ./scripts/ship.sh --local-only       # Rebuild & install local App + CLI without git commit/push
+#   ./scripts/ship.sh --local-only --debug-app  # Install the Debug variant instead of Release
 #   ./scripts/ship.sh 0.3.0 --skip-tag   # Bump, local install, commit & push main (no GitHub Release tag)
 #   ./scripts/ship.sh 0.3.0 --dry-run    # Print planned actions without mutating files
+
+# Both release entry points use the same Git checks. Run from the repo root.
+check_release_inputs() {
+  local allowed=(':(exclude)CHANGELOG.md' ':(exclude)Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj')
+  if ! git diff --quiet -- "${allowed[@]}" || ! git diff --cached --quiet -- "${allowed[@]}"; then
+    echo "ERROR: Unrelated tracked changes. Only CHANGELOG.md and project.pbxproj may be dirty." >&2
+    return 1
+  fi
+}
+
+commit_release() {
+  local file staged
+  local excluded=()
+  for file in Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj CHANGELOG.md \
+              docs/appcast.xml docs/changelog-activity.json assets/changelog-activity.svg; do
+    if [[ -f "$file" && ! -L "$file" ]]; then
+      git add -- "$file"
+      excluded+=(":(exclude)$file")
+    fi
+  done
+  if ! git diff --cached --quiet -- "${excluded[@]}"; then
+    echo "ERROR: Unexpected staged changes. Aborting release." >&2
+    return 1
+  fi
+  staged=$(git diff --cached --no-ext-diff --no-textconv --unified=0)
+  [[ -n "$staged" ]] || return 0
+  if grep -Ei '^\+.*(Desktop/ID|/(Users|home)/|\.agent-memory|[[:alnum:]_.+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}|BEGIN .*PRIVATE KEY|gh[pousr]_[[:alnum:]]{20,}|github_pat_|SPARKLE_ED_PRIVATE_KEY[[:space:]]*=)|^Binary files' <<< "$staged" >/dev/null; then
+    echo "ERROR: Staged release diff contains private data, credentials or binary content." >&2
+    return 1
+  fi
+  git commit -m "$1"
+}
+
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$ROOT/Apps/macOS/BuildBeacon.xcodeproj/project.pbxproj"
@@ -21,13 +56,14 @@ VERSION=""
 LOCAL_ONLY=0
 SKIP_TAG=0
 DRY_RUN=0
-BUILD_CONFIG="Debug"
+BUILD_CONFIG="Release"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --local-only) LOCAL_ONLY=1; shift ;;
     --skip-tag) SKIP_TAG=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --debug-app) BUILD_CONFIG="Debug"; shift ;;
     --release-app) BUILD_CONFIG="Release"; shift ;;
     -h|--help)
       sed -n '3,14p' "$0"
@@ -56,6 +92,14 @@ run() {
 cd "$ROOT"
 
 echo "==> BuildBeacon Unified Ship (local + public)"
+
+if [[ "$LOCAL_ONLY" -eq 0 || -n "$VERSION" ]]; then
+  check_release_inputs
+fi
+if [[ "$LOCAL_ONLY" -eq 0 && "$DRY_RUN" -eq 0 && "$(git branch --show-current)" != main ]]; then
+  echo "ERROR: Run public releases from main." >&2
+  exit 1
+fi
 
 if [[ -n "$VERSION" ]]; then
   VERSION_ARGS=("$PROJECT" --bump "$VERSION")
@@ -95,12 +139,10 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   ditto "$BUILT_APP" "$APP_INSTALL_PATH"
   touch "$APP_INSTALL_PATH"
   open -g "$APP_INSTALL_PATH"
+  if [[ -x "$HOME/.agents/scripts/test-display.sh" ]]; then
+    "$HOME/.agents/scripts/test-display.sh" "BuildBeacon" >/dev/null 2>&1 || true
+  fi
   echo "    Installed & relaunched $APP_INSTALL_PATH"
-fi
-
-if [[ -f "$ROOT/scripts/update-changelog-chart.mjs" ]] && command -v node >/dev/null 2>&1; then
-  echo "--> Refreshing Update Cadence chart & JSON"
-  run node "$ROOT/scripts/update-changelog-chart.mjs"
 fi
 
 if [[ "$LOCAL_ONLY" -eq 1 ]]; then
@@ -108,20 +150,9 @@ if [[ "$LOCAL_ONLY" -eq 1 ]]; then
   exit 0
 fi
 
-echo "--> Running public-repo privacy gate"
-if [[ "$DRY_RUN" -eq 0 ]]; then
-  if git diff | grep -iE 'Desktop/ID|/Users/[a-zA-Z0-9._-]+/|@qq\.com|@gmail\.com|@icloud\.com|BEGIN PRIVATE KEY' >/dev/null; then
-    echo "ERROR: Privacy gate matched forbidden personal/secret content in git diff!" >&2
-    exit 1
-  fi
-fi
-
-if [[ -n "$(git status --porcelain)" ]]; then
-  COMMIT_MSG="Release BuildBeacon ${VERSION:-update}"
-  echo "--> Committing changes: $COMMIT_MSG"
-  run git add -A
-  run git commit -m "$COMMIT_MSG"
-fi
+echo "--> Refreshing Update Cadence chart & JSON"
+run node "$ROOT/scripts/update-changelog-chart.mjs"
+run commit_release "Release BuildBeacon ${VERSION:-update}"
 
 echo "--> Pushing main to origin (triggers CI & GitHub Pages)"
 run git push origin main
