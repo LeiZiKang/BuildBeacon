@@ -47,7 +47,7 @@
       chartLine: "Cumulative",
       chartDot: "Release",
       cl065:
-        "The website charts daily commits and releases. Code samples and button labels keep their formatting when you switch languages.",
+        "See why a GitHub Actions job failed to start. Filter with `--project owner/repo`, wait for active workflows on the same commit, and get more accurate Xcode Cloud compute estimates.",
       cl064:
         "Filter multiple projects across both views, tell providers apart by their badges, and resize the menu bar popover.",
       cl063:
@@ -110,7 +110,7 @@
       chartLine: "累计提交",
       chartDot: "版本发布",
       cl065:
-        "官网现可显示每日提交和版本发布记录。切换语言时，命令示例和按钮名称会保留原有格式。",
+        "查看 GitHub Actions 作业未能启动的原因。支持用 `--project owner/repo` 筛选仓库，等待同一提交的活跃工作流完成，并改进了 Xcode Cloud 计算时长估算。",
       cl064:
         "主窗口和菜单栏支持多选项目。可通过来源标记区分同名项目，拖动底边调整菜单栏弹窗高度。",
       cl063:

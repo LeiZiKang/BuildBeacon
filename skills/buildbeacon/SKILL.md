@@ -1,16 +1,20 @@
 ---
 name: buildbeacon
-description: Query live Xcode Cloud and GitHub Actions build status, inspect exact failure reasons/compiler errors/failed jobs without opening a browser, wait reactively for a build to succeed or fail (exit 0/1 + JSON with diagnostics), or register completion watches via the local BuildBeacon CLI (~/.local/bin/buildbeacon) and ~/.buildbeacon/. Use whenever checking whether an Xcode Cloud / TestFlight or GitHub Actions CI/CD workflow passed or failed after pushing code, diagnosing why a cloud build failed, or monitoring active builds across projects.
+description: Check Xcode Cloud and opt-in GitHub Actions builds, inspect failure diagnostics, wait for matching builds, and manage completion watches with the local BuildBeacon CLI. Use after pushing code, when diagnosing a failed build, or when monitoring active workflows.
 ---
 
-# BuildBeacon · Agent Xcode Cloud Build Monitor
+# BuildBeacon · Xcode Cloud and GitHub Actions
 
-Use the locally installed `buildbeacon` CLI (`~/.local/bin/buildbeacon`) to inspect live Xcode Cloud build status or wait reactively for a build to finish — with zero polling loops and zero GitHub/App Store Connect API rate-limit overhead (reads the non-secret snapshot continuously synced by `BuildBeacon.app` at `~/.buildbeacon/state.json`).
+Use `~/.local/bin/buildbeacon` to read local snapshots and completion events from `BuildBeacon.app`. The CLI makes no additional provider API calls while waiting.
 
 ## Prerequisites
 
 - `BuildBeacon.app` should be running in the background to keep `~/.buildbeacon/state.json` fresh.
 - Check `updatedAt` in `status` output; if stale or missing, launch `open -g /Applications/BuildBeacon.app`.
+
+## Project filters
+
+In v0.6.5, `--project` accepts a project display name such as `"Kestrel Notes"` or the `owner/repo` of a monitored GitHub Actions repository such as `octocat/portfolio`. Use the display name on v0.6.4. Add `--commit` or `--branch` to narrow the match.
 
 ## Core Commands
 
@@ -49,7 +53,7 @@ Alias: `buildbeacon logs` works identically to `buildbeacon errors`.
 
 ### 3. Wait reactively for a build to finish (zero-token background wakeup)
 
-After pushing a commit or merging a PR that triggers Xcode Cloud / TestFlight, run `wait` as a background command so the agent wakes up automatically the moment the build finishes:
+After a push or merge that triggers Xcode Cloud or GitHub Actions, run `wait` in the background. With `--commit`, the CLI keeps waiting while a matching workflow is still active in the snapshot.
 
 ```bash
 buildbeacon wait \
@@ -60,10 +64,14 @@ buildbeacon wait \
   --timeout 1800
 ```
 
-- Prints the completed build JSON (`state`, `workflowName`, `buildNumber`, `webURL`, duration, and `diagnostics` with exact errors/test failures whenever `state == "failed"`).
-- **Exit code**:
-  - `0` → build **succeeded**
-  - `1` → build **failed** or **canceled**
+On completion, read `build.state` in the JSON event. A failed build can also include `diagnostics` when available.
+
+| `buildbeacon wait` exit code | Meaning |
+| --- | --- |
+| `0` | The matching build succeeded. |
+| `1` | The matching build failed or was canceled. If no event was printed, check stderr for a watch registration error. |
+| `2` | Invalid CLI option or option value. |
+| `124` | Timed out waiting for a matching build to finish. Check `buildbeacon status --json` before reporting the outcome. |
 
 ### 4. Manage targeted completion watches
 
@@ -77,7 +85,7 @@ buildbeacon watch add \
 
 # Inspect or clean up watchers
 buildbeacon watch list --json
-buildbeacon watch remove <id>
+buildbeacon watch remove "<id>"
 buildbeacon watch clear
 ```
 

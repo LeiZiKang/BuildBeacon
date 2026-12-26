@@ -27,6 +27,7 @@
 - Keep BuildBeacon.app running. `buildbeacon status --json` reads the snapshot in `~/.buildbeacon/state.json`. Check its timestamp and per-project freshness.
 - `buildbeacon errors` (alias `logs`) reads cached compiler errors, failed tests and failed jobs or steps. Use `--json` for structured output.
 - `buildbeacon wait --commit <sha>` waits for a matching build. Exit codes are 0 for success, 1 for failure or cancellation, 2 for invalid options and 124 for timeout. Failure events include diagnostics when available.
+- For `wait` and `errors`, `--project` accepts a display name or a GitHub Actions repository in `owner/repo` form.
 - Install the bundled skill with `npx skills add LeiZiKang/BuildBeacon --skill buildbeacon`.
 
 ## Security & Limits
