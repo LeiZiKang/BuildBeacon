@@ -36,7 +36,7 @@ extension BuildMonitorStore {
     }
 
     /// Ensures every failed run in the polled batch has cached diagnostics on disk and a single-line summary.
-    /// Retry incomplete results after a delay so transient job/log failures do not stick forever.
+    /// Retry incomplete disk entries on launch, then throttle even if the provider throws.
     func attachFailureDiagnostics(
         to runs: [CloudBuildRun],
         credentials: ASCCredentials?,
@@ -46,8 +46,10 @@ extension BuildMonitorStore {
         let failedRuns = runs.filter { $0.state == .failed }
         let uncached = failedRuns.filter { run in
             guard let cached = diagnosticsByRunID[run.id] else { return true }
-            return run.source != .githubChecks && cached.actions.isEmpty && cached.issues.isEmpty && cached.testFailures.isEmpty
-                && checkedAt.timeIntervalSince(cached.fetchedAt) > 300
+            guard run.source != .githubChecks, !cached.hasDetails || cached.oneLineSummary == nil else { return false }
+            if let last = incompleteDiagnosticRetries[run.id], checkedAt.timeIntervalSince(last) <= 300 { return false }
+            incompleteDiagnosticRetries[run.id] = checkedAt
+            return true
         }
 
         if !uncached.isEmpty {
@@ -70,6 +72,7 @@ extension BuildMonitorStore {
             guard refreshScope == scope, !Task.isCancelled else { return runs }
             for (id, diag) in fetched {
                 diagnosticsByRunID[id] = diag
+                if !diag.hasDetails || diag.oneLineSummary == nil { incompleteDiagnosticRetries[id] = checkedAt }
                 try? eventBus.writeDiagnostics(diag)
             }
         }
@@ -138,6 +141,7 @@ extension BuildMonitorStore {
         buildDetailsByRunID = buildDetailsByRunID.filter { known.contains($0.key) && !changed.contains($0.key) }
         detailErrors = detailErrors.filter { known.contains($0.key) && !changed.contains($0.key) }
         diagnosticsByRunID = diagnosticsByRunID.filter { failed.contains($0.key) }
+        incompleteDiagnosticRetries = incompleteDiagnosticRetries.filter { failed.contains($0.key) }
         guard !isPreviewMode else { return }
         for run in runs where run.state != .failed && previous[run.id] == .failed {
             eventBus.removeDiagnostics(forRunID: run.id)

@@ -56,8 +56,10 @@ public struct ComputeCycleWindow: Equatable, Sendable {
     public static func current(
         resetDay: Int,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar userCalendar: Calendar = .current
     ) -> ComputeCycleWindow {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = userCalendar.timeZone
         let clampedDay = max(1, min(resetDay, 31))
         let nowComponents = calendar.dateComponents([.year, .month, .day], from: now)
         let year = nowComponents.year ?? 2026
@@ -310,8 +312,10 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
 
         let usedSeconds: Double
         let calibrated: Bool
-        if let anchor = calibrationAnchor, abs(anchor.cycleStart.timeIntervalSince(cycle.start)) < 86_400 {
-            let deltaWall = max(0, rawWallSeconds - anchor.wallSecondsAtCalibration)
+        if let anchor = calibrationAnchor, abs(anchor.cycleStart.timeIntervalSince(cycle.start)) < 43_200 {
+            let deltaWall = anchor.wallSecondsAtCalibration == 0
+                ? inCycle.lazy.filter { $0.startedAt > anchor.calibratedAt }.reduce(0.0) { $0 + max(0, $1.computeSeconds) }
+                : max(0, rawWallSeconds - anchor.wallSecondsAtCalibration)
             usedSeconds = anchor.billedSeconds + deltaWall * ratio
             calibrated = true
         } else {
@@ -340,7 +344,7 @@ public struct ComputeBudgetSnapshot: Codable, Equatable, Hashable, Sendable {
         let daily = buildDailyBuckets(
             records: inCycle,
             cycleStart: cycle.start,
-            upTo: min(updatedAt, cycle.nextReset),
+            upTo: min(updatedAt, cycle.nextReset.addingTimeInterval(-1)),
             scale: scale,
             calendar: calendar
         )

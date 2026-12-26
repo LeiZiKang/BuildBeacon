@@ -79,6 +79,36 @@ final class ComputeBudgetTests: XCTestCase {
         XCTAssertEqual(calibrated.percentUsed, 21)
     }
 
+    func testResetUsesGregorianMonthsInLocalTimeAndExcludesNextReset() throws {
+        var calendar = Calendar(identifier: .islamicCivil)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let cycle = ComputeCycleWindow.current(resetDay: 9, now: makeUTCDate(2026, 3, 15), calendar: calendar)
+        XCTAssertEqual(cycle.start, makeUTCDate(2026, 3, 9, 7))
+        XCTAssertEqual(cycle.nextReset, makeUTCDate(2026, 4, 9, 7))
+        let previousDay = ComputeCalibrationAnchor(cycleStart: makeUTCDate(2026, 3, 8, 8),
+                                                   billedSeconds: 100, wallSecondsAtCalibration: 0)
+        let snapshot = ComputeBudgetSnapshot.aggregate(records: [], cycle: cycle, budgetHours: 25,
+            calibrationAnchor: previousDay, updatedAt: cycle.nextReset, calendar: calendar)
+        XCTAssertFalse(snapshot.isCalibrated)
+        XCTAssertEqual(snapshot.dailyBreakdown.count, 31)
+        XCTAssertEqual(snapshot.dailyBreakdown.last?.id, "2026-04-08")
+    }
+
+    func testCalibrationBeforeBackfillCountsOnlyRunsStartedAfterAnchor() {
+        let now = makeUTCDate(2026, 12, 12)
+        let cycle = ComputeCycleWindow.current(resetDay: 1, now: now)
+        let anchor = ComputeCalibrationAnchor(cycleStart: cycle.start, billedSeconds: 100,
+                                              wallSecondsAtCalibration: 0, calibratedAt: now)
+        let records = [-1.0, 0, 1].map {
+            CachedRunComputeUsage(runID: "\($0)", projectID: "p", projectName: "Atlas",
+                                  startedAt: now.addingTimeInterval($0), computeSeconds: 60, usedActionBreakdown: true)
+        }
+        let snapshot = ComputeBudgetSnapshot.aggregate(records: records, cycle: cycle, budgetHours: 25,
+            computeRatio: 0.5, calibrationAnchor: anchor, updatedAt: now.addingTimeInterval(90))
+        XCTAssertEqual(snapshot.wallSeconds, 180)
+        XCTAssertEqual(snapshot.usedSeconds, 130)
+    }
+
     func testDurationInputParserHandlesCommonFormats() {
         XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("5h 22m"), 19_320)
         XCTAssertEqual(ComputeBudgetSnapshot.parseDurationInput("5:22"), 19_320)
@@ -124,7 +154,7 @@ final class ComputeBudgetTests: XCTestCase {
                 runID: "run-1",
                 projectID: "p1",
                 projectName: "DemoApp",
-                startedAt: now.addingTimeInterval(-3600),
+                startedAt: max(cycle.start, now.addingTimeInterval(-3600)),
                 computeSeconds: 36_000,
                 usedActionBreakdown: true
             )
@@ -138,5 +168,22 @@ final class ComputeBudgetTests: XCTestCase {
         let upgraded = try XCTUnwrap(store.computeBudget)
         XCTAssertFalse(upgraded.dailyBreakdown.isEmpty)
         XCTAssertEqual(upgraded.usedSeconds, 36_000 * ComputeBudgetSnapshot.defaultComputeRatio, accuracy: 1.0)
+    }
+
+    @MainActor
+    func testLaunchRollsExpiredBudgetForwardEvenWithEmptyCache() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bus = AgentEventBus(baseDirectory: directory)
+        let now = Date()
+        let cycle = ComputeCycleWindow.current(resetDay: 1, now: now)
+        let old = SampleBuildFixtures.computeBudgetSnapshot(budgetHours: 25, resetDay: 1,
+                                                          now: cycle.start.addingTimeInterval(-1))
+        try bus.writeSnapshot(builds: [], computeBudget: old)
+        let store = BuildMonitorStore(eventBus: bus, defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)))
+        let current = try XCTUnwrap(store.computeBudget)
+        XCTAssertEqual(current.cycleStart, cycle.start)
+        XCTAssertGreaterThanOrEqual(current.updatedAt, now)
+        XCTAssertEqual(bus.readSnapshot()?.computeBudget?.usedSeconds, 0)
     }
 }

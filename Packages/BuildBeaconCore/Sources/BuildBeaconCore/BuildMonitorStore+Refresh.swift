@@ -103,7 +103,9 @@ extension BuildMonitorStore {
             catch { result.errors[.appStoreConnect] = error }
         }
         guard scope == refreshScope, !Task.isCancelled else { return }
-        if scope.checks && result.fresh.isEmpty {
+        let ascReturnedEmpty = result.errors[.appStoreConnect] == nil && result.fresh.isEmpty
+            && result.batches[.appStoreConnect]?.failures.isEmpty != false
+        if scope.checks && (!(credentials?.isComplete ?? false) || ascReturnedEmpty) {
             do { result.batches[.githubChecks] = try await githubProvider.pollChecks(repoLimit: scope.limit, now: checkedAt) }
             catch { result.errors[.githubChecks] = error }
         }
