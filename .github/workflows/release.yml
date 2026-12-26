@@ -57,10 +57,19 @@ jobs:
   build-macos:
     needs: preflight
     if: needs.preflight.outputs.has_prebuilt_assets != 'true'
-    runs-on: macos-26
+    runs-on: macos-15
     env:
       TAG: ${{ needs.preflight.outputs.tag }}
     steps:
+      - name: Select latest installed Xcode 26
+        shell: bash
+        run: |
+          DEVELOPER_DIR=$(printf '%s\n' /Applications/Xcode_26*.app/Contents/Developer | sort -V | tail -n 1)
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Xcode 26 is not installed"; exit 1; }
+          export DEVELOPER_DIR
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+
       - uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ needs.preflight.outputs.tag }}
